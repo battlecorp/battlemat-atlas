@@ -63,6 +63,15 @@ test('clashes tells of buildings set down in one place, and not of names on a ro
   assert.deepEqual(clashes([district([[1, 1], [11, 1], [11, 9], [1, 9]], { keep: [hall] })]), [])
 })
 
+test('canals that meet run into each other', () => {
+  const svg = townMap({ cols: 9, rows: 6, parts: [canal([[0, 3], [9, 3]], { width: 1 }), canal([[4, 0], [4, 3]], { width: 1 })] })
+  // The strokes of both by how broad they are, in the order in which they are drawn: banks, water and where it is deep.
+  const drawn = [...svg.matchAll(/fill="none" stroke="#[^"]*" stroke-width="([\d.]+)" stroke-linejoin="round"\/>/g)].map(([, w]) => +w).filter(w => w > 20), of = (from, to) => drawn.flatMap((w, i) => (w >= from && w < to ? [i] : []))
+  const [deep, water, banks] = [of(20, 40), of(40, 51), of(51, 70)]
+  assert.deepEqual([deep, water, banks].map(all => all.length), [2, 2, 6])
+  assert.ok(Math.max(...banks) < Math.min(...water) && Math.max(...water) < Math.min(...deep))
+})
+
 test('the example towns are arranged without a clash', () => {
   for (const [name, map] of Object.entries(towns)) {
     const { cols, rows, parts } = map()

@@ -46,7 +46,8 @@ export function canal(points, { width = 0.7, banks = 'stone', closed = false, be
   }
   return Object.assign(part({
     banks: stroke(d, (width + edge * 2) * 50 + 2.6) + stroke(d, (width + edge * 2) * 50, banks === 'stone' ? STONE : '#b7a878') + stroke(d, width * 50 + 2.2),
-    water: stroke(d, width * 50, WATER) + stroke(d, width * 24, blend(WATER, DEEP, 0.5)), ground: `<path d="${flow}" fill="${RIPPLE}" opacity=".85"/>`, clear: [{ line: whole, r: width / 2 + edge }],
+    // What is deep lies over the water of every canal, so that it goes on where two of them meet.
+    water: stroke(d, width * 50, WATER), ground: stroke(d, width * 24, blend(WATER, DEEP, 0.5)) + `<path d="${flow}" fill="${RIPPLE}" opacity=".85"/>`, clear: [{ line: whole, r: width / 2 + edge }],
   }), { line: whole, course: whole, width: width + edge * 2 })
 }
 // A moat round a town or a castle, so many cells outside it.

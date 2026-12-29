@@ -356,11 +356,11 @@ leaves out kinds that only color the ground, such as moss.
 | Ink | [`crown(x, y, r, { kind, seed }?)`](../src/ink/outdoors.mjs#L21) | Tree from above. `CROWNS` lists the kinds, which are those of `tree` in Paint. |
 | Ink | [`sprig(x, y, r?, { kind, seed }?)`](../src/ink/outdoors.mjs#L40) | Undergrowth: `fern`, `bush`, `heath`, `tussock`, `reeds` or `flowers`. |
 | Ink | [`boulder(x, y, r?, { seed }?)`](../src/ink/outdoors.mjs#L49) · [`log(x, y, turn?, length?, thick?)`](../src/ink/outdoors.mjs#L55) | Faceted stone, and a felled trunk. |
-| Ink | [`ledge(points, { side, drop, rough, seed }?)`](../src/ink/rocks.mjs#L27) | Rock shelf with strokes down its face. The ground drops to the right of the line, or to the left with `side: -1`. |
-| Ink | [`ravine(points, width, { floor, rough, seed }?)`](../src/ink/rocks.mjs#L36) · [`fissure(points, width?, { branches, seed }?)`](../src/ink/rocks.mjs#L45) | Black cleft, with `floor: 'water'` for a torrent, and a branching crack. |
-| Ink | [`scree(area, { fall, size, seed }?)`](../src/ink/rocks.mjs#L53) · [`stream(points, width?, { seed }?)`](../src/ink/rocks.mjs#L66) | Loose stones, larger toward the way they `fall`, and a stream between its banks. |
+| Ink | [`ledge(points, { side, drop, rough, seed }?)`](../src/ink/rocks.mjs#L36) | Rock shelf with strokes down its face. The ground drops to the right of the line, or to the left with `side: -1`. |
+| Ink | [`ravine(points, width, { floor, rough, seed }?)`](../src/ink/rocks.mjs#L45) · [`fissure(points, width?, { branches, seed }?)`](../src/ink/rocks.mjs#L54) | Black cleft, with `floor: 'water'` for a torrent, and a branching crack. |
+| Ink | [`scree(area, { fall, size, seed }?)`](../src/ink/rocks.mjs#L62) · [`stream(points, width?, { seed }?)`](../src/ink/rocks.mjs#L75) | Loose stones, larger toward the way they `fall`, and a stream between its banks. |
 | Ink | [`footbridge([ax, ay], [bx, by], { width, ropes, seed }?)`](../src/ink/outdoors.mjs#L58) | Planks from one place to another. `ropes: true` for a rope bridge. |
-| Ink | [`caveMouth(x, y, turn?, width?, { depth, seed }?)`](../src/ink/rocks.mjs#L75) | Way into the rock. It opens down the page until you `turn` it. |
+| Ink | [`caveMouth(x, y, turn?, width?, { depth, seed }?)`](../src/ink/rocks.mjs#L84) | Way into the rock. It opens down the page until you `turn` it. |
 
 ## Heights and slopes
 
@@ -408,11 +408,11 @@ put in `keep` or `clear` gets level ground of its own, as far as the bank of the
 | Style | Function | Use and variations |
 | --- | --- | --- |
 | Core | [`terrain(area, forms, { step, rough, seed }?)`](../src/core/terrain.mjs#L70) | Field of heights over an area or `[left, top, right, bottom]`. Read one with `reading(land, x, y)`. |
-| Core | [`reliefOf(land, { every, from, steep, light, low, shade, contours, seed }?)`](../src/core/terrain.mjs#L124) | Ledges, slopes and shadows for `scene`, as `{ land, things }`. There is a ledge for each `every` cells of height where the slope is at least `steep`. `light` is the heading the light comes from, and shadows are longer the smaller `low` is. `contours` adds lines that far apart. |
+| Core | [`reliefOf(land, { every, from, steep, light, low, shade, contours, seed }?)`](../src/core/terrain.mjs#L121) | Ledges, slopes and shadows for `scene`, as `{ land, things }`. There is a ledge for each `every` cells of height where the slope is at least `steep`. `light` is the heading the light comes from, and shadows are longer the smaller `low` is. `contours` adds lines that far apart. |
 | Core | [`passOf(area, { road, width, height, gorge, cave, snow, density, biome, every, light, low, keep, clear, seed }?)`](../src/core/pass.mjs#L30) | Road through mountains, with a `gorge` and its bridge, a `cave`, and `snow` from 0 to 1. Returns `{ land, road, gorge, bridges, cave, entrances, things, … }`. |
 | Core | [`slopeAt(land, x, y)`](../src/core/terrain.mjs#L91) | How `steep` the ground is, in cells down for each cell along, and the `heading` of downhill in degrees. |
 | Core | [`levels(land, level)`](../src/core/terrain.mjs#L94) | Smooth lines along one height, each as a `course`. Higher ground is on their right. |
-| Core | [`above(land, level, value?)`](../src/core/terrain.mjs#L105) | Areas higher than a level. Pass `value(x, y)` to go by something else, such as where snow lies. |
+| Core | [`above(land, level, value?)`](../src/core/terrain.mjs#L102) | Areas higher than a level. Pass `value(x, y)` to go by something else, such as where snow lies. |
 | Core | [`raised(spines, { height, breadth, step, seed }?)`](../src/core/terrain.mjs#L21) | Field of heights around ridge lines, as `range` in Atlas uses. |
 | Paint / Ink | [`shading(areas, { tone, cast, joined }?)`](../src/paint/relief.mjs#L14) · [`shading(areas, { tone, light, cast, joined, seed }?)`](../src/ink/relief.mjs#L15) | Shade over areas, with holes. `tone` runs from -1 for dark to 1 for sunlit. `cast: true` for a shadow with a firmer edge. |
 | Paint / Ink | [`contour(points, { heavy, height }?)`](../src/paint/relief.mjs#L18) · [`contour(points, { heavy, height }?)`](../src/ink/relief.mjs#L36) | Line along one height. `height` is written on it. |
@@ -426,7 +426,7 @@ put in `keep` or `clear` gets level ground of its own, as far as the bank of the
 | --- | --- |
 | ![The camp of outlaws in the last light, with long shadows and the fire lit](gallery/scene-dusk.jpg) | ![The same camp in the dark, lit by its fire and four torches](gallery/scene-night.jpg) |
 
-Every whole map takes `lighting`. Leave it out, and the map looks as it always has.
+Every whole map in Paint, Ink and Town takes `lighting`. Leave it out, and the map looks as it always has.
 `lightsOf` finds the fires and torches of a layout, and what stands in their way:
 
 ```js
@@ -1225,14 +1225,14 @@ These return SVG for buildings of your own. `COVERS` lists the coverings: `terra
 | --- | --- | --- |
 | Town | [`water(area, { edge, seed }?)`](../src/town/waterside.mjs#L27) | Harbor, pond or broad river that deepens away from its banks. |
 | Town | [`canal(points, { width, banks, closed, bend, seed }?)`](../src/town/waterside.mjs#L39) | Canal or stream between banks of `stone` (default) or `earth`. Two that meet run together. `bend: true` makes it curve. |
-| Town | [`moat(area, { gap, width, banks, seed }?)`](../src/town/waterside.mjs#L53) | Water all around a wall, `gap` cells outside it. |
-| Town | [`quay(points, { width, side, goods, seed }?)`](../src/town/waterside.mjs#L59) | Stone quay along the edge of the water, which is to the left of the line, or to the right with `side: -1`. `goods` is how much waits there, from 0 to 1. |
-| Town | [`pier(x, y, turn?, { length, width, head }?)`](../src/town/waterside.mjs#L78) | Timber pier from the shore. `head: true` adds a landing at the end. |
-| Town | [`crane(x, y, turn?, { size }?)`](../src/town/waterside.mjs#L88) | Harbor crane with its jib toward `turn`. |
-| Town | [`bridge(x, y, turn?, { length, width, kind, houses, seed }?)`](../src/town/waterside.mjs#L97) | `stone` (default) or `timber` bridge. Pass `...crossing(street.course, canal.course)` for the first three. `houses: true` builds along both sides. |
-| Town | [`ship(x, y, turn?, { length, beam, masts, sails, color, seed }?)`](../src/town/waterside.mjs#L117) | Ship with its bow toward `turn`. `sails` is `furled` (default), `set` or `false`. |
-| Town | [`boat(x, y, turn?, { length, oars, color }?)`](../src/town/waterside.mjs#L139) | Rowing boat. |
-| Town | [`shipyard(x, y, turn?, { length, seed }?)`](../src/town/waterside.mjs#L147) | Slip with a hull in frame, a shed and timber. `x, y` is the foot of the slip. |
+| Town | [`moat(area, { gap, width, banks, seed }?)`](../src/town/waterside.mjs#L54) | Water all around a wall, `gap` cells outside it. |
+| Town | [`quay(points, { width, side, goods, seed }?)`](../src/town/waterside.mjs#L60) | Stone quay along the edge of the water, which is to the left of the line, or to the right with `side: -1`. `goods` is how much waits there, from 0 to 1. |
+| Town | [`pier(x, y, turn?, { length, width, head }?)`](../src/town/waterside.mjs#L79) | Timber pier from the shore. `head: true` adds a landing at the end. |
+| Town | [`crane(x, y, turn?, { size }?)`](../src/town/waterside.mjs#L89) | Harbor crane with its jib toward `turn`. |
+| Town | [`bridge(x, y, turn?, { length, width, kind, houses, seed }?)`](../src/town/waterside.mjs#L98) | `stone` (default) or `timber` bridge. Pass `...crossing(street.course, canal.course)` for the first three. `houses: true` builds along both sides. |
+| Town | [`ship(x, y, turn?, { length, beam, masts, sails, color, seed }?)`](../src/town/waterside.mjs#L118) | Ship with its bow toward `turn`. `sails` is `furled` (default), `set` or `false`. |
+| Town | [`boat(x, y, turn?, { length, oars, color }?)`](../src/town/waterside.mjs#L140) | Rowing boat. |
+| Town | [`shipyard(x, y, turn?, { length, seed }?)`](../src/town/waterside.mjs#L148) | Slip with a hull in frame, a shed and timber. `x, y` is the foot of the slip. |
 
 ### Farms and mills
 
@@ -1360,22 +1360,23 @@ Atlas also exports the functions that work on lines and fields, and Ink exports 
 | Core | [`seedAt(x, y, seed?)`](../src/core/random.mjs#L37) | Seed for whatever stands at a point. |
 | Core | [`mix(a, b, t)`](../src/core/geometry.mjs#L10) | Point a fraction `t` of the way from `a` to `b`. |
 | Core | [`smooth(points, { closed, step }?)`](../src/core/geometry.mjs#L16) | Curve through points, as more points. |
-| Core | [`ragged(points, { closed, rough, step, ease, seed }?)`](../src/core/geometry.mjs#L42) | Break a line into bays and headlands, without letting it cross itself. `ease` rounds them off, and leaves out any that turn back on themselves. |
-| Core | [`craggy(points, { rough, step, seed }?)`](../src/core/geometry.mjs#L61) | Roughen a line as rock breaks. A closed line stays closed. |
-| Core | [`rounded(area)`](../src/core/geometry.mjs#L187) | Round off an outline of a few corners. |
-| Core | [`course(points)`](../src/core/geometry.mjs#L116) | Measure a line. Returns its `length`, `at(distance)` as `[x, y, heading]` in radians and points `every(step)`. |
-| Core | [`beside(points, off, step?)`](../src/core/geometry.mjs#L133) | Line that runs beside another, `off` cells to the right of its way, or to the left if `off` is negative. |
-| Core | [`crossing(a, b)`](../src/core/geometry.mjs#L162) | First place line `a` crosses line `b`, as `[x, y, heading]` in degrees. Throws if they never meet. |
-| Core | [`meeting(a, b)`](../src/core/geometry.mjs#L161) | Same as `crossing`, but returns `null` if they never meet. |
-| Core | [`meetings(a, b)`](../src/core/geometry.mjs#L153) | Every place where line `a` crosses line `b`, each as `[x, y, heading]` in degrees. |
-| Core | [`nearest(points, [x, y])`](../src/core/geometry.mjs#L139) | Nearest place on a line, as `[x, y, distance]`. |
-| Core | [`inside(area, x, y)`](../src/core/geometry.mjs#L170) | Whether a point lies in an area. |
-| Core | [`bounds(points)`](../src/core/geometry.mjs#L179) | Box around points, as `[left, top, right, bottom]`. |
-| Core | [`scatter(area, gap, { squash, seed, stray }?)`](../src/core/geometry.mjs#L193) | Points spread over an area. They stay the same when its outline changes. |
-| Core | [`field([left, top, right, bottom], step, value?)`](../src/core/geometry.mjs#L207) | Lattice of values such as heights. |
-| Core | [`reading(field, x, y)`](../src/core/geometry.mjs#L215) | Value of a field at any point. |
-| Core | [`isolines(field, level)`](../src/core/geometry.mjs#L257) | Lines along which a field has one value. |
-| Core | [`soundings(shores, reach, step?)`](../src/core/geometry.mjs#L224) | Field of distances from the nearest shore, negative on land. |
+| Core | [`flowing(points, { step }?)`](../src/core/geometry.mjs#L39) | The same for a line that may be a ring. One that ends where it began has no corner there. |
+| Core | [`ragged(points, { closed, rough, step, ease, seed }?)`](../src/core/geometry.mjs#L51) | Break a line into bays and headlands, without letting it cross itself. `ease` rounds them off, and leaves out any that turn back on themselves. |
+| Core | [`craggy(points, { rough, step, seed }?)`](../src/core/geometry.mjs#L70) | Roughen a line as rock breaks. A closed line stays closed. |
+| Core | [`rounded(area)`](../src/core/geometry.mjs#L196) | Round off an outline of a few corners. |
+| Core | [`course(points)`](../src/core/geometry.mjs#L125) | Measure a line. Returns its `length`, `at(distance)` as `[x, y, heading]` in radians and points `every(step)`. |
+| Core | [`beside(points, off, step?)`](../src/core/geometry.mjs#L142) | Line that runs beside another, `off` cells to the right of its way, or to the left if `off` is negative. |
+| Core | [`crossing(a, b)`](../src/core/geometry.mjs#L171) | First place line `a` crosses line `b`, as `[x, y, heading]` in degrees. Throws if they never meet. |
+| Core | [`meeting(a, b)`](../src/core/geometry.mjs#L170) | Same as `crossing`, but returns `null` if they never meet. |
+| Core | [`meetings(a, b)`](../src/core/geometry.mjs#L162) | Every place where line `a` crosses line `b`, each as `[x, y, heading]` in degrees. |
+| Core | [`nearest(points, [x, y])`](../src/core/geometry.mjs#L148) | Nearest place on a line, as `[x, y, distance]`. |
+| Core | [`inside(area, x, y)`](../src/core/geometry.mjs#L179) | Whether a point lies in an area. |
+| Core | [`bounds(points)`](../src/core/geometry.mjs#L188) | Box around points, as `[left, top, right, bottom]`. |
+| Core | [`scatter(area, gap, { squash, seed, stray }?)`](../src/core/geometry.mjs#L202) | Points spread over an area. They stay the same when its outline changes. |
+| Core | [`field([left, top, right, bottom], step, value?)`](../src/core/geometry.mjs#L216) | Lattice of values such as heights. |
+| Core | [`reading(field, x, y)`](../src/core/geometry.mjs#L224) | Value of a field at any point. |
+| Core | [`isolines(field, level)`](../src/core/geometry.mjs#L266) | Lines along which a field has one value. |
+| Core | [`soundings(shores, reach, step?)`](../src/core/geometry.mjs#L233) | Field of distances from the nearest shore, negative on land. |
 | Core | [`box(x, y, w, h, turn?)`](../src/core/polygon.mjs#L34) | Rectangle around its middle, as an area. |
 | Core | [`round(x, y, rx, ry?, sides?)`](../src/core/polygon.mjs#L39) | Circle or ellipse, as an area. |
 | Core | [`laid(points, x, y, turn?)`](../src/core/polygon.mjs#L31) | Set down points drawn around their own middle at `x, y`, turned clockwise in degrees. |

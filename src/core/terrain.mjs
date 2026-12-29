@@ -8,7 +8,7 @@
 //   reliefOf(land)           its ledges and its shade, as a layout for `scene`
 //   passOf(area)             a road between two sides of a mountain
 //   contours(land)           the same ground in Atlas
-import { field, reading, isolines, smooth, course, bounds, nearest, inside } from './geometry.mjs'
+import { field, reading, isolines, smooth, flowing, course, bounds, nearest, inside } from './geometry.mjs'
 import { centre, offEdge } from './polygon.mjs'
 import { noise, seedAt } from './random.mjs'
 
@@ -94,10 +94,7 @@ export function slopeAt(land, x, y) { const [u, v] = climb(land, x, y); return {
 export const levels = (land, level) => isolines(land, level).flatMap((line) => {
   const way = course(line)
   if (way.length < 0.7) return []
-  const closed = Math.hypot(line[0][0] - line.at(-1)[0], line[0][1] - line.at(-1)[1]) < 0.01, eased = way.every(0.26).map(([x, y]) => [x, y])
-  if (!closed || eased.length < 5) return [course(smooth(eased))]
-  const round = smooth(eased.slice(0, -1), { closed: true })
-  return [course([...round, round[0]])]
+  return [course(flowing(way.every(0.26).map(([x, y]) => [x, y])))]
 })
 // The ground that is higher than a level, as a list of areas. They run to the edge of the
 // land, and one inside another is a hole in it. value(x, y) gives something else to go by

@@ -4,7 +4,7 @@
 import { px, f, TAU, at, curve, inPx, whole } from './drawing.mjs'
 import { boulder, rubble } from './terrain.mjs'
 import { rng, idOf, noise, seedAt } from '../core/random.mjs'
-import { smooth, craggy, course, scatter } from '../core/geometry.mjs'
+import { smooth, flowing, craggy, course, scatter } from '../core/geometry.mjs'
 
 const line = (points, closed) => `M${points.map(([x, y]) => `${f(px(x))} ${f(px(y))}`).join('L')}${closed ? 'Z' : ''}`
 // How far a face that looks the way [nx, ny] is turned to the light, from -1 to 1.
@@ -36,7 +36,7 @@ function face(points, side, from, to, r, { hue, sat, light, dark = 0 }) {
 // with side -1. drop is how much of the sheet its face takes, and past 0.7 it comes
 // down in two steps. Shade lies on the low ground where the light is behind it.
 export function ledge(points, r, { side = 1, drop = 0.5, rough = 0.5, hue = 32, sat = 7, light = 46, stones = 1, seed = 5 } = {}) {
-  const edge = craggy(smooth(points), { rough, seed }), ways = falls(edge, side), tiers = drop > 0.7 ? 2 : 1, foot = edge.map(([x, y], i) => [x + ways[i][0] * drop, y + ways[i][1] * drop])
+  const edge = craggy(flowing(points), { rough, seed }), ways = falls(edge, side), tiers = drop > 0.7 ? 2 : 1, foot = edge.map(([x, y], i) => [x + ways[i][0] * drop, y + ways[i][1] * drop])
   let faces = '', fallen = ''
   for (let k = tiers - 1; k >= 0; k--) faces += face(edge, side, (drop * k) / tiers, (drop * (k + 1)) / tiers, r, { hue, sat, light, dark: k * 6 })
   // It is in its own shade by as much as it is turned from the light.

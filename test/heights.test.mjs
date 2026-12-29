@@ -3,7 +3,7 @@ import test from 'node:test'
 import * as atlas from '@battlecorp/battlemat-atlas/atlas'
 import * as ink from '@battlecorp/battlemat-atlas/ink'
 import * as paint from '@battlecorp/battlemat-atlas/paint'
-import { above, box, centre, course, craggy, extent, groundOf, inside, levels, misses, nearest, overlap, passOf, raised, reading, reliefOf, rng, round, slopeAt, terrain } from '@battlecorp/battlemat-atlas/core'
+import { above, blob, box, centre, course, craggy, extent, flowing, groundOf, inside, levels, meetings, misses, nearest, overlap, passOf, raised, reading, reliefOf, rng, round, slopeAt, terrain } from '@battlecorp/battlemat-atlas/core'
 
 const DEG = Math.PI / 180, sheet = [0, 0, 16, 12], of = (things, kind) => things.filter(one => one.kind === kind)
 const apart = (a, b) => Math.abs(((a - b + 540) % 360) - 180)
@@ -75,6 +75,28 @@ test('rock that goes all the way round a hill is drawn', () => {
     assert.ok(faces(paint.ledge(ring, rng(seed))) > faces(paint.ledge(open, rng(seed))))
   }
   assert.ok(ink.ledge(ring).length > ink.ledge(open).length)
+})
+
+test('a ring has no corner where it begins', () => {
+  const turn = ([ax, ay], [bx, by], [cx, cy]) => apart(Math.atan2(cy - by, cx - bx) / DEG, Math.atan2(by - ay, bx - ax) / DEG), ring = [...round(4, 4, 2.4, 2.4, 8), round(4, 4, 2.4, 2.4, 8)[0]], way = flowing(ring)
+  assert.deepEqual(way[0], way.at(-1))
+  assert.ok(turn(way.at(-2), way[0], way[1]) < 8, `it turns by ${turn(way.at(-2), way[0], way[1])} degrees`)
+  assert.deepEqual(flowing([[0, 0], [2, 1], [4, 0]]), atlas.smooth([[0, 0], [2, 1], [4, 0]]))
+})
+
+// The notches of the edge, moved out by half its drop, used to run through each other.
+test('a high ledge comes down in two steps that cross neither themselves nor each other', () => {
+  const steps = svg => [...svg.matchAll(/<path d="M([^"]*)" fill="none"/g)].map(([, d]) => d.split('L').map(p => p.split(' ').map(Number)))
+  const knots = line => { let sum = 0; for (let i = 2; i < line.length - 1; i++) sum += meetings(line.slice(0, i), line.slice(i, i + 2)).length; return sum }
+  for (let seed = 1; seed <= 40; seed++) {
+    const r = rng(seed), ring = seed % 4 === 0, line = [[10, 10]], side = seed % 2 ? 1 : -1, drop = 0.8 + r() * 0.6
+    for (let k = 0, h = r() * 6; k < 5; k++) { h += (r() - 0.5) * 2.2; const [x, y] = line.at(-1), long = 1.4 + r() * 2.2; line.push([x + Math.cos(h) * long, y + Math.sin(h) * long]) }
+    const round = blob(10, 10, 2.6, 2.2, { seed }), [lower, edge, ...rest] = steps(ink.ledge(ring ? [...round, round[0]] : line, { side, drop, seed }))
+    assert.ok(edge && !rest.length)
+    assert.equal(knots(lower), knots(edge), `ledge ${seed} crosses itself`)
+    assert.equal(meetings(lower, edge).length, 0, `the steps of ledge ${seed} cross`)
+    if (ring) assert.ok(Math.hypot(lower[0][0] - lower.at(-1)[0], lower[0][1] - lower.at(-1)[1]) < 1, `ledge ${seed} has a gap in it`)
+  }
 })
 
 test('Atlas draws the same ground from its spines or from a field', () => {

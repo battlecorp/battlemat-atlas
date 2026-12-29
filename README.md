@@ -151,8 +151,8 @@ const svg = fieldMap({
 })
 ```
 
-Every whole map takes `lighting`, for a town at night as well as a cellar by torchlight.
-Without it a map looks as it always has. See [scenes](docs/graphics.md#scenes-that-arrange-themselves),
+Every whole map in Paint, Ink and Town takes `lighting`, for a town at night as well as a
+cellar by torchlight. Without it a map looks as it always has. See [scenes](docs/graphics.md#scenes-that-arrange-themselves),
 [wild country](docs/graphics.md#wild-country), [heights and slopes](docs/graphics.md#heights-and-slopes),
 [light and dark](docs/graphics.md#light-and-dark) and [ships](docs/graphics.md#ships-and-the-sea).
 

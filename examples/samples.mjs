@@ -297,11 +297,11 @@ function indoors() {
   const { box, houseOf } = core, r = () => rng(17), hall = box(1.6, 1.1, 3.2, 2.2), corner = [[[0, 0], [3.4, 0], [3.4, 1.7]], [[0, 0], [0, 1.7]]]
   // The front of each is at the foot of the picture.
   const within = (kind, w, d, options) => { const house = houseOf(town.raise(kind, [[0, 0], [w, 0], [w, d], [0, d]], { seed: 3 }), { turn: 180, ...options }), rows = house.rows + 2, cols = Math.max(house.cols + 2, Math.round(rows * 1.5)); return { cols, rows, house: core.moved(house, Math.floor((cols - house.cols) / 2) - 1, 0) } }
-  const all = [['house', within('house', 1.2, 1.3), 'house'], ['tavern', within('tavern', 2.2, 1.9, { floor: ['boards', 'flags', 'boards'] }), 'tavern'], ['temple', within('temple', 2, 3, { floor: 'flags', walls: 'stone' }), 'temple, stone']]
+  const all = [[within('house', 1.2, 1.3), 'house'], [within('tavern', 2.2, 1.9, { floor: ['boards', 'flags', 'boards'] }), 'tavern'], [within('temple', 2, 3, { floor: 'flags', walls: 'stone' }), 'temple, stone']]
   return {
     'kit-rooms': [
-      ...all.map(([, { cols, rows, house }, detail]) => variant(map('houseOf', paint.fieldMap({ cols, rows, ground: 'earth', vignette: false, body: paint.scene(house) })), detail)),
-      ...all.map(([, { cols, rows, house }, detail]) => variant(map('houseOf', ink.openSheet({ cols, rows, grid: false, body: () => ink.scene(house) }), 'ink'), detail)),
+      ...all.map(([{ cols, rows, house }, detail]) => variant(map('houseOf', paint.fieldMap({ cols, rows, ground: 'earth', vignette: false, body: paint.scene(house) })), detail)),
+      ...all.map(([{ cols, rows, house }, detail]) => variant(map('houseOf', ink.openSheet({ cols, rows, grid: false, body: () => ink.scene(house) }), 'ink'), detail)),
       p('boards', hall, r()), variant(p('boards', hall, r(), { turn: 90, wide: 0.6, color: '#6b5a48' }), 'turned'), p('timberWall', corner), i('boards', hall), variant(i('boards', hall, { turn: 90, wide: 0.6 }), 'turned'), i('timberWall', corner),
     ],
   }

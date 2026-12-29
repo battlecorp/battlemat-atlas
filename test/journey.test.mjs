@@ -4,7 +4,7 @@ import { chart } from '@battlecorp/battlemat-atlas/atlas'
 import * as ink from '@battlecorp/battlemat-atlas/ink'
 import * as paint from '@battlecorp/battlemat-atlas/paint'
 import { raise, townMap } from '@battlecorp/battlemat-atlas/town'
-import { beside, bounds, closeUp, extent, groundOf, holds, houseOf, inside, laid, moved, offEdge, overlap, rng } from '@battlecorp/battlemat-atlas/core'
+import { beside, bounds, closeUp, extent, groundOf, holds, houseOf, inside, laid, moved, offEdge, overlap, postsOf, rng, round } from '@battlecorp/battlemat-atlas/core'
 import { downstairs, lamp, upstairs } from '../examples/journey.mjs'
 import { region } from '../examples/charts.mjs'
 import * as towns from '../examples/towns.mjs'
@@ -47,6 +47,10 @@ test('every building of a town can be gone into, and all of it walked through', 
     while (edge.length) { const [i, j] = edge.pop().split(',').map(Number); for (const [di, dj] of AROUND) { const key = `${i + di},${j + dj}`; if (been.has(key) || !cells.has(key) || between(house, i, j, di, dj).some(one => one !== 'door')) continue; been.add(key); edge.push(key) } }
     assert.equal(been.size, cells.size, `${said}: some of it cannot be walked to`)
     assert.ok(house.windows.length > 0, `${said} has no window`)
+    // Walls that meet at a corner are one, with a post there and not two.
+    const { lines } = house.things.find(({ kind }) => kind === 'wall'), ends = lines.flatMap(line => [line[0], line.at(-1)]).map(String)
+    assert.equal(new Set(ends).size, ends.length, `${said}: walls that end at the same place`)
+    for (const line of lines) { const posts = postsOf(line); for (const place of line) assert.equal(posts.filter(([x, y]) => near([x, y], place)).length, 1, `${said}: posts at ${place}`) }
     const [left, top, right, foot] = bounds([...cells.keys()].map(key => key.split(',').map(Number)))
     assert.deepEqual([left, top, right - left + 1, foot - top + 1], [3, 5, house.cols, house.rows], said)
   }
@@ -86,9 +90,39 @@ test('a house can be floored, lit and moved as the author likes, and is the same
   for (const draw of [paint, ink]) for (const house of [plain, more, away]) assert.ok(!/NaN|undefined|Infinity/.test(String(draw.scene(house))))
 })
 
-test('the port has the name and the shore that it has on the map of the country', () => {
-  const country = region(), port = towns.port()
-  assert.ok(chart(country).includes('>Saltmouth<') && townMap(port).includes('>Saltmouth<'))
+test('a timbered wall has a post at its ends and corners, and others between them', () => {
+  const wall = [[0, 0], [7, 0], [7, 4]], posts = postsOf(wall, { every: 2 }), gaps = posts.slice(1).map(([x, y], i) => Math.hypot(x - posts[i][0], y - posts[i][1]))
+  for (const place of wall) assert.equal(posts.filter(([x, y]) => near([x, y], place)).length, 1)
+  assert.ok(gaps.every(gap => gap > 1.3 && gap < 2.7), String(gaps))
+  assert.deepEqual(postsOf([wall, [[1, 1], [1, 3]]], { every: 2 }), [...posts, ...postsOf([[1, 1], [1, 3]], { every: 2 })])
+  // One that bends little by little has no corners.
+  assert.ok(postsOf(round(4, 4, 3, 3, 60).slice(0, 30)).length < 6)
+})
+
+test('a house of stone has thicker walls, with doors as deep as they are', () => {
+  const [timber, stone] = ['timber', 'stone'].map(walls => houseOf(lamp, { walls })), wall = house => house.things.find(({ kind }) => kind === 'wall')
+  assert.ok(wall(stone).of === 'stone' && wall(stone).width > wall(timber).width)
+  assert.ok([timber, stone].every(house => house.doors.every(({ d }) => d === wall(house).width)))
+  assert.deepEqual(wall(stone).lines, wall(timber).lines)
+  // Only the walls are drawn in another way.
+  for (const draw of [paint, ink]) {
+    const [one, other] = [timber, stone].map(house => String(draw.scene({ things: [wall(house)] })))
+    assert.ok(one.length > 200 && other.length > 200 && one !== other && !/NaN|undefined|Infinity/.test(one + other))
+  }
+})
+
+test('the port has the name that it has on the map of the country, and the sea to the west', () => {
+  const country = region(), port = towns.port(), sheets = [chart(country), townMap(port)]
+  for (const svg of sheets) assert.ok(svg.includes('>Saltmouth<'))
+  // So many cells to the west of a place, or to the east if less than 0, by the compass on each map.
+  const [abroad, here] = sheets.map(svg => {
+    const at = letter => svg.match(new RegExp(`x="([\\d.]+)" y="([\\d.]+)"[^>]*>${letter}</text>`)).slice(1).map(Number), [ex, ey] = at('E'), [wx, wy] = at('W'), long = Math.hypot(wx - ex, wy - ey)
+    return ([x, y], by) => [x + ((wx - ex) / long) * by, y + ((wy - ey) / long) * by]
+  })
+  const { lands } = country.parts.flat().find(part => part.lands?.length), [city] = country.parts.flat().find(part => part.clear?.some(({ of }) => of?.name === '"Saltmouth"')).marks
+  const dry = place => lands.some(land => inside(land, ...place)), [{ area: harbour }] = port.parts[0].clear, wet = place => inside(harbour, ...place)
+  assert.ok(dry([city.x, city.y]) && !dry(abroad([city.x, city.y], 3)) && dry(abroad([city.x, city.y], -3)))
+  assert.ok(!wet(lamp.door) && wet(here(lamp.door, 3)) && !wet(here(lamp.door, -3)))
 })
 
 test('the tavern stands in its own walls, with nothing in the way of anyone', () => {

@@ -34,6 +34,15 @@ export function smooth(points, { closed = false, step = 0.15 } = {}) {
   return out
 }
 
+// The same for a line that may be a ring, as one is that ends where it began: that has
+// no corner there.
+export function flowing(points, { step } = {}) {
+  const [a, b] = [points[0], points.at(-1)]
+  if (points.length < 4 || Math.hypot(a[0] - b[0], a[1] - b[1]) > 0.01) return smooth(points, { step })
+  const round = smooth(points.slice(0, -1), { closed: true, step })
+  return [...round, round[0]]
+}
+
 // A line worn ragged, as a coast is: broken in the middle, and each half in
 // its middle, until the pieces are `step` long. rough is how far a break
 // strays, for the length of the piece. Some stretches come out rougher than

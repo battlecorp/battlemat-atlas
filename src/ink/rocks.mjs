@@ -4,13 +4,13 @@
 import { INK, PAPER, FLOOR, pt, f, line, poly, flick, polar, TAU } from './pen.mjs'
 import { boulder } from './outdoors.mjs'
 import { hash } from '../core/random.mjs'
-import { smooth, craggy, course, scatter, beside } from '../core/geometry.mjs'
+import { smooth, flowing, craggy, course, scatter, beside } from '../core/geometry.mjs'
 import { laid } from '../core/polygon.mjs'
 
 const at = ([x, y]) => pt(x, y).map(f).join(' '), trace = (points, closed) => `M${points.map(at).join('L')}${closed ? 'Z' : ''}`
 const luck = (x, y, s) => hash(Math.round(x * 50), Math.round(y * 50), s)
 // A smooth line broken as rock breaks.
-const broken = (points, rough, seed) => craggy(smooth(points), { rough, step: 0.16, seed })
+const broken = (points, rough, seed) => craggy(flowing(points), { rough, step: 0.16, seed })
 // Strokes down from an edge to one side of it, long and short by turns. They follow the
 // run of it, and not every notch.
 function strokes(edge, side, long, seed, { every = 0.13, w = 1.9 } = {}) {
@@ -21,11 +21,20 @@ function strokes(edge, side, long, seed, { every = 0.13, w = 1.9 } = {}) {
   }).join('')
 }
 
+// The lower step of a ledge goes where its edge does, but has notches of its own: those
+// of the edge would cross each other so far out. Each point is off the mean of seven.
+function under(edge, off, rough, seed) {
+  const on = course(edge).every(0.16), n = on.length - 1, ring = Math.hypot(on[0][0] - on[n][0], on[0][1] - on[n][1]) < 0.01
+  const even = on.map((_, i) => { const k = ring ? 3 : Math.min(3, i, n - i), near = Array.from({ length: k * 2 + 1 }, (_, j) => on[ring ? (i + j - k + n) % n : i + j - k]); return [0, 1].map((axis) => near.reduce((sum, p) => sum + p[axis], 0) / near.length) })
+  const line = beside(even, off)
+  return craggy(ring ? [...line.slice(0, -1), line[0]] : line, { rough: rough * 0.2, step: 0.16, seed })
+}
+
 // A rock shelf along a line: the ground drops to the right of it, or to the left with
 // side -1. drop is how much of the sheet its face takes, and past 0.7 it comes down in
 // two steps.
 export function ledge(points, { side = 1, drop = 0.5, rough = 0.45, seed = 5 } = {}) {
-  const edge = broken(points, rough, seed), tiers = drop > 0.7 ? 2 : 1, lower = tiers > 1 ? beside(edge, (side * drop) / 2) : null
+  const edge = broken(points, rough, seed), tiers = drop > 0.7 ? 2 : 1, lower = tiers > 1 ? under(edge, (side * drop) / 2, rough, seed + 7) : null
   const step = (one, w, s) => `<path d="${strokes(one, side, drop / tiers, seed + s)}" fill="${INK}"/><path d="${trace(one)}" fill="none" stroke="${INK}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"/>`
   return (lower ? step(lower, 1.8, 4) : '') + step(edge, 3.4, 2)
 }
