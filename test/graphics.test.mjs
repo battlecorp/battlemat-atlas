@@ -3,7 +3,7 @@ import { readFileSync, readdirSync } from 'node:fs'
 import test from 'node:test'
 import { reference, refreshLinks } from '../bin/links.mjs'
 import { samples } from '../examples/samples.mjs'
-import * as charts from '../examples/charts.mjs'
+import { wholes } from '../examples/wholes.mjs'
 import { chart, coast, river, sea } from '@battlecorp/battlemat-atlas/atlas'
 import { floorPlan } from '@battlecorp/battlemat-atlas/ink'
 import * as paint from '@battlecorp/battlemat-atlas/paint'
@@ -11,6 +11,7 @@ import { rng } from '@battlecorp/battlemat-atlas/core'
 
 const markdown = readFileSync(reference, 'utf8')
 const gallery = samples()
+const maps = Object.entries(wholes).map(([name, map]) => [name, map()])
 
 // These return data, SVG definitions or a wrapper rather than individual marks.
 const helpers = {
@@ -21,6 +22,7 @@ const helpers = {
   atlas: ['atop', 'beside', 'bounds', 'chart', 'clashes', 'coast', 'course', 'crossing', 'field', 'fieldOf', 'inside',
     'isolines', 'meeting', 'meetings', 'mix', 'named', 'nearest', 'part', 'ragged', 'reading', 'rounded', 'scatter', 'seedAt',
     'settled', 'shadow', 'smooth', 'soundings', 'spurs', 'stand', 'standing', 'strewn', 'together', 'trace'],
+  town: ['kindOf', 'lotAt', 'paving', 'shadeOf', 'streetsOf', 'townMap'],
 }
 // Each style exposes all its drawing modules through a single package entry point.
 const lib = new URL('../src/', import.meta.url)
@@ -61,8 +63,7 @@ test('the reference covers the geometry that every style shares', async () => {
 
 test('gallery examples draw SVG and the reference links to the pictures and source', () => {
   assert.ok(refreshLinks(markdown) === markdown, 'Run npm run gallery to refresh source links')
-  const wholes = Object.entries(charts).map(([name, map]) => [`chart-${name}`, [{ name, svg: chart(map()) }]])
-  for (const [section, items] of [...Object.entries(gallery), ...wholes]) {
+  for (const [section, items] of [...Object.entries(gallery), ...maps.map(([name, svg]) => [name, [{ name, svg }]])]) {
     const file = `gallery/${section}.jpg`
     assert.ok(markdown.includes(`](${file})`), `Missing reference to ${file}`)
     const bytes = readFileSync(new URL(file, reference))
@@ -97,9 +98,9 @@ test('two of a kind in one picture are each cut to their own outline', () => {
 
 test('Paint and Ink have no id in common, so that a picture can hold both', () => {
   const ids = { paint: new Set(), ink: new Set() }
-  const maps = Object.values(charts).map(map => ({ style: 'atlas', svg: chart(map()) }))
-  // An atlas is drawn on ink's paper.
-  for (const { style, svg, body } of [...Object.values(gallery).flat(), ...maps, { style: 'paint', svg: paint.svg(1, 1, '') }]) {
+  // An atlas and a plan of a town are drawn on ink's paper.
+  const sheets = maps.filter(([name]) => /^(chart|town)-/.test(name)).map(([, svg]) => ({ style: 'atlas', svg }))
+  for (const { style, svg, body } of [...Object.values(gallery).flat(), ...sheets, { style: 'paint', svg: paint.svg(1, 1, '') }]) {
     for (const [, id] of (svg ?? body).matchAll(/ id="([^"]+)"/g)) ids[style === 'paint' ? style : 'ink'].add(id)
   }
   assert.ok(ids.paint.size > 9 && ids.ink.size > 9)

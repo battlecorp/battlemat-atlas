@@ -1,5 +1,6 @@
 export * as atlas from './atlas/chart.mjs'
 export * as ink from './ink.mjs'
 export * as paint from './paint.mjs'
+export * as town from './town.mjs'
 export * as core from './core.mjs'
 export { rng, idOf } from './core/random.mjs'

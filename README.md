@@ -1,9 +1,9 @@
 # Battlemat Atlas
 
-Draw fantasy world maps, dungeons and battle maps with JavaScript. Each style
+Draw fantasy world maps, towns, dungeons and battle maps with JavaScript. Each style
 produces SVG in Node.js. The optional Chromium renderer saves PNG, JPEG and WebP.
 
-[Browse the illustrated reference](docs/graphics.md) · [See five complete maps](docs/graphics.md#maps-of-lands) · [Explore the examples](examples/)
+[Browse the illustrated reference](docs/graphics.md) · [See maps of lands](docs/graphics.md#maps-of-lands) and [towns](docs/graphics.md#towns) · [Explore the examples](examples/)
 
 ![Harrowmark, a regional map with mountain ranges, forests, rivers, roads and towns](docs/gallery/chart-region.jpg)
 
@@ -16,6 +16,7 @@ Open the file in a browser to see the map. The examples need no setup.
 node examples/grove.mjs > grove.svg
 node examples/hall.mjs > hall.svg
 node examples/wendmark.mjs > wendmark.svg
+node examples/oldtown.mjs > oldtown.svg
 ```
 
 To use the library in another project, run `npm install --install-links ../battlemat-atlas`
@@ -36,7 +37,7 @@ writeFileSync('grove.svg', svg)
 
 ## Choose a style
 
-The root module exports `paint`, `ink` and `atlas` as separate namespaces.
+The root module exports `paint`, `ink`, `atlas` and `town` as separate namespaces.
 For example, `paint.tree` draws a canopy from above and `atlas.tree` draws
 a tree in profile. You can also import a single style directly.
 
@@ -45,6 +46,7 @@ a tree in profile. You can also import a single style directly.
 | `/paint` | Color terrain, buildings, floors and props | 70 px | [A woodland trail](examples/grove.mjs) |
 | `/ink` | Dungeon plans, doors, walls, furniture and lettering | 50 px | [A hall and a well](examples/hall.mjs) |
 | `/atlas` | Regional maps, worlds, settlements, relief and routes | 50 px | [Wendmark](examples/wendmark.mjs) |
+| `/town` | Plans of towns, from one roof to a whole quarter built from a seed | 50 px | [Old Town](examples/oldtown.mjs) |
 
 Coordinates start at the top left. The x axis runs right and y runs down.
 The [reference](docs/graphics.md) lists parameters, units and variations for
@@ -101,6 +103,29 @@ shore and features outside the frame.
 The [five larger examples](examples/charts.mjs) include a village and its
 surroundings, a region, a campaign map, a handout and a round world.
 [View their illustrations](docs/graphics.md#maps-of-lands).
+
+### Towns
+
+![Harrowgate, a walled market town with a moat, a guildhall and a minster](docs/gallery/town-market.jpg)
+
+Give `district` a boundary and a seed. It lays out streets, parts the blocks
+into lots, and builds a house, shop or tavern on each with its front to the
+street. Buildings that you place yourself stay where they are.
+
+```js
+import { district, temple, townMap } from '@battlecorp/battlemat-atlas/town'
+
+const oldTown = district([[2, 2], [22, 2], [22, 15], [2, 15]], {
+  streets: 'medieval', density: 0.8, wealth: 'modest', roofs: 'terracotta', seed: 42,
+  keep: [temple(12, 7)],
+  change: [{ at: [5, 5], kind: 'tavern', name: 'The Bell' }],
+})
+const svg = townMap({ cols: 24, rows: 17, parts: [oldTown] })
+```
+
+Add walls, canals, quays, gardens and farms around it, and names from Atlas.
+The [three larger examples](examples/towns.mjs) are a village, a walled market
+town and the harbor quarter of a port. [View their illustrations](docs/graphics.md#towns).
 
 ## Raster images
 

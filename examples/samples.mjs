@@ -1,6 +1,6 @@
 // Each caption names the function that drew the sample. Render fragments in
 // isolation so that filters, gradients and clip IDs stay local to a drawing.
-import { atlas, ink, paint, rng } from '@battlecorp/battlemat-atlas'
+import { atlas, core, ink, paint, rng, town } from '@battlecorp/battlemat-atlas'
 
 const { floorPlan, outlines, wallPieces } = ink
 const p = (name, ...args) => ({ style: 'paint', name, body: paint[name](...args) })
@@ -9,6 +9,9 @@ const i = (name, ...args) => ({ style: 'ink', name, body: ink[name](...args) })
 // on the water have it round them.
 const a = (name, ...args) => part(name, atlas[name](...args))
 const part = (name, ...parts) => ({ style: 'atlas', name, body: parts.join('') })
+// Something in a town, whether it is a part or a piece of SVG.
+const t = (name, ...args) => ({ style: 'town', name, body: String(town[name](...args)) })
+const both = (name, ...parts) => ({ style: 'town', name, body: String(atlas.together(parts)) })
 const afloat = sample => ({ ...sample, afloat: true })
 const variant = (sample, detail) => ({ ...sample, detail })
 const map = (name, svg, style = 'paint') => ({ name, svg, style })
@@ -158,7 +161,58 @@ export function samples() {
       { style: 'ink', name: 'flick', body: `<path d="${[0, 1, 2, 3, 4].map(n => ink.flick([n * 0.5, 0], [n * 0.5 + 0.3, 0.9], 6, (n - 2) * 0.12)).join('')}" fill="${ink.INK}"/>` },
     ],
     ...lands(),
+    ...towns(),
   }))
+}
+
+// Everything for maps of towns. The blocks and streets are small ones, to show
+// how each is built.
+function towns() {
+  const { box, crossing } = core
+  const plot = [[0, 0.2], [5.4, 0], [5.8, 3.6], [0.3, 4]], ward = [[0, 0], [11, 0.4], [11.4, 8], [0.4, 8.4]]
+  const lane = [[0, 1.2], [1.6, 0.5], [3.2, 0.9], [4.8, 0.2]], bank = [[0, 0.6], [2, 0], [3.8, 0.4], [4, 2], [2, 2.6], [0.2, 2]]
+  const roofed = (detail, options, lot = [[1.5, 1.1], [0, 1.1], [0, 0], [1.5, 0]]) => variant(t('roof', lot, { seed: 4, ...options }), detail)
+  const way = town.street([[1.6, -1], [1.7, 0.4], [1.5, 2]], { width: 0.5 }), stream = town.canal([[-0.6, 0.5], [3.8, 0.6]], { width: 0.8 })
+  const over = options => both('bridge', stream, way, town.bridge(...crossing(way.course, stream.course), { length: 1.4, ...options }))
+  const ring = [[0, 0.4], [2.6, 0], [4.8, 0.8], [4.6, 3], [2.2, 3.6], [0.2, 2.8]], road = town.street([[2.4, 5], [2.5, 3], [2.2, 1.4]])
+  const shore = [[0, 0.5], [2.4, 0.3], [4.8, 0.6]], harbour = town.water([[0, -1.6], [4.8, -1.6], ...[...shore].reverse()])
+  return {
+    'town-blocks': [
+      t('block', plot), variant(t('block', plot, { density: 0.95, wealth: 'poor', seed: 4 }), 'dense, poor'), variant(t('block', plot, { density: 0.3, wealth: 'rich', seed: 2 }), 'sparse, rich'),
+      ...town.patterns.map(streets => variant(t('district', ward, { streets, size: 11, density: 0.85, seed: 6 }), streets)),
+    ],
+    'town-buildings': [
+      t('house', 0, 0), t('shop', 0, 0), t('tavern', 0, 0), t('warehouse', 0, 0), t('guildhall', 0, 0), t('temple', 0, 0), t('townHall', 0, 0), t('barn', 0, 0),
+      t('shed', 0, 0), variant(t('house', 0, 0, { turn: 40, roof: 'thatched' }), 'turned, thatched'), variant(t('raise', 'house', [[1.6, 1.2], [0, 1.4], [0.4, 0], [1.3, 0.1]], { cover: 'slate' }), 'on any lot'), t('awning', [[1.2, 0], [0, 0]]),
+    ],
+    'town-roofs': [
+      roofed('gabled', {}), roofed('hipped, slate', { shape: 'hipped', cover: 'slate' }), roofed('pyramid, lead', { shape: 'pyramid', cover: 'lead' }, [[1.2, 1.2], [0, 1.2], [0, 0], [1.2, 0]]), roofed('hipped, thatch', { shape: 'hipped', cover: 'thatch' }),
+      roofed('shingle', { cover: 'shingle' }), roofed('copper', { cover: 'copper' }), t('dome', 0, 0, 0.7), t('cone', 0, 0, 0.6),
+      t('terrace', box(0, 0, 1.4, 1)), t('chimney', 0, 0), t('dormer', 0, 0, Math.PI / 2), t('flag', 0, 0),
+    ],
+    'town-streets': [
+      ...['cobbles', 'flags', 'earth'].map(kind => variant(t('street', lane, { kind }), kind)), t('steps', [[0, 1], [1.6, 0]]),
+      t('plaza', plot), variant(t('plaza', plot, { kind: 'cobbles' }), 'cobbles'), t('market', plot), t('stall', 0, 0),
+      t('fountain', 0, 0), t('well', 0, 0), t('monument', 0, 0),
+    ],
+    'town-greens': [
+      ...['oak', 'fruit', 'fir', 'bare'].map(kind => variant(t('tree', 0, 0, 0.4, { kind }), kind)), t('trees', bank), t('hedge', lane), ...['kitchen', 'lawn', 'formal'].map(kind => variant(t('garden', [[0, 0], [2.6, 0], [2.6, 1.7], [0, 1.7]], { kind }), kind)),
+      t('orchard', bank), t('graveyard', bank), t('fields', bank),
+    ],
+    'town-walls': [
+      t('turret', 0, 0), variant(t('turret', 0, 0, 0.32, { kind: 'square', cover: 'slate' }), 'square, slate'), t('gate', 0, 0, 90), t('bastion', 0, 0, 30),
+      both('wall', road, town.wall(ring, { closed: true, every: 2, gates: [road] })), variant(both('wall', road, town.wall(ring, { closed: true, every: false, towers: 'square', cover: 'terracotta', gates: [road] })), 'square'), variant(both('wall', road, town.wall(ring, { closed: true, towers: 'bastion', every: false, gates: [road] })), 'bastion'), variant(t('wall', [[0, 0], [2.2, 0.6], [5, 0.2]], { every: 1.3 }), 'open'),
+    ],
+    'town-waterside': [
+      t('water', bank), t('canal', lane), variant(t('canal', lane, { banks: 'earth', bend: true }), 'earth'), t('moat', box(0, 0, 2.6, 2)),
+      over({}), variant(over({ kind: 'timber' }), 'timber'), variant(over({ houses: true, length: 1.6 }), 'houses'), both('quay', harbour, town.quay(shore)),
+      both('pier', harbour, town.quay(shore), town.pier(2.4, 0.4, -90, { length: 1.4, head: true })), both('crane', harbour, town.quay(shore), town.crane(2.4, 0.7, -90)), t('ship', 0, 0), variant(t('ship', 0, 0, 0, { sails: 'set' }), 'set'),
+      t('boat', 0, 0), t('shipyard', 0, 0, 0),
+    ],
+    'town-outskirts': [
+      t('farm', 0, 0), t('windmill', 0, 0), t('watermill', 0, 0), t('haystack', 0, 0), t('fence', lane),
+    ],
+  }
 }
 
 // Everything for maps of lands. Small areas and lines stand in for a country's.

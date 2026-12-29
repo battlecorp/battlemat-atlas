@@ -18,6 +18,7 @@ to see the exact arguments. Each picture is scaled to fit its space.
 | [Lettering and shapes](#lettering-and-shapes) | Pin plate, label, banner, curve | Compass, notes, polygons, arcs |
 
 A third style, **Atlas**, draws [maps of lands](#maps-of-lands), from a parish to a whole world.
+A fourth, **Town**, draws [plans of towns](#towns), and can lay out their streets and houses for you.
 
 | Browse the atlas | Examples |
 | --- | --- |
@@ -31,12 +32,24 @@ A third style, **Atlas**, draws [maps of lands](#maps-of-lands), from a parish t
 | [Frames, titles and compasses](#frames-titles-and-compasses) | Frame, title scroll, compass, scale, squares, arrow, hand |
 | [Ships and beasts](#ships-and-beasts) | Ship, sea serpent, whale, dragon, spider, web, birds |
 
+| Browse the town | Examples |
+| --- | --- |
+| [Whole towns](#towns) | Market town inside its walls, village, harbor quarter of a port |
+| [Districts and blocks](#districts-and-blocks) | Medieval, ruled and radial streets, built up from a boundary and a seed |
+| [Buildings](#buildings) | House, shop, tavern, warehouse, guildhall, temple, town hall, barn, shed |
+| [Roofs](#roofs) | Gabled, hipped and pointed roofs, six coverings, dome, terrace, chimney |
+| [Streets and squares](#streets-and-squares) | Street, steps, square, market stalls, fountain, well, monument |
+| [Gardens and greens](#gardens-and-greens) | Trees, hedge, three gardens, orchard, graveyard, fields |
+| [Walls and gates](#walls-and-gates) | Wall with towers, bastion, gatehouse |
+| [Waterside](#waterside) | Harbor, canal, moat, quay, pier, crane, bridges, ships, shipyard |
+| [Farms and mills](#farms-and-mills) | Farm, windmill, watermill, haystack, fence |
+
 See also [using the drawings](#using-the-drawings), [geometry and helpers](#geometry-and-helpers)
 and [when to add a drawing](#contributing-a-drawing).
 
 ## Using the drawings
 
-**Paint** uses 70 pixels per cell. **Ink** and **Atlas** use 50 pixels per cell.
+**Paint** uses 70 pixels per cell. **Ink**, **Atlas** and **Town** use 50 pixels per cell.
 Each style has its own entry point, such as `@battlecorp/battlemat-atlas/paint`.
 The [library guide](../README.md) shows how to draw complete maps.
 
@@ -69,8 +82,9 @@ const furniture = () => ({
   lettering and old paper, add `<defs>${fontFaces()}${paperDefs()}</defs>` too.
 - `?` marks an optional argument. Braces show keys in a single options object.
   In the [sample code](../examples/samples.mjs), `p('tree', ...)` calls the Paint
-  function `tree(...)`, `i('bed', ...)` calls the Ink function `bed(...)` and
-  `a('range', ...)` calls the Atlas function `range(...)`.
+  function `tree(...)`, `i('bed', ...)` calls the Ink function `bed(...)`,
+  `a('range', ...)` calls the Atlas function `range(...)` and `t('house', ...)`
+  calls the Town function `house(...)`.
 
 ## Ground, floors and paper
 
@@ -549,7 +563,7 @@ finite number. Fractions such as `0.5` work. The default is 2 cells for a grid a
 
 ### Atlas parts and geometry
 
-Use these to add your own drawings to a chart. From the bottom up, the layers of
+Use these to add your own drawings to a chart or a plan of a town. From the bottom up, the layers of
 a part are `shoals`, `sea`, `land`, `shore`, `banks`, `water`, `ground`, `ways`, `shade`, `marks`, `wash`,
 `panels`, `names` and `over`. [part.mjs](../src/atlas/part.mjs) says what goes in each and how a part asks
 for room. It also exports `LAND`, `SEA`, `RED` and `TINTS`. The Atlas entry point includes the
@@ -566,6 +580,201 @@ for room. It also exports `LAND`, `SEA`, `RED` and `TINTS`. The Atlas entry poin
 | Atlas | [`standing(marks?)`](../src/atlas/part.mjs#L112) | SVG of standing drawings from the farthest to the nearest. |
 | Atlas | [`shadow(shade?, marks?)`](../src/atlas/part.mjs#L58) | The shade of standing drawings, on the ground under all of them. |
 | Atlas | [`trace(points, closed?)`](../src/atlas/geometry.mjs#L10) | SVG path data straight through points on the warped sheet. |
+
+## Towns
+
+![A market town inside a wall and a moat, with a guildhall on the market square and a domed minster on a green](gallery/town-market.jpg)
+
+Town draws plans from above, in the manner of old surveyors' plans. Each slope of a roof is shaded
+by how it faces the light, which comes from the northwest. A cell is 50 pixels and stands for
+**thirty feet**, or six cells of a Paint battle map, so a house front of 0.85 cells is about
+25 feet wide.
+
+Town drawings return [parts](#atlas-parts-and-geometry), as Atlas drawings do. Pass them to `townMap` in
+any order. Names, scales, compasses and titles come from Atlas.
+
+```js
+import { district, temple, townMap } from '@battlecorp/battlemat-atlas/town'
+import { label } from '@battlecorp/battlemat-atlas/atlas'
+
+const boundary = [[2, 2], [22, 2], [22, 15], [2, 15]]
+const minster = temple(12, 7, { name: 'The Minster' })
+const oldTown = district(boundary, {
+  density: 0.8, wealth: 'modest', roofs: 'terracotta', streets: 'medieval', seed: 42,
+  keep: [minster],
+  change: [{ at: [5, 5], kind: 'tavern', name: 'The Bell' }],
+})
+const svg = townMap({ cols: 24, rows: 17, parts: [oldTown, label('The Minster', [12, 9])] })
+```
+
+- **Placed things stay put.** `keep` takes buildings that are already there, and the district is
+  built around them. `clear` takes ground to leave open, such as a river or a yard.
+- **Any lot can be changed.** Name a place in `change` to put another building there, give it
+  another roof, or leave it empty. The neighbors stay as they were.
+- **Edits stay local.** Chance depends on where a thing stands. Clearing a corner of one block
+  leaves the other blocks alone.
+- **A town is also data.** A district keeps its `streets`, `blocks`, `lots` and `buildings`, so
+  you can hang signs, count households or send a party from door to door.
+
+| Style | Function | Use and variations |
+| --- | --- | --- |
+| Town | [`townMap({ cols, rows, parts?, ground?, inset?, frame?, aged?, seed? })`](../src/town/map.mjs#L36) | Complete map as SVG. `ground` is `meadow` (default), `heath`, `earth`, `snow` or `parchment`. The other options work as they do in [`chart`](#maps-of-lands). |
+
+| Village | Port |
+| --- | --- |
+| ![Thatched cottages along a road, a green with a well, a church in its graveyard, farms and mills by a stream](gallery/town-village.jpg) | ![Warehouses, taverns and narrow lanes behind a stone quay, with ships at the piers](gallery/town-port.jpg) |
+
+[towns.mjs](../examples/towns.mjs) contains the source of all three. Start from the nearest one.
+
+### Districts and blocks
+
+![A block built three ways, and three districts with medieval, ruled and radial streets](gallery/town-blocks.jpg)
+
+A district is a boundary, cut up by streets into blocks. Each block is parted into lots with
+their fronts on the street. Buildings stay inside their block, keep off each other and off the
+alleys, and have a way from their door to the street.
+
+| Style | Function | Use and variations |
+| --- | --- | --- |
+| Town | [`district(boundary, options?)`](../src/town/blocks.mjs#L254) | Quarter of a town with its streets, lots and buildings. See the options below. |
+| Town | [`block(outline, { fronts, ...options }?)`](../src/town/blocks.mjs#L226) | One block. `fronts` says which sides are on a street, as a list of `true`, `false` or `{ width, kind }`. All of them are, by default. |
+| Town | [`streetsOf(area, { pattern, size, squares, spare, seed }?)`](../src/town/layout.mjs#L62) | Return the streets of a district as a list of `{ line, width, kind }`, to change and pass on as `streets`. None runs through a `spare` area. |
+
+| Option | Default | What it sets |
+| --- | --- | --- |
+| `streets` | `'medieval'` | `medieval`, `grid` or `radial`, or a list of your own. Each is a line, a [`street`](#streets-and-squares) or `{ line, width, kind }`. A street of kind `quay` attracts warehouses. |
+| `lanes` | `'medieval'` | How the ground between your own streets is cut up further: `medieval`, `grid`, or `false` to leave it whole. |
+| `size` | `18` | Square cells in a block, roughly. |
+| `squares` | `[]` | Areas to leave open. Streets lead to them and buildings face them. |
+| `edges` | `true` | Whether a street runs around the outside. `false` puts gardens there. A list sets each side in turn. |
+| `density` | `0.75` | How closely it is built, from 0 to 1. |
+| `wealth` | `'modest'` | `poor`, `modest` or `rich`. Sets the size of the lots, the roofs and the gardens. |
+| `roofs` | by `wealth` | One [covering](#roofs) or a list to choose from. |
+| `trade` | `'homes'` | `homes`, `market`, `port` or `farms`, or how often to build each kind, such as `{ house: 3, shop: 1 }`. |
+| `keep` | `[]` | Buildings that are already there. They can come from another district. |
+| `clear` | `[]` | Ground to leave open: an area, `{ x, y, w, h }`, `{ x, y, r }`, `{ line, width }`, or a canal or road. |
+| `change` | `[]` | Lots to build otherwise, each `{ at: [x, y] }` with a `kind`, `roof`, `cover` or `name`, or with `empty: true`. Throws if there is no lot there. |
+| `alleys` | `true` | Whether an alley leads to the middle of each block. |
+| `paved` | `'cobbles'` | `cobbles`, `flags` or `earth`. |
+| `seed` | `1` | Any number. |
+
+A block takes the same options from `density` down. Both keep their `lots`, `alleys` and `buildings`,
+and `at(x, y)` returns the building that stands there, or `null`. A district also keeps its `streets`,
+`squares` and `blocks`.
+
+### Buildings
+
+![House, shop, tavern, warehouse, guildhall, temple, town hall, barn and shed from above, and an awning](gallery/town-buildings.jpg)
+
+Each building stands around `x, y` with its front to the south. `turn` is clockwise in degrees. `w` is its width along the
+street and `d` its depth, in cells. All of them also take `roof` (`gabled`, `hipped`, `pyramid`, `thatched`, `tiled` or
+`slated`), `cover` (a [covering](#roofs)), `name` and `seed`. A building keeps its `outline`, `front`, `door` and `cover`.
+
+| Style | Function | Use and variations |
+| --- | --- | --- |
+| Town | [`house(x, y, { w, d, turn, roof, cover, name, seed }?)`](../src/town/buildings.mjs#L160) | Dwelling with a chimney or two. 0.85 by 1.2 cells. |
+| Town | [`shop(x, y, options?)`](../src/town/buildings.mjs#L161) | Shop with an awning and a sign over the street. 0.95 by 1.25 cells. |
+| Town | [`tavern(x, y, options?)`](../src/town/buildings.mjs#L162) | Inn around a yard with casks in it. 1.75 by 1.8 cells. |
+| Town | [`warehouse(x, y, options?)`](../src/town/buildings.mjs#L163) | Store with roof lights, crates and a hoist over the door. 1.5 by 2.3 cells. |
+| Town | [`guildhall(x, y, options?)`](../src/town/buildings.mjs#L164) | Great roof with dormers, a porch and a flag. 2.2 by 1.75 cells. |
+| Town | [`temple(x, y, options?)`](../src/town/buildings.mjs#L165) | Nave and arms under a dome, behind a porch of columns. 2 by 2.8 cells. |
+| Town | [`townHall(x, y, options?)`](../src/town/buildings.mjs#L166) | Two wings around a forecourt, for a court or a customs house. 2.9 by 2 cells. |
+| Town | [`barn(x, y, options?)`](../src/town/buildings.mjs#L167) | Barn with a wide door. 1.15 by 1.9 cells. |
+| Town | [`shed(x, y, options?)`](../src/town/buildings.mjs#L168) | Outhouse. 0.55 by 0.6 cells. |
+| Town | [`raise(kind, lot, { roof, cover, name, tall, seed }?)`](../src/town/buildings.mjs#L139) | Any of these on four corners of any shape, clockwise with the front from the first to the second. `tall` sets the length of its shadow, in cells. |
+| Town | [`awning([a, b], deep?, { colors, stripes }?)`](../src/town/buildings.mjs#L59) | Striped cloth over a shop front. |
+| Town | [`lotAt(x, y, w, d, turn?)`](../src/town/buildings.mjs#L153) | Four corners of a lot around `x, y`. |
+| Town | [`kindOf(kind)`](../src/town/buildings.mjs#L129) | Range of widths and depths of a kind of building, its height, and how it is laid out. |
+| Town | [`shadeOf(pieces, tall)`](../src/town/buildings.mjs#L31) | Shadow of some convex areas of one height, for the `shade` of a [mark](#atlas-parts-and-geometry). |
+
+### Roofs
+
+![Gabled, hipped and pointed roofs in six coverings, a dome, a round roof, a terrace, a chimney, a dormer and a flag](gallery/town-roofs.jpg)
+
+These return SVG for buildings of your own. `COVERS` lists the coverings: `terracotta`, `slate`, `thatch`, `shingle`,
+`lead` and `copper`.
+
+| Style | Function | Use and variations |
+| --- | --- | --- |
+| Town | [`roof(corners, { shape, cover, ridge, into, seed }?)`](../src/town/roofs.mjs#L80) | Roof over four corners. `shape` is `gabled` (default), `hipped` or `pyramid`. `ridge` runs `back` from the front or `across` it, by default the longer way. `into` runs the front end that many cells into another roof. |
+| Town | [`dome(x, y, r, { cover, ribs, lantern }?)`](../src/town/roofs.mjs#L100) | Dome on a drum. |
+| Town | [`cone(x, y, r, { cover, sides }?)`](../src/town/roofs.mjs#L111) | Pointed roof of a round tower. `sides: 8` makes it octagonal. |
+| Town | [`terrace(outline, { fill }?)`](../src/town/roofs.mjs#L119) | Flat roof inside a parapet. |
+| Town | [`chimney(x, y, turn?, size?)`](../src/town/roofs.mjs#L126) | Chimney with its shadow. `turn` is in radians. |
+| Town | [`dormer(x, y, fall, cover?, size?)`](../src/town/roofs.mjs#L131) | Gabled window on a slope that falls toward `fall`, in radians. |
+| Town | [`flag(x, y, color?, size?)`](../src/town/roofs.mjs#L136) | Flag on a staff. |
+
+### Streets and squares
+
+![Cobbled, flagged and earth streets, steps, two squares, a market, a stall, a fountain, a well and a monument](gallery/town-streets.jpg)
+
+| Style | Function | Use and variations |
+| --- | --- | --- |
+| Town | [`street(points, { width, kind, bend, seed }?)`](../src/town/streets.mjs#L54) | Street or road on its own. `kind` is `cobbles` (default), `flags` or `earth`. It keeps its line as `course`. Set `bend: false` for straight runs. |
+| Town | [`steps(points, { width, tread }?)`](../src/town/streets.mjs#L59) | Steps up a lane, from the foot to the top. |
+| Town | [`plaza(area, { kind, seed }?)`](../src/town/streets.mjs#L70) | Open place of `flags` (default), `cobbles`, `earth` or `grass`. |
+| Town | [`market(area, { full, gap, clear, seed }?)`](../src/town/streets.mjs#L120) | Rows of stalls with walks between them. `full` is the fraction of pitches taken. Keeps its `stalls`. |
+| Town | [`stall(x, y, { turn, w, d, colors, seed }?)`](../src/town/streets.mjs#L109) | Market stall under a striped tilt, with its counter to the south. |
+| Town | [`fountain(x, y, r?)`](../src/town/streets.mjs#L90) | Fountain with an eight-sided basin. |
+| Town | [`well(x, y, { size, turn }?)`](../src/town/streets.mjs#L98) | Well with a beam and bucket. |
+| Town | [`monument(x, y, { size, tiers, turn, color }?)`](../src/town/streets.mjs#L103) | Statue on a stepped plinth. |
+| Town | [`paving(line, width, { kind, seed }?)`](../src/town/streets.mjs#L39) | SVG of the stones or ruts along a street. |
+
+### Gardens and greens
+
+![Four kinds of tree, a copse, a hedge, three gardens, an orchard, a graveyard and fields](gallery/town-greens.jpg)
+
+| Style | Function | Use and variations |
+| --- | --- | --- |
+| Town | [`tree(x, y, r?, { kind, hue, seed }?)`](../src/town/greens.mjs#L34) | One tree. `kind` is `oak` (default), `fruit`, `fir` or `bare`. `hue` is any `#rrggbb` color. |
+| Town | [`trees(area, { r, gap, kind, hue, rows, seed }?)`](../src/town/greens.mjs#L40) | Trees over an area. They give way to whatever is placed there. Give a list of kinds for mixed stands. |
+| Town | [`hedge(line, { width, hue, seed }?)`](../src/town/greens.mjs#L51) | Clipped hedge. |
+| Town | [`garden(area, { kind, seed }?)`](../src/town/greens.mjs#L90) | `kitchen` beds (default), a `lawn`, or `formal` walks around a pond. |
+| Town | [`orchard(area, { r, gap, hue, seed }?)`](../src/town/greens.mjs#L95) | Fruit trees in rows. |
+| Town | [`graveyard(area, { wall, seed }?)`](../src/town/greens.mjs#L98) | Rows of graves with a few yews. |
+| Town | [`fields(area, { size, hedged, seed }?)`](../src/town/greens.mjs#L118) | Strips of plowland in different crops. `size` is the square cells in each. Keeps its `strips`. |
+
+### Walls and gates
+
+![Round and square towers, a gatehouse, a bastion, three walls around a town and an open stretch of wall](gallery/town-walls.jpg)
+
+| Style | Function | Use and variations |
+| --- | --- | --- |
+| Town | [`wall(points, { closed, gates, towers, every, r, cover, width, side, height }?)`](../src/town/walls.mjs#L62) | Wall with a walk behind its battlements. `gates` takes streets, and opens a gate wherever one crosses, or `{ at: [x, y], name, width }`. `towers` is `round` (default), `square`, `bastion` or `false`. They stand at the corners and `every` so many cells between them. `cover` roofs them. The battlements are to the left, or to the right with `side: -1`. Keeps its `gates` and `towers`. |
+| Town | [`gate(x, y, turn?, { width, deep, r, cover, name }?)`](../src/town/walls.mjs#L42) | Gatehouse between two towers, for a street with heading `turn`, clockwise from the east. |
+| Town | [`turret(x, y, r?, { kind, cover, turn, name }?)`](../src/town/walls.mjs#L25) | `round` (default) or `square` tower with battlements, or with a roof if it has a `cover`. |
+| Town | [`bastion(x, y, turn?, { size, guns }?)`](../src/town/walls.mjs#L33) | Arrow-shaped platform for cannons. `turn` is clockwise from the north. |
+
+### Waterside
+
+![Open water, canals, a moat, bridges, a quay, a pier, a crane, ships, a boat and a shipyard](gallery/town-waterside.jpg)
+
+`turn` is clockwise from the east in degrees.
+
+| Style | Function | Use and variations |
+| --- | --- | --- |
+| Town | [`water(area, { edge, seed }?)`](../src/town/waterside.mjs#L27) | Harbor, pond or broad river that deepens away from its banks. |
+| Town | [`canal(points, { width, banks, closed, bend, seed }?)`](../src/town/waterside.mjs#L39) | Canal or stream between banks of `stone` (default) or `earth`. Two that meet run together. `bend: true` makes it curve. |
+| Town | [`moat(area, { gap, width, banks, seed }?)`](../src/town/waterside.mjs#L53) | Water all around a wall, `gap` cells outside it. |
+| Town | [`quay(points, { width, side, goods, seed }?)`](../src/town/waterside.mjs#L59) | Stone quay along the edge of the water, which is to the left of the line, or to the right with `side: -1`. `goods` is how much waits there, from 0 to 1. |
+| Town | [`pier(x, y, turn?, { length, width, head }?)`](../src/town/waterside.mjs#L78) | Timber pier from the shore. `head: true` adds a landing at the end. |
+| Town | [`crane(x, y, turn?, { size }?)`](../src/town/waterside.mjs#L88) | Harbor crane with its jib toward `turn`. |
+| Town | [`bridge(x, y, turn?, { length, width, kind, houses, seed }?)`](../src/town/waterside.mjs#L97) | `stone` (default) or `timber` bridge. Pass `...crossing(street.course, canal.course)` for the first three. `houses: true` builds along both sides. |
+| Town | [`ship(x, y, turn?, { length, beam, masts, sails, color, seed }?)`](../src/town/waterside.mjs#L117) | Ship with its bow toward `turn`. `sails` is `furled` (default), `set` or `false`. |
+| Town | [`boat(x, y, turn?, { length, oars, color }?)`](../src/town/waterside.mjs#L139) | Rowing boat. |
+| Town | [`shipyard(x, y, turn?, { length, seed }?)`](../src/town/waterside.mjs#L147) | Slip with a hull in frame, a shed and timber. `x, y` is the foot of the slip. |
+
+### Farms and mills
+
+![A farm around its yard, a windmill, a watermill, a haystack and a fence](gallery/town-outskirts.jpg)
+
+| Style | Function | Use and variations |
+| --- | --- | --- |
+| Town | [`farm(x, y, { turn, w, d, cover, fenced, seed }?)`](../src/town/outskirts.mjs#L32) | House, barn, shed and hay around a yard, with the gate to the south. |
+| Town | [`windmill(x, y, { size, turn, cover }?)`](../src/town/outskirts.mjs#L44) | Windmill with its sails spread. |
+| Town | [`watermill(x, y, { turn, w, d, cover, seed }?)`](../src/town/outskirts.mjs#L58) | Mill with its wheel in the stream on its eastern side. |
+| Town | [`haystack(x, y, r?)`](../src/town/outskirts.mjs#L23) | Round stack of hay. |
+| Town | [`fence(points, { every, ink }?)`](../src/town/outskirts.mjs#L16) | Post-and-rail fence. |
 
 ## Geometry and helpers
 
@@ -659,6 +868,8 @@ Atlas also exports the functions that work on lines and fields, and Ink exports 
 | Core | [`around(area, by, step?)`](../src/core/polygon.mjs#L267) | Outline `by` cells outside an area, with rounded corners. |
 | Core | [`plain(points, by?, closed?)`](../src/core/polygon.mjs#L191) | Leave out the points of a line that lie within `by` cells of it. |
 | Core | [`blend(a, b, t)`](../src/core/color.mjs#L3) | Color a fraction `t` of the way from one to another, each as `#rrggbb`. |
+| Core | [`hullOf(length, beam, { stern, fullest, entry, points }?)`](../src/core/ship.mjs#L13) | Outline of a hull from above, with its bow to the east. |
+| Core | [`breadthAt(t, { stern, fullest, entry }?)`](../src/core/ship.mjs#L8) | Breadth of a hull so far along it, as a fraction of its beam. |
 
 ## Contributing a drawing
 
@@ -669,7 +880,7 @@ Atlas also exports the functions that work on lines and fields, and Ink exports 
    and existing call sites.
 3. **Add a shared primitive** for a distinct object that other maps could use.
    Choose the style and module by purpose. Export new drawings through
-   `src/paint.mjs`, `src/ink.mjs` or `src/atlas/chart.mjs`,
+   `src/paint.mjs`, `src/ink.mjs`, `src/atlas/chart.mjs` or `src/town.mjs`,
    and geometry that any style could use through `src/core.mjs`. Keep
    style-specific units and anchoring explicit.
 4. **Keep one-off artwork local** to an adventure. A particular dungeon's title,
@@ -690,6 +901,8 @@ npm run gallery
 npm test
 ```
 
+To draw only some of the pictures, give the start of their names, as in
+`npm run gallery -- town- hearth`.
 Inspect the changed pictures in [gallery/](gallery/) and commit them with
 the reference so readers can browse on GitHub. The gallery command renders
 the documentation images and refreshes the source line links in this file.
