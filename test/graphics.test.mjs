@@ -102,6 +102,24 @@ test('two of a kind in one picture are each cut to their own outline', () => {
   }
 })
 
+// A rectangle as large as the map is there to size a filter. With a stroke on a group round
+// it, it showed as a strip along the edges of every map with a rutted road.
+test('what sizes a filter is not to be seen', () => {
+  const drawings = [...Object.values(gallery).flat().map(({ style, name, detail, svg, body }) => [`${style}.${name}${detail ? ` (${detail})` : ''}`, svg ?? body]), ...maps]
+  let sized = 0
+  for (const [name, svg] of drawings) {
+    const around = ['none']
+    for (const [tag, closing, , more, closed] of svg.matchAll(/<(\/?)([a-zA-Z]+)([^>]*?)(\/?)>/g)) {
+      if (closing) { around.pop(); continue }
+      const stroke = more.match(/ stroke="([^"]*)"/)?.[1] ?? around.at(-1)
+      if (tag === paint.whole) { sized++; assert.equal(stroke, 'none', `${name} draws a line round the whole map`) }
+      if (!closed) around.push(stroke)
+    }
+    assert.deepEqual(around, ['none'], `${name} leaves a tag open`)
+  }
+  assert.ok(sized > 100)
+})
+
 test('Paint and Ink have no id in common, so that a picture can hold both', () => {
   const ids = { paint: new Set(), ink: new Set() }
   // An atlas, a plan of a town and a plan of open ground are drawn on ink's paper.

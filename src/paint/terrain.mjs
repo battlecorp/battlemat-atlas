@@ -322,7 +322,7 @@ export const road = (points, width, r, { fill = '#a58a62', edge = '#6f5a3c', rut
       <path d="${d}" stroke="${fill}" stroke-width="${px(width)}"/>
     </g>
     <g filter="url(#soft)" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity=".45">${whole}<path d="${d}" stroke="#c7ac80" stroke-width="${f(px(width) * 0.34)}"/></g>
-    ${ruts ? `<g fill="none" stroke="#6b5636" stroke-width="9" stroke-linecap="round" opacity=".42" filter="url(#blur2)">${whole}<path d="${side(-width * 0.21)}"/><path d="${side(width * 0.21)}"/></g>` : ''}
+    ${ruts ? `<g fill="none" stroke-linecap="round" opacity=".42" filter="url(#blur2)">${whole}${[-0.21, 0.21].map((k) => `<path d="${side(width * k)}" stroke="#6b5636" stroke-width="9"/>`).join('')}</g>` : ''}
     ${stones}${tufts}
   </g>`
 }
