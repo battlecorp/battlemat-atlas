@@ -1,16 +1,17 @@
 # Battlemat Atlas
 
-Draw fantasy world maps, towns, ships, dungeons and battle maps with JavaScript. Each style
-produces SVG in Node.js. The optional Chromium renderer saves PNG, JPEG and WebP.
+Battlemat Atlas draws fantasy world maps, towns, ships, dungeons and battle maps
+in JavaScript. It generates SVG in Node.js and optionally uses Chromium to
+export PNG, JPEG and WebP.
 
-[Browse the illustrated reference](docs/graphics.md) · [See maps of lands](docs/graphics.md#maps-of-lands), [towns](docs/graphics.md#towns), [scenes](docs/graphics.md#scenes-that-arrange-themselves) and [ships](docs/graphics.md#ships-and-the-sea) · [Explore the examples](examples/)
+[Illustrated reference](docs/graphics.md) · [Regional and world maps](docs/graphics.md#regional-and-world-maps) · [Towns](docs/graphics.md#towns) · [Scenes](docs/graphics.md#scene-layouts) · [Ships](docs/graphics.md#ships-and-the-sea) · [Examples](examples/)
 
 ![Harrowmark, a regional map with mountain ranges, forests, rivers, roads and towns](docs/gallery/chart-region.jpg)
 
 ## Quick start
 
-Use Node.js 22 or later. From a checkout, run any example to write an SVG.
-Open the file in a browser to see the map. The examples need no setup.
+Run any command below from the repository root with Node.js 22 or later.
+No installation is needed. Open the resulting SVG in a browser.
 
 ```sh
 node examples/grove.mjs > grove.svg
@@ -19,8 +20,8 @@ node examples/wendmark.mjs > wendmark.svg
 node examples/oldtown.mjs > oldtown.svg
 ```
 
-To use the library in another project, run `npm install --install-links ../battlemat-atlas`
-from a sibling directory. Save the following as `map.mjs` and run `node map.mjs`.
+From a sibling project, run `npm install --install-links ../battlemat-atlas`.
+Save this example as `map.mjs` and run `node map.mjs` to create `grove.svg`.
 
 ```js
 import { writeFileSync } from 'node:fs'
@@ -37,39 +38,40 @@ writeFileSync('grove.svg', svg)
 
 ## Choose a style
 
-The root module exports `paint`, `ink`, `atlas` and `town` as separate namespaces.
-For example, `paint.tree` draws a canopy from above and `atlas.tree` draws
-a tree in profile. You can also import a single style directly.
+Import a style directly or use the root module's `paint`, `ink`, `atlas` and `town`
+namespaces. For example, `paint.tree` draws a canopy from above and `atlas.tree`
+draws a tree in profile.
 
-| Import from `@battlecorp/battlemat-atlas` | What it draws | Cell size | Example |
+| Import path after `@battlecorp/battlemat-atlas` | What it draws | Cell size | Example |
 | --- | --- | --- | --- |
 | `/paint` | Color terrain, buildings, floors and props | 70 px | [A woodland trail](examples/grove.mjs) |
 | `/ink` | Dungeon plans, doors, walls, furniture and lettering | 50 px | [A hall and a well](examples/hall.mjs) |
 | `/atlas` | Regional maps, worlds, settlements, relief and routes | 50 px | [Wendmark](examples/wendmark.mjs) |
-| `/town` | Plans of towns, from one roof to a whole quarter built from a seed | 50 px | [Old Town](examples/oldtown.mjs) |
+| `/town` | Individual roofs and town districts generated from a seed | 50 px | [Old Town](examples/oldtown.mjs) |
 
-Coordinates start at the top left. The x axis runs right and y runs down.
-The [reference](docs/graphics.md) lists parameters, units and variations for
-each drawing. Use the same seed to reproduce a map. The `/core` entry point
-provides `rng(seed)` for repeatable randomness, `idOf(kind, text)` for
-naming SVG masks and clips by their contents, and the
-[geometry](docs/graphics.md#shared-geometry) that the styles share.
+Coordinates start at the top left. `x` increases to the right and `y` downward.
+The [reference](docs/graphics.md) lists parameters, units and variations.
+
+Reuse a seed to reproduce a map. `/core` provides `rng(seed)` for repeatable
+random numbers, `idOf(kind, text)` for content-based SVG mask and clip IDs,
+and [shared geometry functions](docs/graphics.md#shared-geometry).
 
 ### Color maps
 
-Build outdoor scenes with `fieldMap`, underground rooms with `stoneMap` and
-timber interiors with `boardsMap`. Combine props in drawing order. For a stone
-map, `floorPlan(cols, rows, rooms)` joins floor rectangles and returns their
-exposed edges. See [trees, rocks and water](docs/graphics.md#trees-rocks-and-water)
+Use Paint's `fieldMap` outdoors, `stoneMap` for underground rooms and
+`boardsMap` for timber interiors. Combine props in drawing order. For stone
+maps, `floorPlan(cols, rows, rooms)` merges floor rectangles and returns
+their exposed edges. See [trees, rocks and water](docs/graphics.md#trees-rocks-and-water)
 and [walls and doors](docs/graphics.md#walls-and-doors).
 
 ### Pen-and-ink maps
 
-In [the hall example](examples/hall.mjs), a passage leads from a rectangular
-room to a round well. The door spans two cells on the vertical grid line at
-`x = 14`, starting at `y = 5`. The example uses one plan to draw the floor and
-calculate the walls. Each door has a separate segment so an application can
-open it by removing just that segment.
+Ink draws floors and calculates walls from one plan. To open a door in your
+application, remove its wall segment.
+
+In [the hall example](examples/hall.mjs), a passage connects a rectangular
+room to a round well. The door spans two cells down from `x = 14`, `y = 5`.
+The example below connects a hall to a library at `x = 7`, `y = 4`.
 
 ```js
 import { floorPlan, outlines, sheet, wallPieces } from '@battlecorp/battlemat-atlas/ink'
@@ -84,33 +86,35 @@ const svg = sheet({ plan, shapes })
 const walls = wallPieces(plan, shapes)
 ```
 
-Use `plan.unreachable([x, y])` to check walking routes with doors open.
-A chasm allows sight across it. Walking across it requires a bridge.
-Use `standing(plan)` for placement checks. Call its `place(name, roomId, [x, y], size)`
-and inspect `problems` for overlapping or misplaced pieces. Sizes can be side
-lengths in whole cells or names. The defaults are `medium` (1), `large` (2),
-`giant` (3) and `gargantuan` (4). Pass your own table as the second argument
-to `standing` to use different names.
+- `plan.unreachable([x, y])` lists regions with unreachable cells, assuming
+  open doors. You can see across a chasm but need a bridge to cross it.
+- To check placement, call `standing(plan)`, then `place(name, roomId, [x, y], size)`
+  on the result. Inspect `problems` for overlaps and misplaced pieces.
+  Use a side length in whole cells or a size name. Defaults are `medium` (1),
+  `large` (2), `giant` (3) and `gargantuan` (4). To customize names, pass a
+  size table as the second argument to `standing`.
 
-### Maps of lands
+<a id="maps-of-lands"></a>
 
-[Wendmark](examples/wendmark.mjs) shows how to trace a coast, place a bridge
-where a road crosses a river, and curve lettering along a range. Pass the
-parts to `chart` in any order. It layers them and leaves room for roads,
-rivers, towns and names. Use `clashes` to find overlaps, labels crossing a
-shore and features outside the frame.
+### Regional and world maps
 
-The [five larger examples](examples/charts.mjs) include a village and its
-surroundings, a region, a campaign map, a handout and a round world.
-[View their illustrations](docs/graphics.md#maps-of-lands).
+Pass Atlas parts to `chart` in any order. It sorts them into layers and
+reserves space for roads, rivers, towns and labels. Use `clashes` to find
+overlaps, labels that cross a shore and features outside the frame.
+
+[Wendmark](examples/wendmark.mjs) shows how to draw a coast, bridge a river
+at a road crossing and curve a label along a mountain range. The
+[five larger examples](examples/charts.mjs) cover a village and its surroundings,
+a region, a campaign map, a handout and a round world.
+[View the maps](docs/graphics.md#regional-and-world-maps).
 
 ### Towns
 
 ![Harrowgate, a walled market town with a moat, a guildhall and a minster](docs/gallery/town-market.jpg)
 
-Give `district` a boundary and a seed. It lays out streets, parts the blocks
-into lots, and builds a house, shop or tavern on each with its front to the
-street. Buildings that you place yourself stay where they are.
+Given a boundary and seed, `district` lays out streets, divides blocks into
+lots and places street-facing houses, shops or taverns. Use `keep` to preserve
+existing buildings and `change` to customize a lot.
 
 ```js
 import { district, temple, townMap } from '@battlecorp/battlemat-atlas/town'
@@ -123,18 +127,20 @@ const oldTown = district([[2, 2], [22, 2], [22, 15], [2, 15]], {
 const svg = townMap({ cols: 24, rows: 17, parts: [oldTown] })
 ```
 
-Add walls, canals, quays, gardens and farms around it, and names from Atlas.
-The [four larger examples](examples/towns.mjs) are a village, a walled market
-town, the harbor quarter of a port and a castle. [View their illustrations](docs/graphics.md#towns).
+Add walls, canals, quays, gardens and farms, then label them with Atlas.
+The [four larger examples](examples/towns.mjs) show a village, a walled market
+town, a port district and a castle. [View the maps](docs/graphics.md#towns).
 
-### Scenes that arrange themselves
+<a id="scenes-that-arrange-themselves"></a>
+
+### Scene layouts
 
 ![A camp of outlaws in a clearing at dusk, with its fire lit](docs/gallery/scene-dusk.jpg)
 
-Woods, camps, markets, temples, mountain passes and ships can lay themselves out.
-Each is a function in `/core` that returns a list of things and where they stand.
-`scene` draws the same list in Paint or in Ink. Whatever you place yourself
-stays put, and the rest makes room for it.
+`/core` generates layouts for woods, camps, markets, temples, mountain passes
+and ships. Each layout lists objects and their positions. Use `scene` to draw
+it in Paint or Ink. Reserve space for objects you place manually. Here,
+`clear` keeps trees out of the camp.
 
 ```js
 import { campOf, lightsOf, woodsOf } from '@battlecorp/battlemat-atlas/core'
@@ -151,34 +157,36 @@ const svg = fieldMap({
 })
 ```
 
-Every whole map in Paint, Ink and Town takes `lighting`, for a town at night as well as a
-cellar by torchlight. Without it a map looks as it always has. See [scenes](docs/graphics.md#scenes-that-arrange-themselves),
-[wild country](docs/graphics.md#wild-country), [heights and slopes](docs/graphics.md#heights-and-slopes),
-[light and dark](docs/graphics.md#light-and-dark) and [ships](docs/graphics.md#ships-and-the-sea).
+All Paint, Ink and Town maps accept `lighting` for effects such as a town
+at night or a torchlit cellar. Omit it for the default appearance.
+See [scene layouts](docs/graphics.md#scene-layouts), [wild country](docs/graphics.md#wild-country),
+[heights and slopes](docs/graphics.md#heights-and-slopes), [light and dark](docs/graphics.md#light-and-dark)
+and [ships](docs/graphics.md#ships-and-the-sea).
 
-### From one map to the next
+<a id="from-one-map-to-the-next"></a>
+
+### Maps at different scales
 
 ![The Drowned Lamp, a tavern on the quay of a port, by night](docs/gallery/scene-tavern.jpg)
 
-A journey can go from a country to a cellar on maps that agree with each other.
-`houseOf` takes any building of a town and returns its rooms, walls, doors and
-windows for a battle map. [The journey example](examples/journey.mjs) finds a port on
-a regional map, walks its streets, enters this tavern in Paint and climbs down to a cellar
-in Ink. [See the four maps side by side](docs/graphics.md#from-one-map-to-the-next).
+`houseOf` converts any Town building into rooms, walls, doors and windows
+for a battle map. The [journey example](examples/journey.mjs) shows a port
+on a regional map, its streets, a tavern in Paint and the cellar in Ink.
+[Compare the four maps](docs/graphics.md#maps-at-different-scales).
 
 ## Raster images
 
-For image files, install Playwright in the consuming project and install its
-Chromium headless shell. If you already have Chromium, set `CHROMIUM_PATH`
-to the executable and skip the browser installation.
+For PNG, JPEG or WebP output, install Playwright and its Chromium headless
+shell in your project. If you already have Chromium, set `CHROMIUM_PATH` to
+its executable and skip the second command.
 
 ```sh
 npm install playwright
 npx playwright install chromium --only-shell
 ```
 
-The following example runs from this checkout. Only render trusted SVG,
-since the renderer opens it in a browser page.
+Run this example from the repository root. **Only render trusted SVG.**
+The renderer opens it in a browser page.
 
 ```js
 import { drawing } from '@battlecorp/battlemat-atlas/render'
@@ -193,16 +201,16 @@ await drawing(async ({ render, renderLarge }) => {
 })
 ```
 
-`drawing` reuses one browser for the callback. Dimensions and clip rectangles
-are in pixels. `renderLarge` joins tiles for maps too large for one screenshot.
-For a batch, `drawImages(dir, images, { all })` takes entries of the form
-`{ file, draw: (tools, outputPath) => ... }`. It skips existing files unless
-`all` is true.
+`drawing` reuses one browser per callback. Dimensions and clip rectangles
+use pixels. `renderLarge` joins tiles for maps too large for one screenshot.
+
+For batches, pass `{ file, draw: (tools, outputPath) => ... }` entries to
+`drawImages(dir, images, { all })`. It skips existing files unless `all` is true.
 
 ## Development
 
-Run `npm test` for the geometry, drawing, placement and documentation tests.
-To regenerate the [gallery](docs/gallery/), run these commands in the checkout.
+Run `npm test` to check geometry, drawing, placement and documentation.
+To rebuild the [gallery](docs/gallery/), run these commands from the repository root.
 
 ```sh
 npm ci
@@ -211,10 +219,10 @@ npm run gallery
 npm test
 ```
 
-On Linux, include `--with-deps` when installing Chromium if system libraries
-are missing. Font availability and browser versions can affect raster output.
-See [contributing a drawing](docs/graphics.md#contributing-a-drawing) for
-guidance on reusing a primitive, adding a variation and extending the gallery.
+On Linux, add `--with-deps` when installing Chromium if system libraries are
+missing. Fonts and browser versions can affect raster output.
+See [contributing a drawing](docs/graphics.md#contributing-a-drawing) for how
+to reuse a primitive, add a variation or extend the gallery.
 
 ## Licenses
 
