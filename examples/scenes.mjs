@@ -62,9 +62,9 @@ const titled = (words, x, y) => ink.text(x, y, words, { font: 'title', size: 1, 
 // A title over what is drawn has a scroll of its own, which Atlas has.
 const scroll = (rows, x, y, w) => panel(x, y, w, rows.length * 1.1 + 0.8, { kind: 'scroll' }) + rows.map((words, i) => titled(words, x, y + (i - (rows.length - 1) / 2) * 1.1 + 0.34)).join('')
 export const inked = {
-  camp: () => { const { cols, rows, layouts } = outlaws(); return { cols, rows, body: () => String(ink.scene(...layouts)), margins: () => titled("Gallows' Rest", 11, 1.75) } },
-  pass: () => { const { cols, rows, layouts } = divide(); return { cols, rows, body: () => String(ink.scene(...layouts)), margins: () => scroll(['The Crow Stair'], 19.9, 14.05, 6.2) } },
-  temple: () => { const { cols, rows, layouts } = shrine(); return { cols, rows, body: () => String(ink.scene(...layouts)), margins: () => scroll(['The Green', 'Shrine'], 16.8, 2.4, 4.2) } },
+  camp: () => { const { cols, rows, layouts } = outlaws(); return { cols, rows, body: () => ink.scene(...layouts), margins: () => titled("Gallows' Rest", 11, 1.75) } },
+  pass: () => { const { cols, rows, layouts } = divide(); return { cols, rows, body: () => ink.scene(...layouts), margins: () => scroll(['The Crow Stair'], 19.9, 14.05, 6.2) } },
+  temple: () => { const { cols, rows, layouts } = shrine(); return { cols, rows, body: () => ink.scene(...layouts), margins: () => scroll(['The Green', 'Shrine'], 16.8, 2.4, 4.2) } },
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

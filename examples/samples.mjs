@@ -163,6 +163,7 @@ export function samples() {
     ...wilds(),
     ...sets(),
     ...heights(),
+    ...ships(),
     ...lands(),
     ...towns(),
   }))
@@ -244,7 +245,7 @@ function heights() {
   const plan = draft.finish(), ward = town.district([[-1, -1], [15, -1], [15, 10], [-1, 10]], { size: 11, density: 0.85, seed: 4 })
   return {
     'kit-relief': [
-      map('scene', paint.fieldMap({ cols: 9, rows: 6, body: String(paint.scene(lie, road)) })), map('scene', ink.openSheet({ cols: 9, rows: 6, body: () => String(ink.scene(lie, road)) }), 'ink'), map('contours', atlas.chart({ cols: 9, rows: 6, inset: 0.5, sea: false, parts: [atlas.contours(land, { step: 0.4 })] }), 'atlas'),
+      map('scene', paint.fieldMap({ cols: 9, rows: 6, body: String(paint.scene(lie, road)) })), map('scene', ink.openSheet({ cols: 9, rows: 6, body: () => ink.scene(lie, road) }), 'ink'), map('contours', atlas.chart({ cols: 9, rows: 6, inset: 0.5, sea: false, parts: [atlas.contours(land, { step: 0.4 })] }), 'atlas'),
       p('shading', [patch, hole], { tone: -0.5 }), p('contour', line, { heavy: true, height: 3 }), p('snowfield', [patch, hole], rng(17)),
       i('shading', [patch, hole]), i('contour', line, { heavy: true, height: 3 }), i('snowfield', [patch, hole]),
     ],
@@ -253,6 +254,40 @@ function heights() {
       variant(map('sheet', ink.sheet({ plan, shapes: outlines(plan), furniture: () => ({ over: ink.pillar(11.6, 4) + ink.crate(2.65, 5.85, 0.7) + fires.map(([x, y]) => ink.fire(x + 1, y + 1)).join('') }), lighting: { ambient: 'dark', lights: fires.map(([x, y]) => ({ x: x + 1, y: y + 1, radius: 4.3 })), stands: stands(1) } }), 'ink'), 'dark'),
       variant(map('boardsMap', paint.boardsMap({ cols: 11, rows: 7, room: [1, 1, 9, 5], windows: [[2.4, 1, 1.6], [6.4, 1, 1.6]], over: paint.roundTable(3.6, 3.6, 0.7) + paint.roundTable(7.6, 3.8, 0.7) + [[2.5, 3.6], [4.6, 4.2], [6.6, 3.2], [8.6, 4.2]].map(([x, y]) => paint.stool(x, y)).join('') + paint.candle(3.6, 3.6) + paint.candle(7.6, 3.8), lights: [[3.6, 3.6, 2.3], [7.6, 3.8, 2.3]], lighting: { ambient: 'night' } })), 'night'),
       variant(map('townMap', town.townMap({ cols: 14, rows: 9, inset: 0.4, parts: [ward], lighting: { ambient: 'night', ...town.lampsOf(ward) } }), 'town'), 'night'),
+    ],
+  }
+}
+
+// Ships, what is aboard them and what is in the sea. Whatever is drawn to lie on the water
+// has some under it.
+function ships() {
+  const { blob, box, hullOf, moved, reefOf, SHIPS, shipOf, wakeOf } = core, r = () => rng(17), kinds = Object.keys(SHIPS)
+  const sea = (cols, rows, body, more) => paint.fieldMap({ cols, rows, ground: 'sea', vignette: false, body, ...more }), afloat = (name, cols, rows, ...given) => map(name, sea(cols, rows, paint[name](...given)))
+  const whole = (options, cols, x = cols / 2, more = []) => { const rows = cols / 1.53, ship = shipOf({ seed: 4, x, y: rows / 2, ...options }); return map('scene', sea(cols, rows, paint.scene({ kind: 'waves', area: box(cols / 2, rows / 2, cols + 2, rows + 2), height: 0.35, seed: 5 }, ...more.map(make => make(ship))) + paint.scene(ship))) }
+  const deck = (style, level, cols, rows) => { const plan = moved(shipOf({ style, seed: 4 }).decks[level], cols / 2, rows / 2); return variant(map('scene', ink.openSheet({ cols, rows, body: () => ink.scene(plan) }), 'ink'), `${style}, ${plan.name.toLowerCase()}`) }
+  const lines = hullOf(5, 2.2), floor = hullOf(4.5, 1.7), after = floor.filter(([x]) => x < -0.6), castle = [[-0.6, -0.8], [-0.6, 0.8], ...after.filter(([, y]) => y > 0), ...after.filter(([, y]) => y <= 0)], shrouds = [[[0, 0], [0.9, 0], [0.5, 1.7]]], way = [[0.4, 1.6], [3.2, 1.6]], small = moved(hullOf(3, 1.1), 4.9, 1.6)
+  const both = (name, painted, inked = painted, detail) => [detail ? variant(p(name, ...painted), detail) : p(name, ...painted), detail ? variant(i(name, ...inked), detail) : i(name, ...inked)], pairs = (...all) => [...all.map(([one]) => one), ...all.map(([, other]) => other)]
+  return {
+    'kit-ships': [
+      variant(whole({ style: 'sloop', sails: 'set', turn: -14 }, 19, 10.4, [ship => wakeOf(ship)]), 'sloop, set'), variant(whole({ style: 'cog', sails: 'set', turn: -10 }, 22, 11.8, [ship => wakeOf(ship)]), 'cog, set'),
+      variant(whole({ style: 'brig', turn: -12 }, 26, 11.9), 'brig'), variant(whole({ style: 'galleon', turn: -12 }, 35, 16.2), 'galleon'), variant(whole({ style: 'brig', condition: 0.6, turn: -12 }, 26, 11.9), 'condition 0.6'), variant(whole({ style: 'brig', condition: 0.2, turn: -12 }, 26, 11.9), 'condition 0.2'),
+      deck('cog', 1, 16, 10.4), deck('galleon', 1, 31, 20.2), deck('brig', 2, 21, 13.6),
+    ],
+    'kit-deck': pairs(
+      both('cannon', [0, 0]), both('helm', [0, 0]), both('capstan', [0, 0]), both('anchor', [0, 0]), both('coil', [0, 0, 0.3, r()], [0, 0, 0.3]), both('lantern', [0, 0]), both('skiff', [0, 0, 90]), both('skiff', [0, 0, 90, { oars: 'out' }], undefined, 'oars out'),
+      ...['standing', 'broken'].map(state => both('mast', [0, 0, 0.3, r(), { state }], [0, 0, 0.3, { state }], state)), both('spar', [[[0, 0], [3.4, 0.3]], 0.26, r()], [[[0, 0], [3.4, 0.3]], 0.26]), both('spar', [[[0, 0], [3.4, 0.3]], 0.26, r(), { broken: true }], [[[0, 0], [3.4, 0.3]], 0.26, { broken: true }], 'broken'),
+      both('yard', [[[0, 0.2], [4.4, 0]], r(), { sail: 'furled' }], [[[0, 0.2], [4.4, 0]], { sail: 'furled' }], 'furled'), both('yard', [[[0, 0.2], [4.4, 0]], r(), { sail: 'set' }], [[[0, 0.2], [4.4, 0]], { sail: 'set' }], 'set'), [variant(p('yard', [[0, 0.2], [4.4, 0]], r(), { sail: 'set', torn: 0.6 }), 'torn'), variant(i('yard', [[0, 0.2], [4.4, 0]], { down: true }), 'down')], [afloat('rigging', 5, 2.72, [[[1.4, 2.1], [4.2, 1.9]]], [[[0.9, 0.4], [1.8, 0.4], [1.4, 2.1]]]), i('rigging', [[[0.5, 1.7], [3.4, 1.5]]], shrouds)],
+      ...['open', 'grate', 'closed'].map(state => both('hatch', [0, 0, 0, { state, w: 1.4 }], undefined, state)), both('ladder', [0, 0]), both('steps', [0, 0]), both('gangplank', [[0, 0], [2.4, 0.3], r()], [[0, 0], [2.4, 0.3]]), [afloat('grapnel', 4, 2.18, [0.6, 0.7], [3.3, 1.3]), i('grapnel', [0, 0], [2.4, 0.4])],
+      both('hull', [lines, floor, r()], [lines, floor]), both('raisedDeck', [castle, r(), { rails: [[[-0.6, -0.8], [-0.6, 0.8]]] }], [castle, { rails: [[[-0.6, -0.8], [-0.6, 0.8]]] }]), both('hole', [blob(0, 0, 0.8, 0.5, { seed: 3 }), r()], [blob(0, 0, 0.8, 0.5, { seed: 3 })]),
+    ),
+    'kit-below': [
+      p('bulkhead', [[0, 0], [2.6, 0]]), p('bars', [[0, 0], [2.6, 0]]), p('panes', [[0, 0], [2.6, 0]]), p('bunk', 0, 0, 90, r()), variant(p('bunk', 0, 0, 90, r(), { bare: true }), 'bare'), p('hammock', 0, 0, 90, r()), p('stove', 0, 0, 0, r()), ...['charts', 'supper'].map(laid => variant(p('laidTable', 0, 0, 0, r(), { laid }), laid)), variant(p('mast', 0, 0, 0.3, r(), { state: 'below' }), 'below'),
+      i('bulkhead', [[0, 0], [2.6, 0]]), i('cabinDoor', 0, 0), i('bars', [[0, 0], [2.6, 0]]), i('panes', [[0, 0], [2.6, 0]]), i('bunk', 0, 0, 90), variant(i('bunk', 0, 0, 90, { bare: true }), 'bare'), i('hammock', 0, 0, 90), i('stove', 0, 0), ...['charts', 'supper'].map(laid => variant(i('laidTable', 0, 0, 0, { laid }), laid)), variant(i('mast', 0, 0, 0.3, { state: 'below' }), 'below'),
+    ],
+    'kit-sea': [
+      ...[0.2, 0.5, 0.9].map(height => variant(afloat('waves', 7, 4.4, box(3.5, 2.2, 9, 6.4), r(), { height }), `height ${height}`)), afloat('whirlpool', 7, 4.4, 3.5, 2.2, 2.1, r()), map('scene', sea(13, 7.1, paint.scene(reefOf(box(6.5, 3.55, 13, 7.1), { density: 0.8, seed: 5 })))), afloat('shoal', 5, 3.1, blob(2.5, 1.5, 2, 1.1, { seed: 4 }), r()),
+      afloat('seaRock', 2.6, 1.6, 1.3, 0.8, 0.48, r()), variant(afloat('seaRock', 2.6, 1.6, 1.3, 0.8, 0.48, r(), { awash: true }), 'awash'), ...core.CORALS.map((form, n) => variant(afloat('coral', 2, 1.09, 1, 0.55, 0.42, r(), { form, tint: 0.1 + n * 0.4, turn: 180 }), form)), map('wake', sea(7.6, 4.14, paint.wake(way.map(([x]) => [x, 2.07]), 1.1, r(), { outline: moved(small, 0, 0.47), bow: [6.4, 2.07] }) + paint.skiff(4.9, 2.07, -90, { length: 3, beam: 1.1 }))), ...['plank', 'barrel', 'crate', 'spar', 'cloth'].map(what => variant(afloat('flotsam', 2.2, 1.4, 1.1, 0.7, -14, r(), { what }), what)),
+      i('waves', box(0, 0, 6, 3.6)), variant(i('waves', box(0, 0, 6, 3.6), { height: 0.95, density: 0.8 }), 'height 0.95'), i('whirlpool', 0, 0, 2.1), i('shoal', blob(0, 0, 2, 1.1, { seed: 4 })), i('seaRock', 0, 0, 0.5), variant(i('seaRock', 0, 0, 0.5, { awash: true }), 'awash'), ...core.CORALS.map(form => variant(i('coral', 0, 0, 0.42, { form, turn: 180 }), form)), i('wake', way, 1.1, { outline: small }), ...['plank', 'barrel', 'crate', 'spar', 'cloth'].map(what => variant(i('flotsam', 0, 0, -14, { what }), what)),
     ],
   }
 }

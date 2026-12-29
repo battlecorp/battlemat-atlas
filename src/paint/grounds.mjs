@@ -12,7 +12,7 @@ const speckle = (x, y, r, n, spread, color, size = 3) => { let d = ''; for (let 
 
 // Every kind of ground. base is the colour under everything, noise the matrix that
 // turns cloudy noise into the colours over it, and tuft the hues, colour and lightness
-// of its blades. litter gives what lies about on it: what is to be blurred, and what is
+// of its blades, if there are any. litter gives what lies about on it: what is to be blurred, and what is
 // not. It is handed `per`, how many of a thing there are at so many to a cell, `spot`, a
 // place for one in pixels, and `pebble`, which draws one. A ground of your own can be
 // given to fieldMap in the same form.
@@ -120,6 +120,18 @@ export const GROUNDS = {
       for (let i = 0; i < per(0.24); i++) { const [x, y] = spot(); s += tussock(x, y, r, 9, 20, `hsl(${f(42 + r() * 8)} 48% ${f(34 + r() * 14)}%)`, 2) }
       for (let i = 0; i < per(0.25); i++) { const [x, y] = spot(); s += pebble(x, y, 1.6 + r() * 3, 30) }
       return [cloud(on, 0.1, '#e2c97c', '#7a4f2a', 0.16), s]
+    },
+  },
+  // Open water, with long swells on it and light on their tops. Nothing grows here.
+  sea: {
+    base: '#1d5b70', noise: '0.10 0 0 0 0.05  0.24 0 0 0 0.22  0.22 0 0 0 0.31  0 0 0 0 1',
+    litter(on) {
+      const { per, spot, r } = on
+      let long = '', short = '', glints = ''
+      for (let i = 0; i < per(0.2); i++) { const [x, y] = spot(), w = 60 + r() * 130; long += `M${f(x)} ${f(y)}q${f(w * 0.25)} ${f(-w * 0.12)} ${f(w * 0.5)} 0t${f(w * 0.5)} ${f((r() - 0.5) * 12)}` }
+      for (let i = 0; i < per(1.1); i++) { const [x, y] = spot(), w = 14 + r() * 22; short += `M${f(x)} ${f(y)}q${f(w * 0.5)} ${f(-w * 0.32)} ${f(w)} 0` }
+      for (let i = 0; i < per(0.7); i++) { const [x, y] = spot(); glints += `M${f(x)} ${f(y)}h${f(3 + r() * 8)}` }
+      return [cloud(on, 0.1, '#5fb0ba', '#04202c', 0.2), `<g fill="none" stroke-linecap="round"><path d="${long}" stroke="#0c3c50" stroke-width="7" opacity=".3" transform="translate(0 6)"/><path d="${long}" stroke="#63aebb" stroke-width="4" opacity=".28"/><path d="${short}" stroke="#7fc3cc" stroke-width="2" opacity=".42"/><path d="${glints}" stroke="#e8f8f6" stroke-width="1.8" opacity=".5"/></g>`]
     },
   },
   // Clinker and ash, split by the heat under it.

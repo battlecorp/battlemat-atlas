@@ -28,6 +28,8 @@ export * from './cover.mjs'
 export * from './props.mjs'
 export * from './camps.mjs'
 export * from './ruins.mjs'
+export * from './ships.mjs'
+export * from './sea.mjs'
 export * from './scenes.mjs'
 
 // Rooms, as [x, y, width, height], make a floor; every cell edge between
@@ -158,7 +160,7 @@ export function fieldMap({ cols, rows, ground = 'grass', seed = 5, body = '', pl
   if (!g) throw new Error(`there is no such ground as ${ground}: choose from ${Object.keys(GROUNDS).join(', ')}`)
   const W = cols * CELL, H = rows * CELL
   let tufts = ''
-  for (let n = 0; n < cols * rows * 2.2; n++) {
+  for (let n = 0; g.tuft && n < cols * rows * 2.2; n++) {
     const x = r() * W, y = r() * H, len = 4 + r() * 7
     const [h0, h1, sat, light] = g.tuft
     tufts += `<path d="M${x.toFixed(0)} ${y.toFixed(0)} l${((r() - 0.5) * 6).toFixed(1)} ${(-len).toFixed(1)}" stroke="hsl(${h0 + r() * (h1 - h0)} ${sat + r() * 14}% ${light + (r() - 0.5) * 16}%)" stroke-width="${(1.5 + r() * 1.5).toFixed(1)}" stroke-linecap="round" opacity=".7"/>`

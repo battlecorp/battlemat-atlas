@@ -6,7 +6,7 @@ to see the exact arguments. Each picture is scaled to fit its space.
 
 | Browse by subject | Paint examples | Ink examples |
 | --- | --- | --- |
-| [Ground, floors and paper](#ground-floors-and-paper) | Grass, earth, sand, crag, boards, stone | Dungeon sheet, aged paper |
+| [Ground, floors and paper](#ground-floors-and-paper) | Grass, earth, sand, crag, sea, boards, stone | Dungeon sheet, aged paper |
 | [Trees, rocks and water](#trees-rocks-and-water) | Broadleaf, pine, stump, reeds, road, stream | Rubble, pool, fungi, dripstone |
 | [Wild country](#wild-country) | Woodland, tundra, jungle, swamp, savanna, volcano, clearings | — |
 | [Trees of every kind](#trees-of-every-kind) | Oak, birch, willow, palm, mangrove, acacia, dead and fallen trees | — |
@@ -20,6 +20,10 @@ to see the exact arguments. Each picture is scaled to fit its space.
 | [Wild country in ink](#wild-country-in-ink) | — | Trees, undergrowth, ledges, ravines, scree, streams |
 | [Heights and slopes](#heights-and-slopes) | Hills, ledges and snow from one field of heights, a mountain pass | The same ground, hatched |
 | [Light and dark](#light-and-dark) | Camp at dusk and by night, a dark cellar, a taproom by candlelight | A wash of ink beyond the lamps |
+| [Ships and the sea](#ships-and-the-sea) | A brig boarded, a wreck on a reef, four ships from one function | Plans of every deck |
+| [On deck](#on-deck) | Masts, sails, rigging, cannon, helm, capstan, anchor, hatches, boat, gangplank | The same |
+| [Below deck](#below-deck) | Bulkheads, bars, bunks, hammocks, stove, laid tables | The same, cabin door |
+| [Reefs and waves](#reefs-and-waves) | Waves, whirlpool, shoals, rocks, coral, wake, flotsam | The same |
 | [Walls and doors](#walls-and-doors) | Rampart, tower, wooden, secret and iron doors | Arch, door, gate, secret and vault doors |
 | [Rooms, passages and crossings](#rooms-passages-and-crossings) | Rectangular floor plans | Round rooms, caves, chasms, bridges |
 | [Furniture](#furniture) | Round table, stool, chair, bookcase, rug | Desk, bed, bench, post |
@@ -101,14 +105,14 @@ const furniture = () => ({
 
 ## Ground, floors and paper
 
-![Nine outdoor surfaces, stone and board floors, a dungeon sheet and aged paper](gallery/maps.jpg)
+![Ten outdoor surfaces, stone and board floors, a dungeon sheet and aged paper](gallery/maps.jpg)
 
 | Style | Function | Use and variations |
 | --- | --- | --- |
-| Paint | [`fieldMap({ cols, rows, ground?, seed?, body?, plates?, lighting?, title?, vignette? })`](../src/paint/maps.mjs#L156) | Open country. Choose a `ground`: `grass` (default), `earth`, `sand`, `crag`, `tundra`, `jungle`, `swamp`, `savanna` or `volcanic`. Pass an object like one in `GROUNDS` for a ground of your own. Put SVG in `body`. Set `vignette: false` for even edges. |
-| Paint | [`floorPlan(cols, rows, rooms)`](../src/paint/maps.mjs#L35) | Union of floor rectangles. Returns `isFloor(x, y)` and merged boundary segments in `edges` for the stone map and mat walls. |
-| Paint | [`stoneMap({ plan, seed?, under?, over?, doors?, plates?, lights?, lighting?, title? })`](../src/paint/maps.mjs#L63) | Flagstones, solid rock, cracks, moss and walls. Layer rugs in `under`, furniture in `over` and door artwork in `doors`. |
-| Paint | [`boardsMap({ cols, rows, room, seed?, under?, over?, doors?, windows?, plates?, lights?, lighting?, title? })`](../src/paint/maps.mjs#L186) | Timber room. Each window is `[x, y, length, vertical]` and casts daylight. |
+| Paint | [`fieldMap({ cols, rows, ground?, seed?, body?, plates?, lighting?, title?, vignette? })`](../src/paint/maps.mjs#L158) | Open country. Choose a `ground`: `grass` (default), `earth`, `sand`, `crag`, `tundra`, `jungle`, `swamp`, `savanna`, `volcanic` or `sea`. Pass an object like one in `GROUNDS` for a ground of your own. Put SVG in `body`. Set `vignette: false` for even edges. |
+| Paint | [`floorPlan(cols, rows, rooms)`](../src/paint/maps.mjs#L37) | Union of floor rectangles. Returns `isFloor(x, y)` and merged boundary segments in `edges` for the stone map and mat walls. |
+| Paint | [`stoneMap({ plan, seed?, under?, over?, doors?, plates?, lights?, lighting?, title? })`](../src/paint/maps.mjs#L65) | Flagstones, solid rock, cracks, moss and walls. Layer rugs in `under`, furniture in `over` and door artwork in `doors`. |
+| Paint | [`boardsMap({ cols, rows, room, seed?, under?, over?, doors?, windows?, plates?, lights?, lighting?, title? })`](../src/paint/maps.mjs#L188) | Timber room. Each window is `[x, y, length, vertical]` and casts daylight. |
 | Ink | [`sheet({ plan, shapes, furniture?, clearings?, labels?, margins?, lighting? })`](../src/ink/sheet.mjs#L267) | Complete ink map with hatching, wear, grid, doors, numbering and frame. `furniture()` returns `{ under, over }`. `margins()` returns SVG. |
 | Ink | [`paper(width, height, seed?)`](../src/ink/sheet.mjs#L28) | Backing and overlays in **pixels**. Sandwich the artwork between `under` and `over`. |
 | Ink | [`paperDefs(seed?)`](../src/ink/sheet.mjs#L19) | Grain, mottling, bleaching and edge filters for the SVG `<defs>`. Use the same seed as `paper`. |
@@ -198,8 +202,8 @@ The ground cover changes a place without moving it. This is one clearing drawn s
 | Core | [`clearingOf(area, { glade, cover, … }?)`](../src/core/wilds.mjs#L67) | Layout of a wood with a clearing in it. `glade` is its outline. `cover` lists what lies there: `leaves`, `moss`, `roots`, `brambles`, `mud`, `tracks`. Takes the options of `woodsOf` too. |
 | Core | [`blob(x, y, rx, ry?, { seed, rough, sides }?)`](../src/core/wilds.mjs#L30) | Outline with a wandering edge, for ponds, patches and glades. |
 | Core | [`site(area, { keep, paths, clear, seed }?)`](../src/core/compose.mjs#L23) | Ground to arrange things on yourself. `free(place, room)` tests a place, `take(...things)` fills it, and `strew(gap, make, options)` finds places for many things. |
-| Core | [`chosen(weights, luck)`](../src/core/compose.mjs#L55) | Pick a name from a table of weights such as `{ oak: 3, birch: 1 }`. |
-| Paint | [`scene(...layouts)`](../src/paint/scenes.mjs#L41) | Draw layouts. Use the result as a string, or place its `ground`, `low` and `high` layers among your own drawings. Add things of your own as `{ svg, layer, x, y }`. `THINGS` lists the kinds it can draw. |
+| Core | [`chosen(weights, luck)`](../src/core/compose.mjs#L71) | Pick a name from a table of weights such as `{ oak: 3, birch: 1 }`. |
+| Paint | [`scene(...layouts)`](../src/paint/scenes.mjs#L49) | Draw layouts. Use the result as a string, or place its `ground`, `low` and `high` layers among your own drawings. Add things of your own as `{ svg, layer, x, y }`. `THINGS` lists the kinds it can draw. |
 
 ### Trees of every kind
 
@@ -302,9 +306,9 @@ leaves out kinds that only color the ground, such as moss.
 | Core | [`marketOf(area, { style, density, wealth, middle, paving, aisle, paths, keep, clear, seed }?)`](../src/core/scenes.mjs#L113) | Market of stalls in `rows` or in a `ring`. `wealth` is `poor`, `modest` or `rich`, and sets the goods. `middle` is `well`, `fountain`, `statue` or `false`. `aisle` is the width of the walks. A stall has its `outline` and the strip in `front` of its counter. |
 | Core | [`templeOf(x, y, { style, w, d, turn, condition, age, biome, keep, seed }?)`](../src/core/scenes.mjs#L151) | Temple about a point, `columned`, `round` or a `hall`. `condition` breaks it and `age` overgrows it. Its steps face down the page until you `turn` it. Returns `{ outline, floor, altar, entrance, way, things }`. |
 | Core | [`entriesOf(area, paths)`](../src/core/compose.mjs#L52) | Where paths come into an area, each as `[x, y, heading]` with the heading inward in degrees. |
-| Core | [`picture(layouts, drawn)`](../src/core/compose.mjs#L76) | Draw layouts in a style of your own. `drawn` maps each kind to `[layer, draw]`, where `draw(thing, r)` returns SVG and `layer` is `ground`, `low` or `high`. |
-| Ink | [`scene(...layouts)`](../src/ink/scenes.mjs#L36) | Draw layouts in pen and ink. Works like `scene` in Paint. |
-| Ink | [`openSheet({ cols, rows, ground, body, margins, grid, lighting, seed })`](../src/ink/scenes.mjs#L42) | A whole sheet of open ground, without rock around it. `body` can be a scene. `margins` holds lettering. |
+| Core | [`picture(layouts, drawn)`](../src/core/compose.mjs#L93) | Draw layouts in a style of your own. `drawn` maps each kind to `[layer, draw]`, where `draw(thing, r)` returns SVG and `layer` is `ground`, `low` or `high`. |
+| Ink | [`scene(...layouts)`](../src/ink/scenes.mjs#L44) | Draw layouts in pen and ink. Works like `scene` in Paint. |
+| Ink | [`openSheet({ cols, rows, ground, body, margins, grid, lighting, seed })`](../src/ink/scenes.mjs#L51) | A whole sheet of open ground, without rock around it. `body` can be a scene, and the grid then shows on its floors. `margins` holds lettering. |
 
 ### Camps
 
@@ -450,12 +454,137 @@ The `lights` that `stoneMap` and `boardsMap` already take join in. Ink shows the
 
 | Style | Function | Use and variations |
 | --- | --- | --- |
-| Core | [`lightsOf(...layouts)`](../src/core/light.mjs#L50) | The `{ lights, stands }` of some layouts. A lit fire, brazier or torch counts, and so does anything with a `light` of its own, such as `{ ...lantern, light: { radius: 3 } }`. |
-| Core | [`shadowsOf(layouts, { light, low, tone }?)`](../src/core/light.mjs#L61) | Shadows that things throw in the sun, as a layout to draw with them. Pass an entry of `AMBIENT` for the sun at that time of day. |
-| Core | [`seenFrom([x, y], reach, stands?, { into }?)`](../src/core/light.mjs#L83) | Area that can be seen or lit from a point. |
+| Core | [`lightsOf(...layouts)`](../src/core/light.mjs#L52) | The `{ lights, stands }` of some layouts. A lit fire, brazier, torch, lantern or stove counts, and so does anything with a `light` of its own, such as `{ ...altar, light: { radius: 3 } }`. `lit: false` puts one out. |
+| Core | [`shadowsOf(layouts, { light, low, tone }?)`](../src/core/light.mjs#L63) | Shadows that things throw in the sun, as a layout to draw with them. Pass an entry of `AMBIENT` for the sun at that time of day. |
+| Core | [`seenFrom([x, y], reach, stands?, { into }?)`](../src/core/light.mjs#L85) | Area that can be seen or lit from a point. |
 | Core | [`daylight(ambient?)`](../src/core/light.mjs#L32) | How much daylight there is outside, from 0 to 1. |
-| Core | [`lightOver(lighting, { width, height, cell, stands, wash, glow })`](../src/core/light.mjs#L110) | The overlay that the whole maps use, for a map of your own. Sizes are in pixels. |
+| Core | [`lightOver(lighting, { width, height, cell, stands, wash, glow })`](../src/core/light.mjs#L112) | The overlay that the whole maps use, for a map of your own. Sizes are in pixels. |
 | Town | [`lampsOf(...parts, { share, seed }?)`](../src/town/lamps.mjs#L15) | Lamps at the doors of a district, village or castle, and the buildings that block them. `share` of 0 lights none. |
+
+## Ships and the sea
+
+![A sloop has grappled a brig, with planks laid across and a boat standing off](gallery/scene-boarding.jpg)
+
+`shipOf` lays out a whole ship: her hull, each of her decks, and what stands on them. The
+same layout serves for a fight on her upper deck and for a plan of what lies below:
+
+```js
+import { moved, shipOf, wakeOf } from '@battlecorp/battlemat-atlas/core'
+import * as ink from '@battlecorp/battlemat-atlas/ink'
+import * as paint from '@battlecorp/battlemat-atlas/paint'
+
+const brig = shipOf({ style: 'brig', x: 13, y: 7, turn: -8, sails: 'set', seed: 12 })
+const waves = { kind: 'waves', area: [[-1, -1], [27, -1], [27, 15], [-1, 15]], height: 0.4 }
+const battle = paint.fieldMap({
+  cols: 26, rows: 14, ground: 'sea',
+  body: paint.scene(waves, wakeOf(brig)) + paint.scene(brig),
+})
+
+const { decks } = shipOf({ style: 'brig', sails: 'none', seed: 12 })
+const plan = ink.openSheet({
+  cols: 26, rows: 23,
+  body: () => ink.scene(...decks.map((deck, i) => moved(deck, 13, 4.5 + i * 7))),
+})
+```
+
+| Her decks in ink | The same brig after a storm |
+| --- | --- |
+| ![Plans of the upper deck, the berth deck and the hold, with letters at the ladders](gallery/plan-decks.jpg) | ![The brig in two on a reef, with her masts over the side and a whirlpool near by](gallery/scene-wreck.jpg) |
+
+[The source of these maps](../examples/ships.mjs) draws one brig three times. It also shows how to
+lay a plank from one ship to another.
+
+- **Draw the sea first.** Put waves, reefs and wakes in one `scene` and the ships in the next.
+- **Decks line up.** A mast, hatch or ladder stands at the same place on every deck it passes.
+  `links` lists the ladders, each as `{ from, to, x, y }` with the decks counted from the top.
+- **More only adds.** Raise `cargo` or `crew`, and every crate and hammock that was there stays.
+- **Worse only breaks.** Lower `condition`, and masts go over the side and planks give way.
+  Below a third she is in two.
+
+These things you place by hand, among the others in a scene:
+
+| Thing | What it is |
+| --- | --- |
+| `{ kind: 'waves', area, heading, height, seed }` | Waves over an area. They run toward `heading`, and break as `height` nears 1. |
+| `{ kind: 'whirlpool', x, y, r, depth, spin, seed }` | A whirlpool. `spin: -1` turns it against the clock. |
+| `{ kind: 'gangplank', line: [from, to], width }` · `{ kind: 'grapnel', line: [from, to] }` | A plank to cross by, and a rope with a hook at its far end. |
+| `{ kind: 'skiff', x, y, w, d, turn, oars }` | A rowing boat, with its `oars` `in`, `out` or `false`. |
+
+![A sloop and a cog under sail, a brig, a galleon, the brig at two stages of ruin, and three decks in ink](gallery/kit-ships.jpg)
+
+| `style` | Length × beam, in cells of 5 ft | Shortest `length` | Masts | Guns on a side | Decks |
+| --- | --- | --- | --- | --- | --- |
+| `sloop` | 12 × 4 | 8 | 1 | 2 | Upper deck, hold |
+| `cog` | 15 × 5.4 | 10 | 1 | None | Upper deck, hold |
+| `brig` | 20 × 5.8 | 14 | 2 | 4 | Upper deck, berth deck, hold |
+| `galleon` | 28 × 7.8 | 19 | 3 | 6 on each of two decks | Upper deck, gun deck, hold |
+
+Give a `length`, and the beam and the guns follow from it. A `beam` can be as little as 2.6 cells.
+
+| Style | Function | Use and variations |
+| --- | --- | --- |
+| Core | [`shipOf({ style, x, y, turn, length, beam, guns, sails, cargo, crew, condition, seed }?)`](../src/core/ship.mjs#L61) | Ship about her own middle, with her bow to the east until you `turn` her. `style` is a name in `SHIPS`: `sloop`, `cog`, `brig` or `galleon`. `sails` are `furled`, `set` or `none`. `guns` is the number on a side of each gun deck, or as many of them as have room. `cargo`, `crew` and `condition` run from 0 to 1. Returns `{ outline, hulls, decks, links, things, … }`. A deck has its `name`, `outline`, `floor`, `rooms` and `things`. |
+| Core | [`moved(layout, x, y, turn?)`](../src/core/compose.mjs#L59) | A layout, a thing or a list of points set down elsewhere, turned about `0, 0` and then moved. It looks as it did before. |
+| Core | [`wakeOf(ship, { speed, way }?)`](../src/core/sea.mjs#L39) | Foam along a ship under way, and her wake. `way` is the course she has come by, if it was not straight. |
+| Core | [`reefOf(area, { style, density, paths, keep, clear, seed }?)`](../src/core/sea.mjs#L19) | Reef of `rocks`, `coral` or `mixed`, as named in `REEFS`. `paths` are channels that stay open. |
+| Core | [`flotsamOf(area, { density, cargo, paths, keep, clear, seed }?)`](../src/core/sea.mjs#L31) | What floats after a wreck. `density` is a number or a function of `x` and `y`. `cargo` is what there is besides planks, by weight. |
+
+### On deck
+
+![Cannon, helm, capstan, anchor, rope, lantern, boats, masts, spars, sails, rigging, hatches, ladders, planks, a hull and a hole, each in Paint and then in Ink](gallery/kit-deck.jpg)
+
+In ink, whatever hangs overhead is dashed, so that the deck under it can still be read.
+
+| Style | Function | Use and variations |
+| --- | --- | --- |
+| Paint / Ink | [`hull(outline, floor, r, { turn, level, wood, deck }?)`](../src/paint/ships.mjs#L34) · [`hull(outline, floor, { turn, level }?)`](../src/ink/ships.mjs#L23) | Hull from above. Planks run along `turn`. `level` below 0 is a deck inside her. |
+| Paint / Ink | [`raisedDeck(area, r, { turn, rails, wood, deck }?)`](../src/paint/ships.mjs#L44) · [`raisedDeck(area, { turn, rails }?)`](../src/ink/ships.mjs#L28) | Quarterdeck or forecastle. `rails` are lines along its edge. |
+| Paint / Ink | [`hole(area, r, { turn }?)`](../src/paint/ships.mjs#L51) · [`hole(area, { turn, seed }?)`](../src/ink/ships.mjs#L37) | Where planks have given way. |
+| Paint / Ink | [`mast(x, y, radius, r, { state }?)`](../src/paint/ships.mjs#L92) · [`mast(x, y, r?, { state, seed }?)`](../src/ink/ships.mjs#L70) | `standing`, `broken`, or `below` where it passes through a lower deck. |
+| Paint / Ink | [`spar(points, width, r, { broken }?)`](../src/paint/ships.mjs#L105) · [`spar(points, width?, { broken, seed }?)`](../src/ink/ships.mjs#L76) | Bowsprit, boom or fallen mast, from its thick end. |
+| Paint / Ink | [`yard(points, r, { width, sail, belly, torn, canvas }?)`](../src/paint/ships.mjs#L116) · [`yard(points, { width, sail, belly, down }?)`](../src/ink/ships.mjs#L84) | Yard with its `sail` `furled`, `set` or `none`. A set sail fills by `belly` cells to the right of the line, or to the left if that is negative. `down: true` for one on the deck. |
+| Paint / Ink | [`rigging(lines, ladders)`](../src/paint/ships.mjs#L136) · [`rigging(lines, ladders)`](../src/ink/ships.mjs#L94) | Stays, and rope ladders each as `[near, far, top]`. |
+| Paint / Ink | [`hatch(x, y, turn?, { state, w, d }?)`](../src/paint/ships.mjs#L61) · [`hatch(x, y, turn?, { state, w, d }?)`](../src/ink/ships.mjs#L45) | `open` with a ladder down it, `grate` or `closed` (default). |
+| Paint / Ink | [`ladder(x, y, turn?, { w, d }?)`](../src/paint/ships.mjs#L75) · [`ladder(x, y, turn?, { w, d }?)`](../src/ink/ships.mjs#L57) | Way up from here. |
+| Paint / Ink | [`steps(x, y, turn?, { w, d, n }?)`](../src/paint/ships.mjs#L82) · [`steps(x, y, turn?, { w, d, n }?)`](../src/ink/ships.mjs#L62) | Flight of `n` steps down the page. |
+| Paint / Ink | [`gangplank([ax, ay], [bx, by], r, { width }?)`](../src/paint/ships.mjs#L186) · [`gangplank([ax, ay], [bx, by], { width }?)`](../src/ink/ships.mjs#L124) | Planks to cross by. |
+| Paint / Ink | [`grapnel([ax, ay], [bx, by])`](../src/paint/ships.mjs#L194) · [`grapnel([ax, ay], [bx, by])`](../src/ink/ships.mjs#L129) | Rope to a hook that has caught. |
+| Paint / Ink | [`cannon(x, y, turn?, { size, metal, wood }?)`](../src/paint/ships.mjs#L149) · [`cannon(x, y, turn?, { size }?)`](../src/ink/ships.mjs#L99) | Gun on its carriage, pointing down the page. It is two cells long at `size: 1`. |
+| Paint / Ink | [`helm(x, y, turn?)`](../src/paint/ships.mjs#L155) · [`helm(x, y, turn?)`](../src/ink/ships.mjs#L104) | Ship's wheel. |
+| Paint / Ink | [`capstan(x, y, radius?)`](../src/paint/ships.mjs#L160) · [`capstan(x, y, r?)`](../src/ink/ships.mjs#L109) | Drum with six bars. |
+| Paint / Ink | [`anchor(x, y, turn?, size?)`](../src/paint/ships.mjs#L165) · [`anchor(x, y, turn?, size?)`](../src/ink/ships.mjs#L111) | Anchor with its ring up the page. |
+| Paint / Ink | [`coil(x, y, radius, r)`](../src/paint/ships.mjs#L170) · [`coil(x, y, r?, { seed }?)`](../src/ink/ships.mjs#L116) | Coil of rope. |
+| Paint / Ink | [`lantern(x, y, { size, lit }?)`](../src/paint/ships.mjs#L199) · [`lantern(x, y, { size, lit }?)`](../src/ink/ships.mjs#L134) | Lantern, burning unless `lit: false`. |
+| Paint / Ink | [`skiff(x, y, turn?, { length, beam, oars, color }?)`](../src/paint/ships.mjs#L175) · [`skiff(x, y, turn?, { length, beam, oars }?)`](../src/ink/ships.mjs#L118) | Rowing boat with its bow down the page. |
+
+### Below deck
+
+![Bulkhead, bars, windows, bunks, hammock, stove, two tables and the foot of a mast in both styles, with a cabin door in ink](gallery/kit-below.jpg)
+
+| Style | Function | Use and variations |
+| --- | --- | --- |
+| Paint / Ink | [`bulkhead(points, { width, wood }?)`](../src/paint/ships.mjs#L206) · [`bulkhead(points, { width }?)`](../src/ink/ships.mjs#L138) | Wall of planks along a line. |
+| Ink | [`cabinDoor(x, y, turn?, { w }?)`](../src/ink/ships.mjs#L140) | Door in a bulkhead. |
+| Paint / Ink | [`bars(points, { gap }?)`](../src/paint/ships.mjs#L211) · [`bars(points, { gap }?)`](../src/ink/ships.mjs#L142) | Iron bars along a line, for a cell. |
+| Paint / Ink | [`panes(points, { width, glass }?)`](../src/paint/ships.mjs#L216) · [`panes(points, { width }?)`](../src/ink/ships.mjs#L144) | Row of windows, as in a stern. |
+| Paint / Ink | [`bunk(x, y, turn, r, { w, d, bare, color }?)`](../src/paint/ships.mjs#L221) · [`bunk(x, y, turn?, { w, d, bare }?)`](../src/ink/ships.mjs#L146) | Bed with its pillow up the page. `bare: true` for boards and straw. |
+| Paint / Ink | [`hammock(x, y, turn, r, { w, d, color }?)`](../src/paint/ships.mjs#L227) · [`hammock(x, y, turn?, { w, d }?)`](../src/ink/ships.mjs#L152) | Slung hammock with its pillow up the page. |
+| Paint / Ink | [`stove(x, y, turn, r, { w, d, lit }?)`](../src/paint/ships.mjs#L232) · [`stove(x, y, turn?, { w, d, lit }?)`](../src/ink/ships.mjs#L157) | Brick stove with its door down the page. |
+| Paint / Ink | [`laidTable(x, y, turn, r, { w, d, laid }?)`](../src/paint/ships.mjs#L240) · [`laidTable(x, y, turn?, { w, d, laid }?)`](../src/ink/ships.mjs#L163) | Table, `bare` (default) or laid with `charts` or `supper`. |
+
+### Reefs and waves
+
+![Waves of three heights, a whirlpool, a reef, a shoal, rocks, coral, a wake and flotsam in both styles](gallery/kit-sea.jpg)
+
+| Style | Function | Use and variations |
+| --- | --- | --- |
+| Paint / Ink | [`waves(area, r, { heading, height, density }?)`](../src/paint/sea.mjs#L20) · [`waves(area, { heading, height, density, seed }?)`](../src/ink/sea.mjs#L18) | Waves that run toward `heading`. Near a `height` of 1 they break. |
+| Paint / Ink | [`whirlpool(x, y, radius, r, { depth, spin }?)`](../src/paint/sea.mjs#L77) · [`whirlpool(x, y, r?, { depth, spin, seed }?)`](../src/ink/sea.mjs#L48) | `depth` from 0 to 1. `spin: -1` turns it against the clock. |
+| Paint / Ink | [`shoal(area, r, { color, depth }?)`](../src/paint/sea.mjs#L38) · [`shoal(area, { seed }?)`](../src/ink/sea.mjs#L31) | Bottom that shows through shallow water. |
+| Paint / Ink | [`seaRock(x, y, radius, r, { awash, light }?)`](../src/paint/sea.mjs#L51) · [`seaRock(x, y, r?, { awash, seed }?)`](../src/ink/sea.mjs#L38) | Rock with foam about it. `awash: true` for one just under the water. |
+| Paint / Ink | [`coral(x, y, radius, r, { form, tint, turn, awash }?)`](../src/paint/sea.mjs#L60) · [`coral(x, y, r?, { form, turn, seed }?)`](../src/ink/sea.mjs#L40) | `brain`, `fan` or `fingers`, as listed in `CORALS`. `tint` from 0 to 1 picks the color. |
+| Paint / Ink | [`wake(points, width, r, { speed, outline, bow }?)`](../src/paint/sea.mjs#L91) · [`wake(points, width?, { speed, outline }?)`](../src/ink/sea.mjs#L57) | Wake along a line that ends at a stern. With the `outline` of the ship, foam runs along her sides. |
+| Paint / Ink | [`flotsam(x, y, turn, r, { what, size }?)`](../src/paint/sea.mjs#L104) · [`flotsam(x, y, turn?, { what, size, seed }?)`](../src/ink/sea.mjs#L66) | Floating `plank`, `barrel`, `crate`, `spar` or `cloth`. |
 
 ## Walls and doors
 
@@ -1209,8 +1338,8 @@ Atlas also exports the functions that work on lines and fields, and Ink exports 
 | Core | [`around(area, by, step?)`](../src/core/polygon.mjs#L271) | Outline `by` cells outside an area, with rounded corners. |
 | Core | [`plain(points, by?, closed?)`](../src/core/polygon.mjs#L195) | Leave out the points of a line that lie within `by` cells of it. |
 | Core | [`blend(a, b, t)`](../src/core/color.mjs#L3) | Color a fraction `t` of the way from one to another, each as `#rrggbb`. |
-| Core | [`hullOf(length, beam, { stern, fullest, entry, points }?)`](../src/core/ship.mjs#L13) | Outline of a hull from above, with its bow to the east. |
-| Core | [`breadthAt(t, { stern, fullest, entry }?)`](../src/core/ship.mjs#L8) | Breadth of a hull so far along it, as a fraction of its beam. |
+| Core | [`hullOf(length, beam, { stern, fullest, entry, points }?)`](../src/core/ship.mjs#L24) | Outline of a hull from above, with its bow to the east. |
+| Core | [`breadthAt(t, { stern, fullest, entry }?)`](../src/core/ship.mjs#L19) | Breadth of a hull so far along it, as a fraction of its beam. |
 
 ## Contributing a drawing
 

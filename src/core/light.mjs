@@ -35,22 +35,24 @@ export const daylight = (ambient = 'day') => f2(Math.max(0, 1 - ambientOf(ambien
 // How high things stand, in cells of five feet. A thing may have a `tall` of its own.
 const TALL = {
   wall: (t) => (t.low ? 0.5 : 2.4), column: (t) => (t.state === 'standing' ? 2.6 : 0.5), statue: 1.8, altar: 0.6, tent: (t) => (t.down ? 0.2 : t.tent === 'bell' ? 1.8 : 1.3), cart: 0.9, crate: 0.6, barrel: 0.65, chest: 0.45, sack: 0.35,
-  palisade: 2, lookout: 3.4, rack: 1, stall: 1.5, fountain: 0.8, well: 0.7, boulder: (t) => t.r * 0.9, stump: 0.3, log: 0.25, fallen: 0.45, tree: (t) => 2.4 + t.r * 1.6, bush: (t) => t.r * 1.4, cave: 1.8,
+  palisade: 2, lookout: 3.4, rack: 1, stall: 1.5, fountain: 0.8, well: 0.7, boulder: (t) => t.r * 0.9, rock: (t) => (t.awash ? 0 : t.r * 0.9), stump: 0.3, log: 0.25, fallen: 0.45, tree: (t) => 2.4 + t.r * 1.6, bush: (t) => t.r * 1.4, cave: 1.8,
+  mast: 9, post: 2.4, bulkhead: 2.4, door: 2.4, cannon: 0.6, capstan: 0.7, helm: 0.9, skiff: 0.5, stove: 0.8, table: 0.5, bunk: 0.4,
 }
 const tallOf = (t) => t.tall ?? (typeof TALL[t.kind] === 'function' ? TALL[t.kind](t) : TALL[t.kind]) ?? 0
 // Things that burn: how far their light goes, how high it is, and its colour.
-const BURNS = { fire: { radius: 6, height: 0.35, color: '#ff9a3c' }, brazier: { radius: 5, height: 0.8, color: '#ffa347' }, torch: { radius: 4.5, height: 1.4, color: '#ffb254' } }
+const BURNS = { fire: { radius: 6, height: 0.35, color: '#ff9a3c' }, brazier: { radius: 5, height: 0.8, color: '#ffa347' }, torch: { radius: 4.5, height: 1.4, color: '#ffb254' }, lantern: { radius: 4.5, height: 1.1, color: '#ffc46a' }, stove: { radius: 3, height: 0.9, color: '#ff9a3c' } }
 const listOf = (layouts) => layouts.flat().flatMap((one) => one.things ?? [one])
 // Light shines right through a crown and is spent by then, and a post is no thicker than it is.
 const standing = (t) => (t.kind === 'tree' || t.kind === 'bush' ? { x: t.x, y: t.y, r: t.r, into: t.r * 2 } : t.kind === 'lookout' ? { x: t.x, y: t.y, r: 0.7 } : t.outline ? { outline: t.outline } : t.line ? { line: t.line, width: t.width ?? 0.3 } : { x: t.x, y: t.y, r: t.r ?? 0.3 })
 
 // The lights of some layouts, and what stands in their way: { lights, stands }, to be put
-// in a map's `lighting`. A fire, brazier or torch that is lit is one, and so is anything
-// with a `light` of its own, as { ...lantern, light: { radius: 3 } }.
+// in a map's `lighting`. A fire, brazier, torch, lantern or stove that is lit is one, and so
+// is anything with a `light` of its own, as { ...altar, light: { radius: 3 } }. What has
+// `lit: false` is out.
 export function lightsOf(...layouts) {
   const things = listOf(layouts)
   return {
-    lights: things.filter((t) => t.light || (BURNS[t.kind] && t.lit)).map((t) => ({ x: t.x, y: t.y, ...BURNS[t.kind], ...(t.reach ? { radius: t.reach } : {}), ...t.light })),
+    lights: things.filter((t) => t.lit !== false && (t.light || (BURNS[t.kind] && t.lit))).map((t) => ({ x: t.x, y: t.y, ...BURNS[t.kind], ...(t.reach ? { radius: t.reach } : {}), ...t.light })),
     stands: things.filter((t) => !(BURNS[t.kind] || t.light) && tallOf(t) > 0.15 && (t.x !== undefined || t.line || t.outline)).map((t) => ({ ...standing(t), tall: tallOf(t) })),
   }
 }

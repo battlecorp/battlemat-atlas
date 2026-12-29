@@ -5,6 +5,7 @@ import { fieldMap } from '@battlecorp/battlemat-atlas/paint'
 import { townMap } from '@battlecorp/battlemat-atlas/town'
 import * as charts from './charts.mjs'
 import * as scenes from './scenes.mjs'
+import { boarding, decks, wreck } from './ships.mjs'
 import * as towns from './towns.mjs'
 import * as wilds from './wilds.mjs'
 
@@ -15,6 +16,6 @@ export const wholes = {
   ...each('chart', charts, chart),
   ...each('town', towns, townMap),
   ...each('wild', wilds, fieldMap),
-  ...each('scene', painted, fieldMap),
-  ...each('plan', inked, openSheet),
+  ...each('scene', { ...painted, boarding, wreck }, fieldMap),
+  ...each('plan', { ...inked, decks }, openSheet),
 }

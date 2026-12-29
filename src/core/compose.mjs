@@ -4,7 +4,7 @@
 // was put down before it and to its near neighbours, so that a change in one corner
 // leaves the rest of the ground as it was.
 import { inside, bounds, scatter, meetings } from './geometry.mjs'
-import { groundOf, offEdge, meets, between, centre } from './polygon.mjs'
+import { groundOf, offEdge, meets, between, centre, laid } from './polygon.mjs'
 import { rng, seedAt } from './random.mjs'
 
 // A piece of ground to put things on. keep is what stands there already, paths are
@@ -51,6 +51,22 @@ const opened = (things) => things.flatMap((one) => (Array.isArray(one) && typeof
 // [x, y, heading inwards in degrees].
 export const entriesOf = (area, paths) => paths.flatMap(({ line }) => meetings([...area, area[0]], line).map(([x, y]) => { const [mx, my] = centre(area); return [x, y, (Math.atan2(my - y, mx - x) * 180) / Math.PI] }))
 
+// What in a thing or a layout is a place, or is made of them, and what is a heading.
+const PLACES = ['outline', 'floor', 'area', 'areas', 'line', 'lines', 'ladders', 'rails', 'at', 'hearth', 'middle', 'glade', 'altar', 'way', 'road', 'gorge', 'bridges', 'cave', 'hulls', 'things', 'rooms', 'decks', 'links', 'broken'], FACES = ['entrance', 'entrances'], TURNS = ['turn', 'fall']
+// A thing, a list of them, a layout or an outline, set down somewhere else: turned about
+// 0, 0 clockwise in degrees, and then moved by x and y. What each thing looks like stays as
+// it was. The `land` of a pass is left out, as its heights are for where it lay.
+export function moved(one, x = 0, y = 0, turn = 0) {
+  if (Array.isArray(one)) return typeof one[0] === 'number' ? [...laid([one], x, y, turn)[0], ...one.slice(2)] : one.map((each) => moved(each, x, y, turn))
+  if (one === null || typeof one !== 'object') return one
+  const { land, ...there } = one, faced = (entry) => (typeof entry[0] === 'number' ? [...laid([entry], x, y, turn)[0], entry[2] + turn] : entry.map(faced))
+  for (const key of PLACES) if (there[key]) there[key] = moved(there[key], x, y, turn)
+  for (const key of FACES) if (there[key]) there[key] = faced(there[key])
+  for (const key of TURNS) if (there[key] !== undefined) there[key] += turn
+  if (there.x !== undefined) [there.x, there.y] = laid([[there.x, there.y]], x, y, turn)[0]
+  return there
+}
+
 // One of the names in a table of weights, { oak: 3, birch: 1 }, by a number from 0 to 1.
 export function chosen(weights, luck) {
   const all = Object.entries(weights)
@@ -69,17 +85,18 @@ class Scene {
 }
 
 // Layouts, or lists of things, as a picture in some style. drawn is how that style draws
-// each kind of thing: { kind: [layer, (thing, r) => svg] }. Its ground, low and high are
-// there to be put among other drawings, and as a string it is all of them in that order.
-// A thing of your own is { svg, layer }. Shadows fall to the right and down, so what lies
-// that way is drawn after, and over them.
+// each kind of thing: { kind: [layer, (thing, r) => svg] }, and the layer may depend on the
+// thing, as (thing) => layer. The ground, low and high of what it gives are there to be put
+// among other drawings, and as a string it is all of them in that order. A thing of your own
+// is { svg, layer }. Shadows fall to the right and down, so what lies that way is drawn
+// after, and over them.
 export function picture(layouts, drawn) {
   const things = layouts.flat().flatMap((one) => one.things ?? [one]), all = new Scene(things), at = (t) => (t.x === undefined ? -1e9 : t.x + t.y)
   for (const thing of [...things].sort((a, b) => at(a) - at(b))) {
     if (thing.svg !== undefined) { all[thing.layer ?? 'low'] += thing.svg; continue }
     const how = drawn[thing.kind]
     if (!how) throw new Error(`there is no such thing here as ${thing.kind}: choose from ${Object.keys(drawn).join(', ')}`)
-    all[how[0]] += how[1](thing, rng(thing.seed ?? 1))
+    all[typeof how[0] === 'function' ? how[0](thing) : how[0]] += how[1](thing, rng(thing.seed ?? 1))
   }
   return all
 }
