@@ -3,7 +3,7 @@
 // on the map. Sizes are in cells, and r is a seeded generator.
 import { px, f, TAU, at, curve, inPx, whole } from './drawing.mjs'
 import { boulder, rubble } from './terrain.mjs'
-import { rng, noise, seedAt } from '../core/random.mjs'
+import { rng, idOf, noise, seedAt } from '../core/random.mjs'
 import { smooth, ragged, course, scatter } from '../core/geometry.mjs'
 
 const line = (points, closed) => `M${points.map(([x, y]) => `${f(px(x))} ${f(px(y))}`).join('L')}${closed ? 'Z' : ''}`
@@ -60,7 +60,7 @@ export function ravine(points, width = 2, r, { floor = 'dark', rough = 0.45, hue
   const right = rim(1), left = rim(-1), all = [...left, ...[...right].reverse()], hole = line(all, true), mid = line(way), deep = width * 0.15
   const walls = [[left, 1], [right, -1]].map(([edge, side]) => [2, 1, 0].map((k) => face(edge, side, deep * k, deep * (k + 1), r, { hue, sat, light, dark: k * 13 })).join('')).join('')
   // Walls that would reach past the middle where it is narrow are cut to the hole.
-  const id = `ravine-${seedAt(...points[0], Math.round(way.length * 7 + width * 1000)).toString(36)}`
+  const id = idOf('ravine', hole)
   const torrent = `<path d="${mid}" fill="none" stroke="#123f4b" stroke-width="${f(px(width) * 0.36)}" stroke-linejoin="round"/><path d="${mid}" fill="none" stroke="#2b7381" stroke-width="${f(px(width) * 0.2)}"/><path d="${mid}" fill="none" stroke="#d9efee" stroke-width="2.4" stroke-dasharray="14 9 4 12" opacity=".6"/>`
   return `<g>
     <g filter="url(#soft)" opacity=".35">${whole}<path d="${hole}" fill="none" stroke="#000" stroke-width="26"/></g>

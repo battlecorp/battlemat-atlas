@@ -13,6 +13,11 @@ to see the exact arguments. Each picture is scaled to fit its space.
 | [Moving water](#moving-water) | Rapids, waterfall, shallows, stepping stones, footbridge, lava | — |
 | [Broken rock](#broken-rock) | Rock shelf, ravine, fissure, scree, cave mouth | — |
 | [Ground cover](#ground-cover) | Leaf litter, moss, brambles, mud, tracks | — |
+| [Arranged scenes](#scenes-that-arrange-themselves) | Camp, market and temple from one layout | The same layouts |
+| [Camps](#camps) | Three tents, palisade, lookout, torch | The same, cart, rack |
+| [Markets](#markets) | Stalls with seven kinds of goods, fountain | Stall, fountain, well |
+| [Ruins](#ruins) | Standing, broken and fallen columns, low walls, paving | The same |
+| [Wild country in ink](#wild-country-in-ink) | — | Trees, undergrowth, ledges, ravines, scree, streams |
 | [Walls and doors](#walls-and-doors) | Rampart, tower, wooden, secret and iron doors | Arch, door, gate, secret and vault doors |
 | [Rooms, passages and crossings](#rooms-passages-and-crossings) | Rectangular floor plans | Round rooms, caves, chasms, bridges |
 | [Furniture](#furniture) | Round table, stool, chair, bookcase, rug | Desk, bed, bench, post |
@@ -41,6 +46,7 @@ A fourth, **Town**, draws [plans of towns](#towns), and can lay out their street
 | --- | --- |
 | [Whole towns](#towns) | Market town inside its walls, village, harbor quarter of a port |
 | [Districts and blocks](#districts-and-blocks) | Medieval, ruled and radial streets, built up from a boundary and a seed |
+| [Villages and castles](#villages-and-castles) | Village along its lanes, castle with its keep, ward and moat |
 | [Buildings](#buildings) | House, shop, tavern, warehouse, guildhall, temple, town hall, barn, shed |
 | [Roofs](#roofs) | Gabled, hipped and pointed roofs, six coverings, dome, terrace, chimney |
 | [Streets and squares](#streets-and-squares) | Street, steps, square, market stalls, fountain, well, monument |
@@ -97,10 +103,10 @@ const furniture = () => ({
 
 | Style | Function | Use and variations |
 | --- | --- | --- |
-| Paint | [`fieldMap({ cols, rows, ground?, seed?, body?, plates?, title?, vignette? })`](../src/paint/maps.mjs#L148) | Open country. Choose a `ground`: `grass` (default), `earth`, `sand`, `crag`, `tundra`, `jungle`, `swamp`, `savanna` or `volcanic`. Pass an object like one in `GROUNDS` for a ground of your own. Put SVG in `body`. Set `vignette: false` for even edges. |
-| Paint | [`floorPlan(cols, rows, rooms)`](../src/paint/maps.mjs#L31) | Union of floor rectangles. Returns `isFloor(x, y)` and merged boundary segments in `edges` for the stone map and mat walls. |
-| Paint | [`stoneMap({ plan, seed?, under?, over?, doors?, plates?, lights?, title? })`](../src/paint/maps.mjs#L58) | Flagstones, solid rock, cracks, moss and walls. Layer rugs in `under`, furniture in `over` and door artwork in `doors`. |
-| Paint | [`boardsMap({ cols, rows, room, seed?, under?, over?, doors?, windows?, plates?, lights?, title? })`](../src/paint/maps.mjs#L177) | Timber room. Each window is `[x, y, length, vertical]` and casts daylight. |
+| Paint | [`fieldMap({ cols, rows, ground?, seed?, body?, plates?, title?, vignette? })`](../src/paint/maps.mjs#L150) | Open country. Choose a `ground`: `grass` (default), `earth`, `sand`, `crag`, `tundra`, `jungle`, `swamp`, `savanna` or `volcanic`. Pass an object like one in `GROUNDS` for a ground of your own. Put SVG in `body`. Set `vignette: false` for even edges. |
+| Paint | [`floorPlan(cols, rows, rooms)`](../src/paint/maps.mjs#L33) | Union of floor rectangles. Returns `isFloor(x, y)` and merged boundary segments in `edges` for the stone map and mat walls. |
+| Paint | [`stoneMap({ plan, seed?, under?, over?, doors?, plates?, lights?, title? })`](../src/paint/maps.mjs#L60) | Flagstones, solid rock, cracks, moss and walls. Layer rugs in `under`, furniture in `over` and door artwork in `doors`. |
+| Paint | [`boardsMap({ cols, rows, room, seed?, under?, over?, doors?, windows?, plates?, lights?, title? })`](../src/paint/maps.mjs#L179) | Timber room. Each window is `[x, y, length, vertical]` and casts daylight. |
 | Ink | [`sheet({ plan, shapes, furniture?, clearings?, labels?, margins? })`](../src/ink/sheet.mjs#L263) | Complete ink map with hatching, wear, grid, doors, numbering and frame. `furniture()` returns `{ under, over }`. `margins()` returns SVG. |
 | Ink | [`paper(width, height, seed?)`](../src/ink/sheet.mjs#L26) | Backing and overlays in **pixels**. Sandwich the artwork between `under` and `over`. |
 | Ink | [`paperDefs(seed?)`](../src/ink/sheet.mjs#L17) | Grain, mottling, bleaching and edge filters for the SVG `<defs>`. Use the same seed as `paper`. |
@@ -150,9 +156,10 @@ Give a piece of ground and a kind of country, and `woodsOf` works out what grows
 lies on it. It returns a layout, which is plain data. `scene` draws it.
 
 ```js
-import { woodsOf } from '@battlecorp/battlemat-atlas/core'
+import { rng, woodsOf } from '@battlecorp/battlemat-atlas/core'
 import { fieldMap, road, scene } from '@battlecorp/battlemat-atlas/paint'
 
+const r = rng(7)
 const trail = { line: [[-1, 6], [5, 5], [15, 3]], width: 1.2 }
 const wood = woodsOf([[-1, -1], [15, -1], [15, 10], [-1, 10]], { biome: 'woodland', paths: [trail], seed: 3 })
 const art = scene(wood)
@@ -190,7 +197,7 @@ The ground cover changes a place without moving it. This is one clearing drawn s
 | Core | [`blob(x, y, rx, ry?, { seed, rough, sides }?)`](../src/core/wilds.mjs#L30) | Outline with a wandering edge, for ponds, patches and glades. |
 | Core | [`site(area, { keep, paths, clear, seed }?)`](../src/core/compose.mjs#L23) | Ground to arrange things on yourself. `free(place, room)` tests a place, `take(...things)` fills it, and `strew(gap, make, options)` finds places for many things. |
 | Core | [`chosen(weights, luck)`](../src/core/compose.mjs#L51) | Pick a name from a table of weights such as `{ oak: 3, birch: 1 }`. |
-| Paint | [`scene(...layouts)`](../src/paint/scenes.mjs#L39) | Draw layouts. Use the result as a string, or place its `ground`, `low` and `high` layers among your own drawings. Add things of your own as `{ svg, layer, x, y }`. `THINGS` lists the kinds it can draw. |
+| Paint | [`scene(...layouts)`](../src/paint/scenes.mjs#L37) | Draw layouts. Use the result as a string, or place its `ground`, `low` and `high` layers among your own drawings. Add things of your own as `{ svg, layer, x, y }`. `THINGS` lists the kinds it can draw. |
 
 ### Trees of every kind
 
@@ -199,9 +206,9 @@ The ground cover changes a place without moving it. This is one clearing drawn s
 | Style | Function | Use and variations |
 | --- | --- | --- |
 | Paint | [`tree(x, y, radius, r, { kind, hue }?)`](../src/paint/terrain.mjs#L10) | Set `kind` to `broadleaf` (default), `oak`, `birch`, `willow`, `fir`, `palm`, `mangrove`, `acacia` or `dead`. `hue` recolors the leaves. A dead tree with a `hue` is charred. |
-| Paint | [`fallenTree(x, y, turn, length, r, { hue, moss }?)`](../src/paint/woods.mjs#L136) | Trunk with torn roots at one end and broken boughs at the other. Set `hue` if it still has its leaves. |
-| Paint | [`roots(x, y, radius, r, { count, color }?)`](../src/paint/woods.mjs#L129) | Roots spreading from a trunk. Draw them before the tree. |
-| Paint | [`fern(x, y, radius, r, { hue, light }?)`](../src/paint/woods.mjs#L151) | Fern, or any low plant with fronds. |
+| Paint | [`fallenTree(x, y, turn, length, r, { hue, moss }?)`](../src/paint/woods.mjs#L138) | Trunk with torn roots at one end and broken boughs at the other. Set `hue` if it still has its leaves. |
+| Paint | [`roots(x, y, radius, r, { count, color }?)`](../src/paint/woods.mjs#L131) | Roots spreading from a trunk. Draw them before the tree. |
+| Paint | [`fern(x, y, radius, r, { hue, light }?)`](../src/paint/woods.mjs#L153) | Fern, or any low plant with fronds. |
 
 ### Moving water
 
@@ -244,6 +251,107 @@ Each of these takes an area, except for `verge` and `tracks`, which follow a lin
 | Paint | [`mud(area, r, { wet, color }?)`](../src/paint/cover.mjs#L60) | Bare mud. `wet` runs from 0, dried and cracked, to 1, with standing water. |
 | Paint | [`tracks(points, r, { kind, stride, color, opacity, scale }?)`](../src/paint/cover.mjs#L83) | Prints along a line in the direction of travel: `boots`, `hooves`, `paws`, `claws` or `wheels`. |
 | Paint | [`verge(points, r, { gap, stones, hue }?)`](../src/paint/cover.mjs#L109) | Grass and stones along the edge of water or a wood. |
+
+## Scenes that arrange themselves
+
+![Tents, stores and torches around a campfire in a wood, with a cart across the trail](gallery/scene-camp.jpg)
+
+A camp, a market and a temple each work out where their parts go, and return a layout.
+Paint and Ink draw the same layout, so a battle map and its pen copy always agree:
+
+```js
+import { box, campOf } from '@battlecorp/battlemat-atlas/core'
+import * as ink from '@battlecorp/battlemat-atlas/ink'
+import * as paint from '@battlecorp/battlemat-atlas/paint'
+
+const trail = { kind: 'road', line: [[-1, 12], [8, 9], [11, 8]], width: 1.2 }
+const camp = campOf(box(11, 7.5, 18, 12), { style: 'bandits', density: 0.8, paths: [trail], seed: 6 })
+const battle = paint.fieldMap({ cols: 22, rows: 15, ground: 'grass', body: String(paint.scene(trail, camp)) })
+const plan = ink.openSheet({ cols: 22, rows: 15, body: ink.scene(trail, camp) })
+```
+
+| The camp in ink | A temple in the jungle |
+| --- | --- |
+| ![The same camp as a pen drawing](gallery/plan-camp.jpg) | ![Broken columns and walls on a stepped floor, with ferns growing through](gallery/scene-temple.jpg) |
+
+| Market day | The temple in ink |
+| --- | --- |
+| ![Rows of striped stalls around a statue and four braziers](gallery/scene-market.jpg) | ![The same temple as a pen drawing](gallery/plan-temple.jpg) |
+
+[The source of these maps](../examples/scenes.mjs) combines camps, woods and things the
+author placed by hand.
+
+- **What you place stays put.** Everything keeps off `keep`, `paths` and `clear`.
+- **Ways stay open.** Nothing blocks a path into a camp, the front of a stall or the way from
+  a temple's steps to its altar.
+- **More adds, and never reshuffles.** Raise `density` and every tent or stall that stood
+  still stands. Small stores may give way to a new one.
+- **Worse only breaks.** Lower `condition` and more tents fall or columns break. None recovers.
+- **Changes stay local.** A new building in one corner leaves the other corners as they were.
+
+A thing in a layout is plain data, such as `{ kind: 'tent', x, y, turn, w, d, seed }`. You can
+save it as JSON, change it, or add your own. Give one layout's `things` to another as `keep`,
+and the two make room for each other. `THINGS` in each style lists the kinds it draws. Ink
+leaves out kinds that only color the ground, such as moss.
+
+| Style | Function | Use and variations |
+| --- | --- | --- |
+| Core | [`campOf(area, { style, density, condition, hearth, paths, keep, clear, seed }?)`](../src/core/scenes.mjs#L45) | Camp about a fire. `style` is `bandits`, `soldiers` or `travellers`. `hearth` places the fire. Returns `{ area, hearth, entrances, things }`, with an entrance as `[x, y, heading]` for each path that comes in. |
+| Core | [`marketOf(area, { style, density, wealth, middle, paving, aisle, paths, keep, clear, seed }?)`](../src/core/scenes.mjs#L115) | Market of stalls in `rows` or in a `ring`. `wealth` is `poor`, `modest` or `rich`, and sets the goods. `middle` is `well`, `fountain`, `statue` or `false`. `aisle` is the width of the walks. A stall has its `outline` and the strip in `front` of its counter. |
+| Core | [`templeOf(x, y, { style, w, d, turn, condition, age, biome, keep, seed }?)`](../src/core/scenes.mjs#L153) | Temple about a point, `columned`, `round` or a `hall`. `condition` breaks it and `age` overgrows it. Its steps face down the page until you `turn` it. Returns `{ outline, floor, altar, entrance, way, things }`. |
+| Core | [`picture(layouts, drawn)`](../src/core/compose.mjs#L72) | Draw layouts in a style of your own. `drawn` maps each kind to `[layer, draw]`, where `draw(thing, r)` returns SVG and `layer` is `ground`, `low` or `high`. |
+| Ink | [`scene(...layouts)`](../src/ink/scenes.mjs#L32) | Draw layouts in pen and ink. Works like `scene` in Paint. |
+| Ink | [`openSheet({ cols, rows, ground, body, margins, grid, seed })`](../src/ink/scenes.mjs#L37) | A whole sheet of open ground, without rock around it. `body` can be a scene. `margins` holds lettering. |
+
+### Camps
+
+![Tents, a bedroll, a palisade, a lookout and a torch in both styles, with a cart and a rack in ink](gallery/kit-camps.jpg)
+
+| Style | Function | Use and variations |
+| --- | --- | --- |
+| Paint | [`tent(x, y, turn, r, { kind, w, d, color, trim, worn, down }?)`](../src/paint/camps.mjs#L22) | `ridge`, `bell` or `lean`, open down the page until turned. `worn` from 0 to 1 patches the canvas. `down: true` for a collapsed one. |
+| Ink | [`shelter(x, y, turn?, { kind, w, d, down, seed }?)`](../src/ink/outdoors.mjs#L60) | The same tents in ink. |
+| Paint / Ink | [`bedroll(x, y, turn, r, { color }?)`](../src/paint/camps.mjs#L58) · [`bedroll(x, y, turn?)`](../src/ink/outdoors.mjs#L72) | Bedroll with its pillow up the page. |
+| Paint / Ink | [`palisade(points, r, { post, gone, color }?)`](../src/paint/camps.mjs#L65) · [`palisade(points, { post, gone, seed }?)`](../src/ink/outdoors.mjs#L74) | Sharpened posts along a line. `gone` is the share that is missing. |
+| Paint / Ink | [`lookout(x, y, turn, r, { size, flag }?)`](../src/paint/camps.mjs#L78) · [`lookout(x, y, turn?, size?)`](../src/ink/outdoors.mjs#L76) | Raised platform with a ladder. `flag` is a color. |
+| Paint / Ink | [`torch(x, y, { lit, reach }?)`](../src/paint/camps.mjs#L84) · [`torch(x, y, { lit }?)`](../src/ink/outdoors.mjs#L77) | Torch on a post. `reach` is how far its glow spreads. |
+| Ink | [`cart(x, y, turn?)`](../src/ink/outdoors.mjs#L79) · [`rack(x, y, w?, turn?)`](../src/ink/outdoors.mjs#L80) | Cart with two shafts, and a rack of spears and swords. |
+
+### Markets
+
+![Stalls with fruit, bread, fish, cloth, pots, arms and potions, a blanket and a fountain in both styles, and an ink well](gallery/kit-market.jpg)
+
+| Style | Function | Use and variations |
+| --- | --- | --- |
+| Paint / Ink | [`stall(x, y, turn, r, { w, d, goods, colors, awning }?)`](../src/paint/camps.mjs#L103) · [`stall(x, y, turn?, { w, d, seed }?)`](../src/ink/outdoors.mjs#L84) | Counter under a striped awning. `goods` is `fruit`, `bread`, `fish`, `cloth`, `pots`, `arms` or `potions`, as listed in `WARES`. `colors` is a pair. |
+| Paint / Ink | [`blanket(x, y, turn, r, { w, d, goods, color }?)`](../src/paint/camps.mjs#L115) · [`blanket(x, y, turn?, { w, d, seed }?)`](../src/ink/outdoors.mjs#L88) | Goods laid out on a cloth. |
+| Paint / Ink | [`fountain(x, y, radius, r, { hue, light }?)`](../src/paint/camps.mjs#L121) · [`fountain(x, y, r?)`](../src/ink/outdoors.mjs#L91) | Round basin with a jet. |
+| Ink | [`well(x, y, r?)`](../src/ink/outdoors.mjs#L92) | Well with a beam across it. |
+
+### Ruins
+
+![Standing, broken and fallen columns, whole and low walls, paving and a stepped floor in both styles](gallery/kit-ruins.jpg)
+
+| Style | Function | Use and variations |
+| --- | --- | --- |
+| Paint / Ink | [`column(x, y, radius, r, { state, turn, length, hue, sat, light }?)`](../src/paint/ruins.mjs#L15) · [`column(x, y, r?, { state, turn, length, seed }?)`](../src/ink/outdoors.mjs#L98) | `standing`, `broken` or `fallen`. A fallen one lies along `turn`. |
+| Paint / Ink | [`stoneWall(points, width, r, { low, hue, sat, light }?)`](../src/paint/ruins.mjs#L75) · [`stoneWall(points, width?, { low }?)`](../src/ink/outdoors.mjs#L127) | Wall of blocks along a line. `low: true` for what is left of one. |
+| Paint / Ink | [`paved(area, r, { kind, gone, bed, size, hue, sat, light }?)`](../src/paint/ruins.mjs#L43) · [`paved(area, { size, gone, seed }?)`](../src/ink/outdoors.mjs#L108) | Paving of `flags` or `cobbles` over any area. `gone` is the share of stones that are missing, and `bed` the color under them. |
+| Paint / Ink | [`podium(area, { steps, tread, hue, sat, light }?)`](../src/paint/ruins.mjs#L68) · [`podium(area, { steps, tread }?)`](../src/ink/outdoors.mjs#L122) | Raised floor with steps down on all sides. |
+
+### Wild country in ink
+
+![Nine kinds of tree, undergrowth, a boulder, a log, ledges, ravines, a fissure, scree, a stream, a cave mouth and a scene in ink](gallery/kit-woods.jpg)
+
+| Style | Function | Use and variations |
+| --- | --- | --- |
+| Ink | [`crown(x, y, r, { kind, seed }?)`](../src/ink/outdoors.mjs#L21) | Tree from above. `CROWNS` lists the kinds, which are those of `tree` in Paint. |
+| Ink | [`sprig(x, y, r?, { kind, seed }?)`](../src/ink/outdoors.mjs#L40) | Undergrowth: `fern`, `bush`, `heath`, `tussock`, `reeds` or `flowers`. |
+| Ink | [`boulder(x, y, r?, { seed }?)`](../src/ink/outdoors.mjs#L49) · [`log(x, y, turn?, length?, thick?)`](../src/ink/outdoors.mjs#L55) | Faceted stone, and a felled trunk. |
+| Ink | [`ledge(points, { side, drop, rough, seed }?)`](../src/ink/rocks.mjs#L27) | Rock shelf with strokes down its face. The ground drops to the right of the line, or to the left with `side: -1`. |
+| Ink | [`ravine(points, width, { floor, rough, seed }?)`](../src/ink/rocks.mjs#L36) · [`fissure(points, width?, { branches, seed }?)`](../src/ink/rocks.mjs#L45) | Black cleft, with `floor: 'water'` for a torrent, and a branching crack. |
+| Ink | [`scree(area, { fall, size, seed }?)`](../src/ink/rocks.mjs#L53) · [`stream(points, width?, { seed }?)`](../src/ink/rocks.mjs#L66) | Loose stones, larger toward the way they `fall`, and a stream between its banks. |
+| Ink | [`caveMouth(x, y, turn?, width?, { depth, seed }?)`](../src/ink/rocks.mjs#L75) | Way into the rock. It opens down the page until you `turn` it. |
 
 ## Walls and doors
 
@@ -769,6 +877,26 @@ alleys, and have a way from their door to the street.
 A block takes the same options from `density` down. Both keep their `lots`, `alleys` and `buildings`,
 and `at(x, y)` returns the building that stands there, or `null`. A district also keeps its `streets`,
 `squares` and `blocks`.
+
+### Villages and castles
+
+![A walled castle with a moat above a village along two lanes, with a river below](gallery/town-castle.jpg)
+
+Give `village` and `castle` a piece of ground and the ways through it. They place the
+buildings, and keep them as data on the result:
+
+```js
+const road = street([[-1, 14], [12, 13.4], [21.6, 8.7]], { kind: 'earth', width: 0.6 })
+const hold = castle([[21, 4], [31, 4], [31, 13], [21, 13]], { ways: [road], style: 'round', seed: 6 })
+const below = village([[1, 1], [19, 1], [19, 17], [1, 17]], { lanes: [road], density: 0.8, seed: 9 })
+```
+
+![Two villages and two castles](gallery/town-compounds.jpg)
+
+| Function | Use and variations |
+| --- | --- |
+| [`village(area, { lanes, density, wealth, green, church, farmed, keep, clear, seed }?)`](../src/town/compounds.mjs#L41) | Houses along `lanes`, with gardens behind them. Without lanes it has one along its longer side. `green` has a `pond`, a `well` or `trees`, or is `false`. `farmed` from 0 to 1 sets how much of the outlying ground has farms and fields. Has `buildings`, `farms`, `streets`, `green`, `church` and `at(x, y)`. |
+| [`castle(area, { ways, style, density, ditch, garden, keep, clear, seed }?)`](../src/town/compounds.mjs#L103) | Walls along the outline, with a gate wherever one of `ways` crosses them. `style: 'round'` has round towers with roofs, and `square` has open ones. The keep stands as far from the gates as it can. `ditch: false` for no moat. Has `walls`, `keep`, `buildings`, `ward`, `gates` and `at(x, y)`. |
 
 ### Buildings
 

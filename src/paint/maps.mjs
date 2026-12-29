@@ -24,6 +24,8 @@ export * from './rapids.mjs'
 export * from './rocks.mjs'
 export * from './cover.mjs'
 export * from './props.mjs'
+export * from './camps.mjs'
+export * from './ruins.mjs'
 export * from './scenes.mjs'
 
 // Rooms, as [x, y, width, height], make a floor; every cell edge between

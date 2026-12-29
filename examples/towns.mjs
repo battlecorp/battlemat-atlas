@@ -1,11 +1,11 @@
-// Three whole towns: a village on its green, a market town inside its walls and
-// the harbour quarter of a port. Each returns what `townMap` is given, to be
+// Whole towns: a village on its green, a market town inside its walls, the harbour
+// quarter of a port, and a castle with a village that laid itself out. Each returns what `townMap` is given, to be
 // changed and drawn again. The names are made up.
 //
 //   node examples/towns.mjs market > market.svg
 import { pathToFileURL } from 'node:url'
 import { label, rose, scaleBar, cartouche, panel, named, together } from '@battlecorp/battlemat-atlas/atlas'
-import { inset, parted, box, crossing } from '@battlecorp/battlemat-atlas/core'
+import { box, crossing, inset, parted } from '@battlecorp/battlemat-atlas/core'
 import * as town from '@battlecorp/battlemat-atlas/town'
 
 const { townMap, district, block, street, plaza, fountain, well, monument, orchard, graveyard, fields, tree, trees, wall, moat, canal, water, quay, pier, crane, ship, boat, bridge, farm, windmill, watermill, temple, guildhall, tavern, townHall, haystack } = town
@@ -80,8 +80,24 @@ export function port() {
   }
 }
 
+// A castle above a river, with the village that grew up along the road to its gate. Both
+// lay themselves out: the author draws the road, the water and the outline of the walls.
+export function castle() {
+  const road = street([[-1, 14.4], [6, 13.4], [12, 13.4], [17, 10.4], [21.6, 8.7]], { kind: 'earth', width: 0.6 }), lane = street([[9.4, 13.5], [9, 8.4], [10.2, 3.4], [9.8, -1]], { kind: 'earth', width: 0.46 })
+  const river = canal([[35, 17.4], [28, 18.4], [21, 17.8], [15, 20], [8, 19.4], [-1, 21]], { width: 1.3, banks: 'earth', bend: true })
+  const hold = town.castle([[21.4, 4], [27, 2.8], [31.4, 5.6], [31.6, 11], [27.2, 14], [21.8, 13]], { ways: [{ line: [[17, 10.4], [21.6, 8.7], [26, 8]], width: 0.6 }], style: 'round', density: 0.9, seed: 6 })
+  const below = town.village([[1, 1], [19, 1], [19.2, 9], [18.6, 16.4], [1, 17.6]], { lanes: [road, lane], green: 'pond', density: 0.85, farmed: 0.7, clear: [{ line: river.course, width: 2 }], seed: 9 })
+  return {
+    cols: 34, rows: 22, parts: [
+      river, road, lane, below, hold, bridge(...crossing(road.line, hold.ditch.course), { kind: 'timber', width: 0.6, length: 1.15 }),
+      trees([[20, 14.8], [32.6, 15], [32.6, 16.4], [20.4, 16.6]], { kind: ['oak', 'fir'], gap: 0.7 }), trees([[2, 20.6], [12, 20.4], [20, 19.4], [32, 19.6], [32.6, 21], [2, 21]], { gap: 0.72, seed: 3 }),
+      label('River Tarn', river.course, { kind: 'water', at: 0.42 }), cartouche(28.4, 19.35, ['Tarnhold', 'and the village below it'], { kind: 'scroll', pad: 0.4 }), scale(2, 20.25),
+    ],
+  }
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const towns = { village, market, port }, name = process.argv[2] ?? 'village'
+  const towns = { village, market, port, castle }, name = process.argv[2] ?? 'village'
   if (!towns[name]) throw new Error(`there is no such town as ${name}: choose from ${Object.keys(towns).join(', ')}`)
   process.stdout.write(townMap(towns[name]()))
 }

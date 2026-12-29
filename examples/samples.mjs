@@ -161,6 +161,7 @@ export function samples() {
       { style: 'ink', name: 'flick', body: `<path d="${[0, 1, 2, 3, 4].map(n => ink.flick([n * 0.5, 0], [n * 0.5 + 0.3, 0.9], 6, (n - 2) * 0.12)).join('')}" fill="${ink.INK}"/>` },
     ],
     ...wilds(),
+    ...sets(),
     ...lands(),
     ...towns(),
   }))
@@ -199,6 +200,36 @@ function wilds() {
   }
 }
 
+// What camps, markets and ruins are made of, in both styles, and what grows in ink.
+function sets() {
+  const { blob, box, clearingOf } = core, r = () => rng(17), fence = [[0, 0.4], [1.4, 0], [2.8, 0.3]], court = blob(0, 0, 2.2, 1.5, { seed: 4, sides: 12 }), wall = [[0, 0], [2.4, 0], [2.4, 1.4]]
+  const wood = clearingOf(box(8, 2.6, 18, 7), { cover: ['roots'], seed: 5 }), over = (name, points, ...more) => map(name, paint.fieldMap({ cols: 4, rows: 2.4, ground: 'grass', vignette: false, body: paint[name](points.map(([x, y]) => [x + 0.6, y + 0.7]), ...more) }))
+  // What is drawn with broad strokes takes more room than its lines do.
+  const roomy = (sample, w, h) => ({ ...sample, body: `${sample.body}<path d="${paint.curve(paint.inPx(box(0, 0, w, h)))}" fill="none"/>` })
+  return {
+    'kit-camps': [
+      ...['ridge', 'bell', 'lean'].map(kind => variant(p('tent', 0, 0, 0, r(), { kind }), kind)), variant(p('tent', 0, 0, 0, r(), { down: true }), 'down'),
+      p('bedroll', 0, 0, 0, r()), over('palisade', fence, r()), p('lookout', 0, 0, 0, r(), { flag: '#a03c2c' }), p('torch', 0, 0),
+      ...['ridge', 'bell', 'lean'].map(kind => variant(i('shelter', 0, 0, 0, { kind }), kind)), variant(i('shelter', 0, 0, 0, { down: true }), 'down'),
+      i('bedroll', 0, 0), i('palisade', fence), i('lookout', 0, 0), i('torch', 0, 0), i('cart', 0, 0), i('rack', 0, 0),
+    ],
+    'kit-market': [
+      ...paint.WARES.slice(0, 6).map(goods => variant(p('stall', 0, 0, 0, r(), { goods }), goods)), variant(p('stall', 0, 0, 0, r(), { goods: 'potions', awning: false }), 'potions, no awning'), p('blanket', 0, 0, 0, r()),
+      p('fountain', 0, 0, 1, r()), i('stall', 0, 0), i('blanket', 0, 0), i('fountain', 0, 0), i('well', 0, 0),
+    ],
+    'kit-ruins': [
+      ...['standing', 'broken', 'fallen'].map(state => variant(p('column', 0, 0, 0.34, r(), { state }), state)), over('stoneWall', wall, 0.5, r()), variant(over('stoneWall', wall, 0.5, r(), { low: true }), 'low'),
+      p('paved', court, r(), { gone: 0.12 }), variant(p('paved', court, r(), { kind: 'cobbles' }), 'cobbles'), roomy(p('podium', box(0, 0, 3, 2)), 4.4, 3.4),
+      ...['standing', 'broken', 'fallen'].map(state => variant(i('column', 0, 0, 0.34, { state }), state)), i('stoneWall', wall), variant(i('stoneWall', wall, 0.5, { low: true }), 'low'), i('paved', court, { gone: 0.12 }), roomy(i('podium', box(0, 0, 3, 2)), 3.2, 2.4),
+    ],
+    'kit-woods': [
+      ...ink.CROWNS.map(kind => variant(i('crown', 0, 0, 1.4, { kind }), kind)), ...ink.SPRIGS.map(kind => variant(i('sprig', 0, 0, 0.4, { kind }), kind)), i('boulder', 0, 0, 0.6), i('log', 0, 0, -12, 1.6), i('ledge', [[0, 0.6], [1.6, 0], [3.4, 0.5]]), variant(i('ledge', [[0, 0.6], [1.6, 0], [3.4, 0.5]], { side: -1, drop: 1 }), 'side -1, drop 1'),
+      i('ravine', [[0, 0], [2, 0.7], [4, 0.2], [5, 0.8, 0]], 1.3), variant(i('ravine', [[0, 0], [2, 0.7], [4.6, 0.2]], 1.4, { floor: 'water' }), 'water'), i('fissure', [[0, 0], [1.4, 0.8], [3, 0.3]], 0.26), i('scree', blob(0, 0, 1.7, 1.1)), i('stream', [[0, 0], [1.6, 0.7], [3.4, 0.1]], 0.7), i('caveMouth', 0, 0),
+      map('scene', ink.openSheet({ cols: 16, rows: 5.2, body: ink.scene(wood) }), 'ink'),
+    ],
+  }
+}
+
 // Everything for maps of towns. The blocks and streets are small ones, to show
 // how each is built.
 function towns() {
@@ -214,6 +245,10 @@ function towns() {
     'town-blocks': [
       t('block', plot), variant(t('block', plot, { density: 0.95, wealth: 'poor', seed: 4 }), 'dense, poor'), variant(t('block', plot, { density: 0.3, wealth: 'rich', seed: 2 }), 'sparse, rich'),
       ...town.patterns.map(streets => variant(t('district', ward, { streets, size: 11, density: 0.85, seed: 6 }), streets)),
+    ],
+    'town-compounds': [
+      t('village', box(8, 5.5, 16, 11), { seed: 3 }), variant(t('village', box(8, 5.5, 16, 11), { green: 'trees', density: 0.95, wealth: 'rich', seed: 8 }), 'dense, rich'),
+      ...['square', 'round'].map(style => variant(both('castle', town.castle(box(5, 5, 9.6, 8.6), { ways: [[[5, 12], [5, 5]]], style, ditch: style === 'round', seed: 2 })), style)),
     ],
     'town-buildings': [
       t('house', 0, 0), t('shop', 0, 0), t('tavern', 0, 0), t('warehouse', 0, 0), t('guildhall', 0, 0), t('temple', 0, 0), t('townHall', 0, 0), t('barn', 0, 0),

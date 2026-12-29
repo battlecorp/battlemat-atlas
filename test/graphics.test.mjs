@@ -5,7 +5,7 @@ import { reference, refreshLinks } from '../bin/links.mjs'
 import { samples } from '../examples/samples.mjs'
 import { wholes } from '../examples/wholes.mjs'
 import { chart, coast, river, sea } from '@battlecorp/battlemat-atlas/atlas'
-import { floorPlan } from '@battlecorp/battlemat-atlas/ink'
+import * as ink from '@battlecorp/battlemat-atlas/ink'
 import * as paint from '@battlecorp/battlemat-atlas/paint'
 import { rng } from '@battlecorp/battlemat-atlas/core'
 
@@ -18,7 +18,7 @@ const helpers = {
   paint: ['along', 'cast', 'f', 'floorPlan', 'inPx', 'pick', 'px', 'svg'],
   ink: ['deg', 'ellipseCells', 'f', 'finish', 'floorPlan', 'fontFaces', 'fontFile', 'hash', 'letters',
     'link', 'measure', 'nextClip', 'noise', 'outlines', 'paperDefs', 'polar', 'pt', 'rectCells', 'rectPoints',
-    'ringPoints', 'soften', 'standing', 'withSheet'],
+    'openSheet', 'ringPoints', 'soften', 'standing', 'withSheet'],
   atlas: ['atop', 'beside', 'bounds', 'chart', 'clashes', 'coast', 'course', 'crossing', 'field', 'fieldOf', 'inside',
     'isolines', 'meeting', 'meetings', 'mix', 'named', 'nearest', 'part', 'ragged', 'reading', 'rounded', 'scatter', 'seedAt',
     'settled', 'shadow', 'smooth', 'soundings', 'spurs', 'stand', 'standing', 'strewn', 'together', 'trace'],
@@ -34,7 +34,7 @@ const documented = (name, ...where) => new RegExp('\\[`' + name + '\\([^`]*\\)`\
 test('the reference covers the drawing API and shows each drawable in the gallery', async () => {
   const shown = new Set(Object.values(gallery).flat().map(item => `${item.style}.${item.name}`))
   for (const style of styles) {
-    const api = style === 'ink' ? floorPlan(8, 8) : {}
+    const api = style === 'ink' ? ink.floorPlan(8, 8) : {}
     const exports = await import(`@battlecorp/battlemat-atlas/${style}`)
     for (const file of modules(style)) {
       const source = await import(new URL(`${style}/${file}`, lib))
@@ -83,6 +83,12 @@ test('two of a kind in one picture are each cut to their own outline', () => {
   const pairs = {
     cliff: [2, 6].map(x => paint.cliff([[x, 0], [x + 1, 5]], 9, 5, r)),
     water: [1, 5].map(x => paint.water(pond(x), r)),
+    ravine: [2, 6].map(x => paint.ravine([[x, 0], [x + 1, 5]], 2, r)),
+    shallows: [1, 5].map(x => paint.shallows(pond(x), r)),
+    paving: [1, 5].map(x => paint.paved(pond(x), r)),
+    'fallen tent': [1, 5].map(x => paint.tent(x, 2, 0, r, { down: true })),
+    'ink paving': [1, 5].map(x => ink.paved(pond(x))),
+    'ink pool': [1, 5].map(x => ink.scene([{ kind: 'pool', area: pond(x) }])),
     stands: [4, 5].map(rx => paint.stands({ cols: 14, rows: 10, cx: 7, cy: 5, rx, ry: 3, r })),
     chart: [2, 6].map(x => chart({ cols: 12, rows: 8, parts: isle(x) })),
   }
@@ -98,8 +104,8 @@ test('two of a kind in one picture are each cut to their own outline', () => {
 
 test('Paint and Ink have no id in common, so that a picture can hold both', () => {
   const ids = { paint: new Set(), ink: new Set() }
-  // An atlas and a plan of a town are drawn on ink's paper.
-  const sheets = maps.map(([name, svg]) => ({ style: /^(chart|town)-/.test(name) ? 'atlas' : 'paint', svg }))
+  // An atlas, a plan of a town and a plan of open ground are drawn on ink's paper.
+  const sheets = maps.map(([name, svg]) => ({ style: /^(chart|plan|town)-/.test(name) ? 'atlas' : 'paint', svg }))
   for (const { style, svg, body } of [...Object.values(gallery).flat(), ...sheets, { style: 'paint', svg: paint.svg(1, 1, '') }]) {
     for (const [, id] of (svg ?? body).matchAll(/ id="([^"]+)"/g)) ids[style === 'paint' ? style : 'ink'].add(id)
   }

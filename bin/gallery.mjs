@@ -13,8 +13,8 @@ import { wholes } from '../examples/wholes.mjs'
 import { reference, refreshLinks } from './links.mjs'
 
 const output = new URL('../docs/gallery/', import.meta.url)
-// Sections whose drawings need more room, and get three to a row.
-const broad = ['atlas-relief', 'atlas-waters', 'atlas-beasts', 'town-blocks', 'wild-clearing']
+// Sections whose drawings need more room, and get three to a row, or two if there are four.
+const broad = ['atlas-relief', 'atlas-waters', 'atlas-beasts', 'town-blocks', 'town-compounds', 'wild-clearing']
 const asked = process.argv.slice(2), wanted = name => !asked.length || asked.some(start => name.startsWith(start))
 const markdown = await readFile(reference, 'utf8')
 const updated = refreshLinks(markdown)
@@ -32,8 +32,10 @@ try {
       main { display: flex; flex-wrap: wrap; gap: 2px; padding: 2px }
       figure { flex: 1 0 24%; margin: 0; background: #fcf9f1 }
       main.triples figure { flex-basis: 32% }
+      main.pairs figure { flex-basis: 49% }
       main.triples section { height: 154px }
       main.broad section { height: 190px }
+      main.pairs section { height: 280px }
       section { width: 100%; height: 120px; overflow: hidden }
       .paint section { background: radial-gradient(ellipse, #62786e, #40574f) }
       .ink section { background: radial-gradient(ellipse, #f5ebd4, #e6d8b8) }
@@ -58,6 +60,7 @@ try {
       const main = document.querySelector('main')
       main.replaceChildren()
       main.classList.toggle('triples', broad || cards.length % 4 === 1)
+      main.classList.toggle('pairs', broad && cards.length === 4)
       main.classList.toggle('broad', broad)
       for (const { name, style, svg, body, detail, crop, afloat } of cards) {
         const figure = document.createElement('figure')

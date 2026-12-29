@@ -87,7 +87,7 @@ export const hoard = (x, y, rx, ry, seed = 1) => {
 
 // Water: a pale wash, a shore, and small waves.
 export const water = (points, seed = 1, o = {}) => {
-  const id = `water-${nextClip()}`, r = rng(seed * 3 + 1)
+  const id = o.id ?? `water-${nextClip()}`, r = rng(seed * 3 + 1)
   const xs = points.map((p) => p[0]), ys = points.map((p) => p[1])
   const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
   const d = pen(points, { closed: true, step: 0.4, waver: 1 })

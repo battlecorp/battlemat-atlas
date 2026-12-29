@@ -54,3 +54,28 @@ export function chosen(weights, luck) {
   for (const [name, weight] of all) if ((left -= weight) < 0) return name
   return all.at(-1)?.[0]
 }
+
+// ---- Drawing -----------------------------------------------------------------
+// From the bottom of a picture up: what lies on the ground, what stands on it, and what
+// is over everything.
+const LAYERS = ['ground', 'low', 'high']
+class Scene {
+  constructor(things) { this.things = things; for (const layer of LAYERS) this[layer] = '' }
+  toString() { return LAYERS.map((layer) => this[layer]).join('') }
+}
+
+// Layouts, or lists of things, as a picture in some style. drawn is how that style draws
+// each kind of thing: { kind: [layer, (thing, r) => svg] }. Its ground, low and high are
+// there to be put among other drawings, and as a string it is all of them in that order.
+// A thing of your own is { svg, layer }. Shadows fall to the right and down, so what lies
+// that way is drawn after, and over them.
+export function picture(layouts, drawn) {
+  const things = layouts.flat().flatMap((one) => one.things ?? [one]), all = new Scene(things), at = (t) => (t.x === undefined ? -1e9 : t.x + t.y)
+  for (const thing of [...things].sort((a, b) => at(a) - at(b))) {
+    if (thing.svg !== undefined) { all[thing.layer ?? 'low'] += thing.svg; continue }
+    const how = drawn[thing.kind]
+    if (!how) throw new Error(`there is no such thing here as ${thing.kind}: choose from ${Object.keys(drawn).join(', ')}`)
+    all[how[0]] += how[1](thing, rng(thing.seed ?? 1))
+  }
+  return all
+}

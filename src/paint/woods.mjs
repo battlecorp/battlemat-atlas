@@ -53,7 +53,8 @@ function wood(limbs, { color = '#7d6a55', light = '#b3a189', ink = '#1d150e', fa
   const lines = [...by].sort((a, b) => b[0] - a[0]), all = (color, more, attrs = '') => `<g stroke="${color}" ${attrs}>${lines.map(([w, d]) => `<path d="${d}" stroke-width="${f(more(w))}"/>`).join('')}</g>`
   return `<g fill="none" stroke-linecap="round" stroke-linejoin="round">${all('#000', (w) => w + 2, `transform="translate(${fall})" opacity=".32" filter="url(#blur2)"`)}${all(ink, (w) => w + 3.4)}${all(color, (w) => w)}${all(light, (w) => w * 0.34, 'transform="translate(-.8 -1)" opacity=".7"')}</g>`
 }
-// A frond from a place: a rib with leaflets to both sides, which bends as it goes.
+// A frond from a place: a rib with leaflets to both sides, which bends as it goes. The
+// shade of one with few leaflets has none.
 function frond(x, y, heading, length, wide, r, { h, s, l, n = 9, bend = (r() - 0.5) * 0.7 }) {
   const on = (t) => { const a = heading + bend * t * t; return [x + Math.cos(a) * length * t, y + Math.sin(a) * length * t, a + bend * t] }, left = [], right = []
   for (let i = 1; i <= n; i++) {
@@ -61,8 +62,9 @@ function frond(x, y, heading, length, wide, r, { h, s, l, n = 9, bend = (r() - 0
     left.push([back[0] + Math.cos(a - 1.3) * w * 0.52, back[1] + Math.sin(a - 1.3) * w * 0.52], [px0 + Math.cos(a - 0.85) * w, py0 + Math.sin(a - 0.85) * w])
     right.push([back[0] + Math.cos(a + 1.3) * w * 0.52, back[1] + Math.sin(a + 1.3) * w * 0.52], [px0 + Math.cos(a + 0.85) * w, py0 + Math.sin(a + 0.85) * w])
   }
-  const tip = on(1.02), line = (list) => list.map(([u, v]) => `${f(u)} ${f(v)}`).join('L'), rib = [0, 0.32, 0.64, 0.93].map(on), light = l - Math.sin(heading + Math.PI / 4) * 7
-  return { shade: `M${f(x)} ${f(y)}L${line(left)}L${line([tip])}L${line(right.reverse())}Z`, svg: `<path d="M${f(x)} ${f(y)}L${line(left)}L${line([tip])}L${line(right)}Z" fill="${tone(h + (r() - 0.5) * 10, s, light)}" stroke="#10200b" stroke-opacity=".75" stroke-width="1.3" stroke-linejoin="round"/><path d="${curve(rib)}" fill="none" stroke="${tone(h - 14, s + 8, light + 18)}" stroke-width="${f(Math.max(1.1, wide * 0.07))}" stroke-linecap="round"/>` }
+  const tip = on(1.02), line = (list) => list.map(([u, v]) => `${f(u)} ${f(v)}`).join('L'), at = (list) => list[Math.min(list.length - 1, n + (n % 2 ? 0 : 1))], rib = [0, 0.32, 0.64, 0.93].map(on), light = l - Math.sin(heading + Math.PI / 4) * 7
+  const plain = [at(left), tip, at(right)], outline = `M${f(x)} ${f(y)}L${line(left)}L${line([tip])}L${line(right.reverse())}Z`
+  return { shade: n < 8 ? `M${f(x)} ${f(y)}L${line(plain)}Z` : outline, svg: `<path d="${outline}" fill="${tone(h + (r() - 0.5) * 10, s, light)}" stroke="#10200b" stroke-opacity=".75" stroke-width="1.3" stroke-linejoin="round"/><path d="${curve(rib)}" fill="none" stroke="${tone(h - 14, s + 8, light + 18)}" stroke-width="${f(Math.max(1.1, wide * 0.07))}" stroke-linecap="round"/>` }
 }
 const fronds = (list, fall) => `<path d="${list.map((one) => one.shade).join('')}" transform="translate(${fall})" fill="#000" opacity=".36" filter="url(#blur2)"/>${list.map((one) => one.svg).join('')}`
 
@@ -149,6 +151,6 @@ export function fallenTree(x, y, turn, length, r, { hue, moss = 0.4 } = {}) {
 }
 // A fern, or any low plant of fronds.
 export function fern(x, y, radius, r, { hue = 96 + r() * 20, light = 31 } = {}) {
-  const R = px(radius), n = 8 + Math.floor(r() * 3), turn = r() * TAU, leaf = (i, k, l) => frond(px(x), px(y), turn + ((i + (r() - 0.5) * 0.5) / n) * TAU, R * k * (0.86 + r() * 0.2), R * 0.2, r, { h: hue, s: 40, l, n: 8 })
+  const R = px(radius), n = 8 + Math.floor(r() * 3), turn = r() * TAU, leaf = (i, k, l) => frond(px(x), px(y), turn + ((i + (r() - 0.5) * 0.5) / n) * TAU, R * k * (0.86 + r() * 0.2), R * 0.2, r, { h: hue, s: 40, l, n: Math.max(4, Math.min(8, Math.round(2.5 + radius * 8))) })
   return `<g>${fronds(Array.from({ length: n }, (_, i) => leaf(i, 1, light - 5)), [R * 0.12, R * 0.17].map(f))}${fronds(Array.from({ length: 4 }, (_, i) => leaf((i * n) / 4 + 0.4, 0.55, light + 5)), [2, 3])}</g>`
 }
