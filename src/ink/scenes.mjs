@@ -57,7 +57,7 @@ export function openSheet({ cols, rows, ground = '', body = '', margins = '', gr
 <defs>${fontFaces()}${paperDefs(seed)}<clipPath id="${id}"><rect x="${m * CELL}" y="${m * CELL}" width="${width - 2 * m * CELL}" height="${height - 2 * m * CELL}"/></clipPath></defs>
 ${sheet.under}
 <g clip-path="url(#${id})">${said(ground)}${under}${squares ? `<path d="${squares}" fill="none" stroke="#4d3d2a" stroke-width="1.1" opacity=".3"/>` : ''}
-${over}${lighting ? lightOver(lighting, { width, height, cell: CELL, wash: GLOOM, glow: 0 }) : ''}</g>
+${over}</g>${lighting ? `<g clip-path="url(#${id})" style="mix-blend-mode:multiply">${lightOver(lighting, { width, height, cell: CELL, wash: GLOOM, glow: 0 })}</g>` : ''}
 ${said(margins)}
 ${rect(m, m, cols - 2 * m, rows - 2 * m, { w: 4.5, step: 1 })}${rect(m + 0.18, m + 0.18, cols - 2 * m - 0.36, rows - 2 * m - 0.36, { w: 1.5, step: 1 })}
 ${sheet.over}

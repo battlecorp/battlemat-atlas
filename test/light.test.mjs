@@ -60,6 +60,18 @@ test('lighting lies over a map and changes nothing under it', () => {
   assert.ok(/soft-light/.test(over) && !/soft-light/.test(sheet))
 })
 
+test('what is in the dark on a sheet of ink can still be made out', () => {
+  // A group that is clipped, masked or filtered blends with nothing outside it, so it has to
+  // hold the paper too, or be what darkens it.
+  const d = ink.floorPlan(9, 7); d.room('a', 1, 'Store', 'A', [[2, 2, 5, 3]]); const plan = d.finish(), lighting = { ambient: 'dark', lights: [{ x: 3, y: 3, radius: 2 }] }
+  for (const svg of [ink.sheet({ plan, shapes: ink.outlines(plan), lighting }), ink.openSheet({ cols: 9, rows: 7, body: () => ink.crate(6, 3), lighting })]) {
+    const over = svg.indexOf('id="lit', svg.indexOf('<g><defs><filter')), open = []
+    for (const [tag] of svg.slice(0, over).matchAll(/<g[ >][^>]*>?|<\/g>/g)) tag === '</g>' ? open.pop() : open.push(tag)
+    const cut = open.filter(tag => /clip-path|mask|filter|opacity/.test(tag))
+    assert.ok(over > 0 && cut.length === 1 && /mix-blend-mode:multiply/.test(cut[0]), cut.join())
+  }
+})
+
 test('a cellar is lit as far as its walls, and through a door that is open', () => {
   const reach = open => {
     const d = ink.floorPlan(16, 10)

@@ -269,11 +269,12 @@ export function sheet(options) {
 }
 
 // The dark on the floors of a plan. A gate lets light through, and so does a door that
-// is `open`.
+// is `open`. The group that is cut to the floors is what darkens them, since nothing inside
+// it can blend with what is under it.
 export const GLOOM = '#1d1209'
 function dim(plan, shapes, floor, lighting, width, height) {
   const stands = wallPieces(plan, shapes).filter(({ kind, door }) => kind !== 'gate' && !door?.open).map(({ start, end }) => ({ line: [[start.x, start.y], [end.x, end.y]] }))
-  return `<clipPath id="lit-floor"><path d="${floor}"/></clipPath><g clip-path="url(#lit-floor)">${lightOver(lighting, { width, height, cell: CELL, stands, wash: GLOOM, glow: 0 })}</g>`
+  return `<clipPath id="lit-floor"><path d="${floor}"/></clipPath><g clip-path="url(#lit-floor)" style="mix-blend-mode:multiply">${lightOver(lighting, { width, height, cell: CELL, stands, wash: GLOOM, glow: 0 })}</g>`
 }
 
 function drawSheet({ plan, shapes, furniture = () => ({}), clearings = [], labels = {}, margins = () => '', lighting }) {
