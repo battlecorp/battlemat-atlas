@@ -3,8 +3,8 @@
 // What is left to chance comes from the place itself. A thing gives way only to what
 // was put down before it and to its near neighbours, so that a change in one corner
 // leaves the rest of the ground as it was.
-import { inside, bounds, scatter } from './geometry.mjs'
-import { groundOf, offEdge, meets, between } from './polygon.mjs'
+import { inside, bounds, scatter, meetings } from './geometry.mjs'
+import { groundOf, offEdge, meets, between, centre } from './polygon.mjs'
 import { rng, seedAt } from './random.mjs'
 
 // A piece of ground to put things on. keep is what stands there already, paths are
@@ -46,6 +46,10 @@ export function site(area, { keep = [], paths = [], clear = [], seed = 1 } = {})
 
 // Lists of things opened up. An area is a list too, of points, and stays as it is.
 const opened = (things) => things.flatMap((one) => (Array.isArray(one) && typeof one[0]?.[0] !== 'number' ? opened(one) : [one]))
+
+// Where ways, each { line, width }, come in over an outline: a list of places as
+// [x, y, heading inwards in degrees].
+export const entriesOf = (area, paths) => paths.flatMap(({ line }) => meetings([...area, area[0]], line).map(([x, y]) => { const [mx, my] = centre(area); return [x, y, (Math.atan2(my - y, mx - x) * 180) / Math.PI] }))
 
 // One of the names in a table of weights, { oak: 3, birch: 1 }, by a number from 0 to 1.
 export function chosen(weights, luck) {

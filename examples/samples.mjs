@@ -162,6 +162,7 @@ export function samples() {
     ],
     ...wilds(),
     ...sets(),
+    ...heights(),
     ...lands(),
     ...towns(),
   }))
@@ -224,8 +225,34 @@ function sets() {
     ],
     'kit-woods': [
       ...ink.CROWNS.map(kind => variant(i('crown', 0, 0, 1.4, { kind }), kind)), ...ink.SPRIGS.map(kind => variant(i('sprig', 0, 0, 0.4, { kind }), kind)), i('boulder', 0, 0, 0.6), i('log', 0, 0, -12, 1.6), i('ledge', [[0, 0.6], [1.6, 0], [3.4, 0.5]]), variant(i('ledge', [[0, 0.6], [1.6, 0], [3.4, 0.5]], { side: -1, drop: 1 }), 'side -1, drop 1'),
-      i('ravine', [[0, 0], [2, 0.7], [4, 0.2], [5, 0.8, 0]], 1.3), variant(i('ravine', [[0, 0], [2, 0.7], [4.6, 0.2]], 1.4, { floor: 'water' }), 'water'), i('fissure', [[0, 0], [1.4, 0.8], [3, 0.3]], 0.26), i('scree', blob(0, 0, 1.7, 1.1)), i('stream', [[0, 0], [1.6, 0.7], [3.4, 0.1]], 0.7), i('caveMouth', 0, 0),
+      i('ravine', [[0, 0], [2, 0.7], [4, 0.2], [5, 0.8, 0]], 1.3), variant(i('ravine', [[0, 0], [2, 0.7], [4.6, 0.2]], 1.4, { floor: 'water' }), 'water'), i('fissure', [[0, 0], [1.4, 0.8], [3, 0.3]], 0.26), i('scree', blob(0, 0, 1.7, 1.1)), i('stream', [[0, 0], [1.6, 0.7], [3.4, 0.1]], 0.7), i('footbridge', [0, 0], [2.6, 0.3]), i('caveMouth', 0, 0),
       map('scene', ink.openSheet({ cols: 16, rows: 5.2, body: ink.scene(wood) }), 'ink'),
+    ],
+  }
+}
+
+// One stretch of ground in each style that can draw it, and one cellar, a taproom and a
+// street with lights in them.
+function heights() {
+  const { blob, box, reliefOf, smooth, terrain } = core, patch = blob(0, 0, 2, 1.2, { seed: 2 }), hole = blob(0.3, 0.1, 0.6, 0.4, { seed: 3 }), line = smooth([[0, 1.2], [1.4, 0.4], [2.8, 0.8], [4.2, 0]])
+  const road = { kind: 'road', line: smooth([[-1, 5.2], [2.6, 4.5], [5.4, 3.3], [10, 2.8]]), width: 0.9, ruts: false }
+  const land = terrain([-1, -1, 10, 7], [{ hill: [2.2, 1.2], r: 3.6, height: 3 }, { ridge: [[5.2, 6.6], [10, 5.6]], breadth: 4.6, height: 2.6 }, { valley: road.line, width: 1.2, edge: 1.2 }], { seed: 4 }), lie = reliefOf(land, { seed: 2 })
+  // The same rooms in both styles, a cell further in on the sheet of ink, which has a
+  // border. The lights are where the fires are drawn.
+  const rooms = [[1, 1, 5, 5], [6, 3, 3, 1], [9, 1, 4, 6]], fires = [[3.4, 3.2], [11.4, 5.4]], stands = by => [{ x: 10.6 + by, y: 3 + by, r: 0.4, tall: 3 }, { outline: box(2 + by, 5.2 + by, 0.7, 0.7), tall: 0.6 }], [store, passage, crypt] = rooms.map(([x, y, w, h]) => [x + 1, y + 1, w, h]), draft = floorPlan(16, 10)
+  draft.room('a', null, 'Store', 'A', [store]); draft.corridor('b', [passage]); draft.room('c', null, 'Crypt', 'A', [crypt]); draft.arch('v', 7, 4); draft.arch('v', 10, 4)
+  const plan = draft.finish(), ward = town.district([[-1, -1], [15, -1], [15, 10], [-1, 10]], { size: 11, density: 0.85, seed: 4 })
+  return {
+    'kit-relief': [
+      map('scene', paint.fieldMap({ cols: 9, rows: 6, body: String(paint.scene(lie, road)) })), map('scene', ink.openSheet({ cols: 9, rows: 6, body: () => String(ink.scene(lie, road)) }), 'ink'), map('contours', atlas.chart({ cols: 9, rows: 6, inset: 0.5, sea: false, parts: [atlas.contours(land, { step: 0.4 })] }), 'atlas'),
+      p('shading', [patch, hole], { tone: -0.5 }), p('contour', line, { heavy: true, height: 3 }), p('snowfield', [patch, hole], rng(17)),
+      i('shading', [patch, hole]), i('contour', line, { heavy: true, height: 3 }), i('snowfield', [patch, hole]),
+    ],
+    'kit-lights': [
+      variant(map('stoneMap', paint.stoneMap({ plan: paint.floorPlan(14, 8, rooms), over: paint.pillar(10.6, 3) + paint.crate(1.65, 4.85, 0.7), lights: fires.map(([x, y]) => [x, y, 3.2]), lighting: { ambient: 'dark', stands: stands(0) } })), 'dark'),
+      variant(map('sheet', ink.sheet({ plan, shapes: outlines(plan), furniture: () => ({ over: ink.pillar(11.6, 4) + ink.crate(2.65, 5.85, 0.7) + fires.map(([x, y]) => ink.fire(x + 1, y + 1)).join('') }), lighting: { ambient: 'dark', lights: fires.map(([x, y]) => ({ x: x + 1, y: y + 1, radius: 4.3 })), stands: stands(1) } }), 'ink'), 'dark'),
+      variant(map('boardsMap', paint.boardsMap({ cols: 11, rows: 7, room: [1, 1, 9, 5], windows: [[2.4, 1, 1.6], [6.4, 1, 1.6]], over: paint.roundTable(3.6, 3.6, 0.7) + paint.roundTable(7.6, 3.8, 0.7) + [[2.5, 3.6], [4.6, 4.2], [6.6, 3.2], [8.6, 4.2]].map(([x, y]) => paint.stool(x, y)).join('') + paint.candle(3.6, 3.6) + paint.candle(7.6, 3.8), lights: [[3.6, 3.6, 2.3], [7.6, 3.8, 2.3]], lighting: { ambient: 'night' } })), 'night'),
+      variant(map('townMap', town.townMap({ cols: 14, rows: 9, inset: 0.4, parts: [ward], lighting: { ambient: 'night', ...town.lampsOf(ward) } }), 'town'), 'night'),
     ],
   }
 }

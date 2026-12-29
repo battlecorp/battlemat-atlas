@@ -151,11 +151,15 @@ export const between = (a, b) => (meets(a, b) ? 0 : Math.min(...a.map((p) => off
 export const misses = (line, wide, areas) => !areas.some((area) => line.some((p) => inside(area, ...p) || offEdge(area, p) < wide) || area.some((p) => nearest(line, p)[2] < wide))
 // The ground that a thing takes up, as a list of areas: an area itself, a box
 // { x, y, w, h } by its corner, a circle { x, y, r }, a way { line, width }, or
-// anything with an `outline` or an `area` of its own.
+// anything with an `outline` or an `area` of its own. A way with a `side` lies all to the
+// right of its line, or to the left with side -1, as the face of a ledge does.
 export function groundOf(one) {
   if (Array.isArray(one)) return [one]
   if (one.outline ?? one.area) return [one.outline ?? one.area]
-  if (one.line) return one.line.slice(1).map((b, i) => { const a = one.line[i], long = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, wide = (one.width ?? one.r * 2) / 2, u = (-(b[1] - a[1]) / long) * wide, v = ((b[0] - a[0]) / long) * wide; return [[a[0] - u, a[1] - v], [b[0] - u, b[1] - v], [b[0] + u, b[1] + v], [a[0] + u, a[1] + v]] })
+  if (one.line) {
+    const wide = one.width ?? one.r * 2, [near, far] = one.side ? [0, one.side * wide] : [-wide / 2, wide / 2]
+    return one.line.slice(1).map((b, i) => { const a = one.line[i], long = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, u = -(b[1] - a[1]) / long, v = (b[0] - a[0]) / long; return [[a[0] + u * near, a[1] + v * near], [b[0] + u * near, b[1] + v * near], [b[0] + u * far, b[1] + v * far], [a[0] + u * far, a[1] + v * far]] })
+  }
   return one.r ? [round(one.x, one.y, one.r)] : [box(one.x + one.w / 2, one.y + one.h / 2, one.w, one.h)]
 }
 

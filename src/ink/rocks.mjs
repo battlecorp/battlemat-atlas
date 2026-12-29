@@ -4,13 +4,13 @@
 import { INK, PAPER, FLOOR, pt, f, line, poly, flick, polar, TAU } from './pen.mjs'
 import { boulder } from './outdoors.mjs'
 import { hash } from '../core/random.mjs'
-import { smooth, ragged, course, scatter, beside } from '../core/geometry.mjs'
+import { smooth, craggy, course, scatter, beside } from '../core/geometry.mjs'
 import { laid } from '../core/polygon.mjs'
 
 const at = ([x, y]) => pt(x, y).map(f).join(' '), trace = (points, closed) => `M${points.map(at).join('L')}${closed ? 'Z' : ''}`
 const luck = (x, y, s) => hash(Math.round(x * 50), Math.round(y * 50), s)
 // A smooth line broken as rock breaks.
-const broken = (points, rough, seed) => ragged(course(smooth(points)).every(0.9).map(([x, y]) => [x, y]), { rough, step: 0.16, seed })
+const broken = (points, rough, seed) => craggy(smooth(points), { rough, step: 0.16, seed })
 // Strokes down from an edge to one side of it, long and short by turns. They follow the
 // run of it, and not every notch.
 function strokes(edge, side, long, seed, { every = 0.13, w = 1.9 } = {}) {

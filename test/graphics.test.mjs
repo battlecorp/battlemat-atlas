@@ -19,10 +19,10 @@ const helpers = {
   ink: ['deg', 'ellipseCells', 'f', 'finish', 'floorPlan', 'fontFaces', 'fontFile', 'hash', 'letters',
     'link', 'measure', 'nextClip', 'noise', 'outlines', 'paperDefs', 'polar', 'pt', 'rectCells', 'rectPoints',
     'openSheet', 'ringPoints', 'soften', 'standing', 'withSheet'],
-  atlas: ['atop', 'beside', 'bounds', 'chart', 'clashes', 'coast', 'course', 'crossing', 'field', 'fieldOf', 'inside',
+  atlas: ['atop', 'beside', 'bounds', 'chart', 'clashes', 'coast', 'course', 'craggy', 'crossing', 'field', 'fieldOf', 'inside',
     'isolines', 'meeting', 'meetings', 'mix', 'named', 'nearest', 'part', 'ragged', 'reading', 'rounded', 'scatter', 'seedAt',
     'settled', 'shadow', 'smooth', 'soundings', 'spurs', 'stand', 'standing', 'strewn', 'together', 'trace'],
-  town: ['kindOf', 'lotAt', 'paving', 'shadeOf', 'streetsOf', 'townMap'],
+  town: ['kindOf', 'lampsOf', 'lotAt', 'paving', 'shadeOf', 'streetsOf', 'townMap'],
 }
 // Each style exposes all its drawing modules through a single package entry point.
 const lib = new URL('../src/', import.meta.url)

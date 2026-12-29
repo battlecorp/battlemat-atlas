@@ -54,6 +54,14 @@ export function boulder(x, y, r = 0.4, { seed = seedAt(x, y) } = {}) {
 // A felled trunk, with the rings at one end.
 export const log = (x, y, turn = 0, length = 1.2, thick = 0.26) => { const on = about(x, y, turn), h = length / 2, t = thick / 2; return poly(on([-h, -t], [h, -t], [h, t], [-h, t]), { fill: FLOOR, w: 1.9 }) + line(on([-h * 0.6, t * 0.25], [h * 0.3, t * 0.25]), { w: 0.9 }) + line(on([-h * 0.1, -t * 0.35], [h * 0.7, -t * 0.35]), { w: 0.9 }) + circle(...on([h, 0])[0], t * 0.92, { fill: FLOOR, w: 1.5, n: 9 }) + blot(...on([h, 0])[0], t * 0.25) }
 
+// A bridge of planks from one place to another, on two beams or slung on ropes.
+export function footbridge([ax, ay], [bx, by], { width = 1, ropes = false, seed = seedAt(ax, ay) } = {}) {
+  const long = Math.hypot(bx - ax, by - ay), on = about((ax + bx) / 2, (ay + by) / 2, (Math.atan2(by - ay, bx - ax) * 180) / Math.PI), n = Math.max(3, Math.round(long / 0.21)), half = width / 2, sag = ropes ? half * 0.2 : 0
+  const planks = Array.from({ length: n }, (_, i) => { const u = ((i + 0.5) / n - 0.5) * long, k = half * (0.95 + hash(seed, i, 2) * 0.1) - sag * Math.cos((u / long) * Math.PI), s = (hash(seed, i, 3) - 0.5) * 0.05, w = (long / n) * 0.46; return poly(on([u - w, -k + s], [u + w, -k - s], [u + w, k - s], [u - w, k + s]), { fill: FLOOR, w: 1.3, waver: 0.3 }) }).join('')
+  const ends = [-1, 1].flatMap((k) => [-1, 1].map((j) => [(j * long) / 2, k * half * 0.94]))
+  return planks + [-1, 1].map((k) => line(on([-long / 2, k * half * 0.94], [0, k * (half * 0.94 - sag)], [long / 2, k * half * 0.94]), { w: ropes ? 1.8 : 3.4, waver: 0.5 })).join('') + on(...ends).map((p) => blot(...p, 0.07)).join('')
+}
+
 // ---- Camps -------------------------------------------------------------------
 const TENTS = ['ridge', 'bell', 'lean']
 // A tent with its door to the front, or with down the heap that is left of it.

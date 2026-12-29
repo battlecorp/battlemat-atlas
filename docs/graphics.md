@@ -18,6 +18,8 @@ to see the exact arguments. Each picture is scaled to fit its space.
 | [Markets](#markets) | Stalls with seven kinds of goods, fountain | Stall, fountain, well |
 | [Ruins](#ruins) | Standing, broken and fallen columns, low walls, paving | The same |
 | [Wild country in ink](#wild-country-in-ink) | — | Trees, undergrowth, ledges, ravines, scree, streams |
+| [Heights and slopes](#heights-and-slopes) | Hills, ledges and snow from one field of heights, a mountain pass | The same ground, hatched |
+| [Light and dark](#light-and-dark) | Camp at dusk and by night, a dark cellar, a taproom by candlelight | A wash of ink beyond the lamps |
 | [Walls and doors](#walls-and-doors) | Rampart, tower, wooden, secret and iron doors | Arch, door, gate, secret and vault doors |
 | [Rooms, passages and crossings](#rooms-passages-and-crossings) | Rectangular floor plans | Round rooms, caves, chasms, bridges |
 | [Furniture](#furniture) | Round table, stool, chair, bookcase, rug | Desk, bed, bench, post |
@@ -103,13 +105,13 @@ const furniture = () => ({
 
 | Style | Function | Use and variations |
 | --- | --- | --- |
-| Paint | [`fieldMap({ cols, rows, ground?, seed?, body?, plates?, title?, vignette? })`](../src/paint/maps.mjs#L150) | Open country. Choose a `ground`: `grass` (default), `earth`, `sand`, `crag`, `tundra`, `jungle`, `swamp`, `savanna` or `volcanic`. Pass an object like one in `GROUNDS` for a ground of your own. Put SVG in `body`. Set `vignette: false` for even edges. |
-| Paint | [`floorPlan(cols, rows, rooms)`](../src/paint/maps.mjs#L33) | Union of floor rectangles. Returns `isFloor(x, y)` and merged boundary segments in `edges` for the stone map and mat walls. |
-| Paint | [`stoneMap({ plan, seed?, under?, over?, doors?, plates?, lights?, title? })`](../src/paint/maps.mjs#L60) | Flagstones, solid rock, cracks, moss and walls. Layer rugs in `under`, furniture in `over` and door artwork in `doors`. |
-| Paint | [`boardsMap({ cols, rows, room, seed?, under?, over?, doors?, windows?, plates?, lights?, title? })`](../src/paint/maps.mjs#L179) | Timber room. Each window is `[x, y, length, vertical]` and casts daylight. |
-| Ink | [`sheet({ plan, shapes, furniture?, clearings?, labels?, margins? })`](../src/ink/sheet.mjs#L263) | Complete ink map with hatching, wear, grid, doors, numbering and frame. `furniture()` returns `{ under, over }`. `margins()` returns SVG. |
-| Ink | [`paper(width, height, seed?)`](../src/ink/sheet.mjs#L26) | Backing and overlays in **pixels**. Sandwich the artwork between `under` and `over`. |
-| Ink | [`paperDefs(seed?)`](../src/ink/sheet.mjs#L17) | Grain, mottling, bleaching and edge filters for the SVG `<defs>`. Use the same seed as `paper`. |
+| Paint | [`fieldMap({ cols, rows, ground?, seed?, body?, plates?, lighting?, title?, vignette? })`](../src/paint/maps.mjs#L156) | Open country. Choose a `ground`: `grass` (default), `earth`, `sand`, `crag`, `tundra`, `jungle`, `swamp`, `savanna` or `volcanic`. Pass an object like one in `GROUNDS` for a ground of your own. Put SVG in `body`. Set `vignette: false` for even edges. |
+| Paint | [`floorPlan(cols, rows, rooms)`](../src/paint/maps.mjs#L35) | Union of floor rectangles. Returns `isFloor(x, y)` and merged boundary segments in `edges` for the stone map and mat walls. |
+| Paint | [`stoneMap({ plan, seed?, under?, over?, doors?, plates?, lights?, lighting?, title? })`](../src/paint/maps.mjs#L63) | Flagstones, solid rock, cracks, moss and walls. Layer rugs in `under`, furniture in `over` and door artwork in `doors`. |
+| Paint | [`boardsMap({ cols, rows, room, seed?, under?, over?, doors?, windows?, plates?, lights?, lighting?, title? })`](../src/paint/maps.mjs#L186) | Timber room. Each window is `[x, y, length, vertical]` and casts daylight. |
+| Ink | [`sheet({ plan, shapes, furniture?, clearings?, labels?, margins?, lighting? })`](../src/ink/sheet.mjs#L267) | Complete ink map with hatching, wear, grid, doors, numbering and frame. `furniture()` returns `{ under, over }`. `margins()` returns SVG. |
+| Ink | [`paper(width, height, seed?)`](../src/ink/sheet.mjs#L28) | Backing and overlays in **pixels**. Sandwich the artwork between `under` and `over`. |
+| Ink | [`paperDefs(seed?)`](../src/ink/sheet.mjs#L19) | Grain, mottling, bleaching and edge filters for the SVG `<defs>`. Use the same seed as `paper`. |
 
 Paint `plates` are pin cells `[x, y]`. Stone lights are `[x, y, radius]` and include
 a brazier unless a fourth value is `false`. Board lights give a glow only.
@@ -196,8 +198,8 @@ The ground cover changes a place without moving it. This is one clearing drawn s
 | Core | [`clearingOf(area, { glade, cover, … }?)`](../src/core/wilds.mjs#L67) | Layout of a wood with a clearing in it. `glade` is its outline. `cover` lists what lies there: `leaves`, `moss`, `roots`, `brambles`, `mud`, `tracks`. Takes the options of `woodsOf` too. |
 | Core | [`blob(x, y, rx, ry?, { seed, rough, sides }?)`](../src/core/wilds.mjs#L30) | Outline with a wandering edge, for ponds, patches and glades. |
 | Core | [`site(area, { keep, paths, clear, seed }?)`](../src/core/compose.mjs#L23) | Ground to arrange things on yourself. `free(place, room)` tests a place, `take(...things)` fills it, and `strew(gap, make, options)` finds places for many things. |
-| Core | [`chosen(weights, luck)`](../src/core/compose.mjs#L51) | Pick a name from a table of weights such as `{ oak: 3, birch: 1 }`. |
-| Paint | [`scene(...layouts)`](../src/paint/scenes.mjs#L37) | Draw layouts. Use the result as a string, or place its `ground`, `low` and `high` layers among your own drawings. Add things of your own as `{ svg, layer, x, y }`. `THINGS` lists the kinds it can draw. |
+| Core | [`chosen(weights, luck)`](../src/core/compose.mjs#L55) | Pick a name from a table of weights such as `{ oak: 3, birch: 1 }`. |
+| Paint | [`scene(...layouts)`](../src/paint/scenes.mjs#L41) | Draw layouts. Use the result as a string, or place its `ground`, `low` and `high` layers among your own drawings. Add things of your own as `{ svg, layer, x, y }`. `THINGS` lists the kinds it can draw. |
 
 ### Trees of every kind
 
@@ -231,11 +233,11 @@ Draw a `stream` or some `water` first, and lay these over it.
 
 | Style | Function | Use and variations |
 | --- | --- | --- |
-| Paint | [`ledge(points, r, { side, drop, rough, hue, sat, light, stones, seed }?)`](../src/paint/rocks.mjs#L40) | Rock shelf along a line. The ground drops to the right of its direction, or to the left with `side: -1`. `drop` is the width of the face in cells. Above 0.7 it falls in two steps. |
-| Paint | [`ravine(points, width, r, { floor, rough, hue, sat, light, seed }?)`](../src/paint/rocks.mjs#L58) | Cleft along a line. Add a third number to a point, from 0 to 1, to narrow it there. Set `floor: 'water'` for a torrent. |
-| Paint | [`fissure(points, width, r, { glow, branches, seed }?)`](../src/paint/rocks.mjs#L78) | Crack that closes at both ends. Set `glow` to a color for fire below. |
-| Paint | [`scree(area, r, { fall, size, density, hue, sat, light }?)`](../src/paint/rocks.mjs#L93) | Slope of loose stones. `fall` is the way down in degrees, with 90 toward the bottom of the page. |
-| Paint | [`caveMouth(x, y, turn, width, r, { depth, hue, sat, light }?)`](../src/paint/rocks.mjs#L113) | Opening in a mass of rock. It faces down the page at turn 0. |
+| Paint | [`ledge(points, r, { side, drop, rough, hue, sat, light, stones, seed }?)`](../src/paint/rocks.mjs#L38) | Rock shelf along a line. The ground drops to the right of its direction, or to the left with `side: -1`. `drop` is the width of the face in cells. Above 0.7 it falls in two steps. |
+| Paint | [`ravine(points, width, r, { floor, rough, hue, sat, light, seed }?)`](../src/paint/rocks.mjs#L56) | Cleft along a line. Add a third number to a point, from 0 to 1, to narrow it there. Set `floor: 'water'` for a torrent. |
+| Paint | [`fissure(points, width, r, { glow, branches, seed }?)`](../src/paint/rocks.mjs#L76) | Crack that closes at both ends. Set `glow` to a color for fire below. |
+| Paint | [`scree(area, r, { fall, size, density, hue, sat, light }?)`](../src/paint/rocks.mjs#L91) | Slope of loose stones. `fall` is the way down in degrees, with 90 toward the bottom of the page. |
+| Paint | [`caveMouth(x, y, turn, width, r, { depth, hue, sat, light }?)`](../src/paint/rocks.mjs#L111) | Opening in a mass of rock. It faces down the page at turn 0. |
 
 ### Ground cover
 
@@ -279,7 +281,7 @@ const plan = ink.openSheet({ cols: 22, rows: 15, body: ink.scene(trail, camp) })
 | ![Rows of striped stalls around a statue and four braziers](gallery/scene-market.jpg) | ![The same temple as a pen drawing](gallery/plan-temple.jpg) |
 
 [The source of these maps](../examples/scenes.mjs) combines camps, woods and things the
-author placed by hand.
+author placed by hand. The same file holds the pass and the lit camp further down.
 
 - **What you place stays put.** Everything keeps off `keep`, `paths` and `clear`.
 - **Ways stay open.** Nothing blocks a path into a camp, the front of a stall or the way from
@@ -296,12 +298,13 @@ leaves out kinds that only color the ground, such as moss.
 
 | Style | Function | Use and variations |
 | --- | --- | --- |
-| Core | [`campOf(area, { style, density, condition, hearth, paths, keep, clear, seed }?)`](../src/core/scenes.mjs#L45) | Camp about a fire. `style` is `bandits`, `soldiers` or `travellers`. `hearth` places the fire. Returns `{ area, hearth, entrances, things }`, with an entrance as `[x, y, heading]` for each path that comes in. |
-| Core | [`marketOf(area, { style, density, wealth, middle, paving, aisle, paths, keep, clear, seed }?)`](../src/core/scenes.mjs#L115) | Market of stalls in `rows` or in a `ring`. `wealth` is `poor`, `modest` or `rich`, and sets the goods. `middle` is `well`, `fountain`, `statue` or `false`. `aisle` is the width of the walks. A stall has its `outline` and the strip in `front` of its counter. |
-| Core | [`templeOf(x, y, { style, w, d, turn, condition, age, biome, keep, seed }?)`](../src/core/scenes.mjs#L153) | Temple about a point, `columned`, `round` or a `hall`. `condition` breaks it and `age` overgrows it. Its steps face down the page until you `turn` it. Returns `{ outline, floor, altar, entrance, way, things }`. |
-| Core | [`picture(layouts, drawn)`](../src/core/compose.mjs#L72) | Draw layouts in a style of your own. `drawn` maps each kind to `[layer, draw]`, where `draw(thing, r)` returns SVG and `layer` is `ground`, `low` or `high`. |
-| Ink | [`scene(...layouts)`](../src/ink/scenes.mjs#L32) | Draw layouts in pen and ink. Works like `scene` in Paint. |
-| Ink | [`openSheet({ cols, rows, ground, body, margins, grid, seed })`](../src/ink/scenes.mjs#L37) | A whole sheet of open ground, without rock around it. `body` can be a scene. `margins` holds lettering. |
+| Core | [`campOf(area, { style, density, condition, hearth, paths, keep, clear, seed }?)`](../src/core/scenes.mjs#L43) | Camp about a fire. `style` is `bandits`, `soldiers` or `travellers`. `hearth` places the fire. Returns `{ area, hearth, entrances, things }`, with an entrance as `[x, y, heading]` for each path that comes in. |
+| Core | [`marketOf(area, { style, density, wealth, middle, paving, aisle, paths, keep, clear, seed }?)`](../src/core/scenes.mjs#L113) | Market of stalls in `rows` or in a `ring`. `wealth` is `poor`, `modest` or `rich`, and sets the goods. `middle` is `well`, `fountain`, `statue` or `false`. `aisle` is the width of the walks. A stall has its `outline` and the strip in `front` of its counter. |
+| Core | [`templeOf(x, y, { style, w, d, turn, condition, age, biome, keep, seed }?)`](../src/core/scenes.mjs#L151) | Temple about a point, `columned`, `round` or a `hall`. `condition` breaks it and `age` overgrows it. Its steps face down the page until you `turn` it. Returns `{ outline, floor, altar, entrance, way, things }`. |
+| Core | [`entriesOf(area, paths)`](../src/core/compose.mjs#L52) | Where paths come into an area, each as `[x, y, heading]` with the heading inward in degrees. |
+| Core | [`picture(layouts, drawn)`](../src/core/compose.mjs#L76) | Draw layouts in a style of your own. `drawn` maps each kind to `[layer, draw]`, where `draw(thing, r)` returns SVG and `layer` is `ground`, `low` or `high`. |
+| Ink | [`scene(...layouts)`](../src/ink/scenes.mjs#L36) | Draw layouts in pen and ink. Works like `scene` in Paint. |
+| Ink | [`openSheet({ cols, rows, ground, body, margins, grid, lighting, seed })`](../src/ink/scenes.mjs#L42) | A whole sheet of open ground, without rock around it. `body` can be a scene. `margins` holds lettering. |
 
 ### Camps
 
@@ -310,12 +313,12 @@ leaves out kinds that only color the ground, such as moss.
 | Style | Function | Use and variations |
 | --- | --- | --- |
 | Paint | [`tent(x, y, turn, r, { kind, w, d, color, trim, worn, down }?)`](../src/paint/camps.mjs#L22) | `ridge`, `bell` or `lean`, open down the page until turned. `worn` from 0 to 1 patches the canvas. `down: true` for a collapsed one. |
-| Ink | [`shelter(x, y, turn?, { kind, w, d, down, seed }?)`](../src/ink/outdoors.mjs#L60) | The same tents in ink. |
-| Paint / Ink | [`bedroll(x, y, turn, r, { color }?)`](../src/paint/camps.mjs#L58) · [`bedroll(x, y, turn?)`](../src/ink/outdoors.mjs#L72) | Bedroll with its pillow up the page. |
-| Paint / Ink | [`palisade(points, r, { post, gone, color }?)`](../src/paint/camps.mjs#L65) · [`palisade(points, { post, gone, seed }?)`](../src/ink/outdoors.mjs#L74) | Sharpened posts along a line. `gone` is the share that is missing. |
-| Paint / Ink | [`lookout(x, y, turn, r, { size, flag }?)`](../src/paint/camps.mjs#L78) · [`lookout(x, y, turn?, size?)`](../src/ink/outdoors.mjs#L76) | Raised platform with a ladder. `flag` is a color. |
-| Paint / Ink | [`torch(x, y, { lit, reach }?)`](../src/paint/camps.mjs#L84) · [`torch(x, y, { lit }?)`](../src/ink/outdoors.mjs#L77) | Torch on a post. `reach` is how far its glow spreads. |
-| Ink | [`cart(x, y, turn?)`](../src/ink/outdoors.mjs#L79) · [`rack(x, y, w?, turn?)`](../src/ink/outdoors.mjs#L80) | Cart with two shafts, and a rack of spears and swords. |
+| Ink | [`shelter(x, y, turn?, { kind, w, d, down, seed }?)`](../src/ink/outdoors.mjs#L68) | The same tents in ink. |
+| Paint / Ink | [`bedroll(x, y, turn, r, { color }?)`](../src/paint/camps.mjs#L58) · [`bedroll(x, y, turn?)`](../src/ink/outdoors.mjs#L80) | Bedroll with its pillow up the page. |
+| Paint / Ink | [`palisade(points, r, { post, gone, color }?)`](../src/paint/camps.mjs#L65) · [`palisade(points, { post, gone, seed }?)`](../src/ink/outdoors.mjs#L82) | Sharpened posts along a line. `gone` is the share that is missing. |
+| Paint / Ink | [`lookout(x, y, turn, r, { size, flag }?)`](../src/paint/camps.mjs#L78) · [`lookout(x, y, turn?, size?)`](../src/ink/outdoors.mjs#L84) | Raised platform with a ladder. `flag` is a color. |
+| Paint / Ink | [`torch(x, y, { lit, reach }?)`](../src/paint/camps.mjs#L84) · [`torch(x, y, { lit }?)`](../src/ink/outdoors.mjs#L85) | Torch on a post. `reach` is how far its glow spreads. |
+| Ink | [`cart(x, y, turn?)`](../src/ink/outdoors.mjs#L87) · [`rack(x, y, w?, turn?)`](../src/ink/outdoors.mjs#L88) | Cart with two shafts, and a rack of spears and swords. |
 
 ### Markets
 
@@ -323,10 +326,10 @@ leaves out kinds that only color the ground, such as moss.
 
 | Style | Function | Use and variations |
 | --- | --- | --- |
-| Paint / Ink | [`stall(x, y, turn, r, { w, d, goods, colors, awning }?)`](../src/paint/camps.mjs#L103) · [`stall(x, y, turn?, { w, d, seed }?)`](../src/ink/outdoors.mjs#L84) | Counter under a striped awning. `goods` is `fruit`, `bread`, `fish`, `cloth`, `pots`, `arms` or `potions`, as listed in `WARES`. `colors` is a pair. |
-| Paint / Ink | [`blanket(x, y, turn, r, { w, d, goods, color }?)`](../src/paint/camps.mjs#L115) · [`blanket(x, y, turn?, { w, d, seed }?)`](../src/ink/outdoors.mjs#L88) | Goods laid out on a cloth. |
-| Paint / Ink | [`fountain(x, y, radius, r, { hue, light }?)`](../src/paint/camps.mjs#L121) · [`fountain(x, y, r?)`](../src/ink/outdoors.mjs#L91) | Round basin with a jet. |
-| Ink | [`well(x, y, r?)`](../src/ink/outdoors.mjs#L92) | Well with a beam across it. |
+| Paint / Ink | [`stall(x, y, turn, r, { w, d, goods, colors, awning }?)`](../src/paint/camps.mjs#L103) · [`stall(x, y, turn?, { w, d, seed }?)`](../src/ink/outdoors.mjs#L92) | Counter under a striped awning. `goods` is `fruit`, `bread`, `fish`, `cloth`, `pots`, `arms` or `potions`, as listed in `WARES`. `colors` is a pair. |
+| Paint / Ink | [`blanket(x, y, turn, r, { w, d, goods, color }?)`](../src/paint/camps.mjs#L115) · [`blanket(x, y, turn?, { w, d, seed }?)`](../src/ink/outdoors.mjs#L96) | Goods laid out on a cloth. |
+| Paint / Ink | [`fountain(x, y, radius, r, { hue, light }?)`](../src/paint/camps.mjs#L121) · [`fountain(x, y, r?)`](../src/ink/outdoors.mjs#L99) | Round basin with a jet. |
+| Ink | [`well(x, y, r?)`](../src/ink/outdoors.mjs#L100) | Well with a beam across it. |
 
 ### Ruins
 
@@ -334,10 +337,10 @@ leaves out kinds that only color the ground, such as moss.
 
 | Style | Function | Use and variations |
 | --- | --- | --- |
-| Paint / Ink | [`column(x, y, radius, r, { state, turn, length, hue, sat, light }?)`](../src/paint/ruins.mjs#L15) · [`column(x, y, r?, { state, turn, length, seed }?)`](../src/ink/outdoors.mjs#L98) | `standing`, `broken` or `fallen`. A fallen one lies along `turn`. |
-| Paint / Ink | [`stoneWall(points, width, r, { low, hue, sat, light }?)`](../src/paint/ruins.mjs#L75) · [`stoneWall(points, width?, { low }?)`](../src/ink/outdoors.mjs#L127) | Wall of blocks along a line. `low: true` for what is left of one. |
-| Paint / Ink | [`paved(area, r, { kind, gone, bed, size, hue, sat, light }?)`](../src/paint/ruins.mjs#L43) · [`paved(area, { size, gone, seed }?)`](../src/ink/outdoors.mjs#L108) | Paving of `flags` or `cobbles` over any area. `gone` is the share of stones that are missing, and `bed` the color under them. |
-| Paint / Ink | [`podium(area, { steps, tread, hue, sat, light }?)`](../src/paint/ruins.mjs#L68) · [`podium(area, { steps, tread }?)`](../src/ink/outdoors.mjs#L122) | Raised floor with steps down on all sides. |
+| Paint / Ink | [`column(x, y, radius, r, { state, turn, length, hue, sat, light }?)`](../src/paint/ruins.mjs#L15) · [`column(x, y, r?, { state, turn, length, seed }?)`](../src/ink/outdoors.mjs#L106) | `standing`, `broken` or `fallen`. A fallen one lies along `turn`. |
+| Paint / Ink | [`stoneWall(points, width, r, { low, hue, sat, light }?)`](../src/paint/ruins.mjs#L75) · [`stoneWall(points, width?, { low }?)`](../src/ink/outdoors.mjs#L135) | Wall of blocks along a line. `low: true` for what is left of one. |
+| Paint / Ink | [`paved(area, r, { kind, gone, bed, size, hue, sat, light }?)`](../src/paint/ruins.mjs#L43) · [`paved(area, { size, gone, seed }?)`](../src/ink/outdoors.mjs#L116) | Paving of `flags` or `cobbles` over any area. `gone` is the share of stones that are missing, and `bed` the color under them. |
+| Paint / Ink | [`podium(area, { steps, tread, hue, sat, light }?)`](../src/paint/ruins.mjs#L68) · [`podium(area, { steps, tread }?)`](../src/ink/outdoors.mjs#L130) | Raised floor with steps down on all sides. |
 
 ### Wild country in ink
 
@@ -351,7 +354,108 @@ leaves out kinds that only color the ground, such as moss.
 | Ink | [`ledge(points, { side, drop, rough, seed }?)`](../src/ink/rocks.mjs#L27) | Rock shelf with strokes down its face. The ground drops to the right of the line, or to the left with `side: -1`. |
 | Ink | [`ravine(points, width, { floor, rough, seed }?)`](../src/ink/rocks.mjs#L36) · [`fissure(points, width?, { branches, seed }?)`](../src/ink/rocks.mjs#L45) | Black cleft, with `floor: 'water'` for a torrent, and a branching crack. |
 | Ink | [`scree(area, { fall, size, seed }?)`](../src/ink/rocks.mjs#L53) · [`stream(points, width?, { seed }?)`](../src/ink/rocks.mjs#L66) | Loose stones, larger toward the way they `fall`, and a stream between its banks. |
+| Ink | [`footbridge([ax, ay], [bx, by], { width, ropes, seed }?)`](../src/ink/outdoors.mjs#L58) | Planks from one place to another. `ropes: true` for a rope bridge. |
 | Ink | [`caveMouth(x, y, turn?, width?, { depth, seed }?)`](../src/ink/rocks.mjs#L75) | Way into the rock. It opens down the page until you `turn` it. |
+
+## Heights and slopes
+
+![A road past a camp, over a timber bridge and between snowy ledges](gallery/scene-pass.jpg)
+
+`terrain` works out how high the ground is everywhere, from the hills, ridges and valleys
+you give it. Every style draws from that one field, so ledges, shadows and contours agree:
+
+```js
+import { reliefOf, terrain } from '@battlecorp/battlemat-atlas/core'
+import { contours } from '@battlecorp/battlemat-atlas/atlas'
+import * as ink from '@battlecorp/battlemat-atlas/ink'
+import * as paint from '@battlecorp/battlemat-atlas/paint'
+
+const road = { kind: 'road', line: [[-1, 9], [8, 7], [17, 4]], width: 1.2 }
+const land = terrain([-1, -1, 17, 12], [
+  { hill: [4, 3], r: 4.5, height: 3 },
+  { ridge: [[9, 11], [17, 9]], breadth: 6, height: 3 },
+  { valley: road.line, width: 1.6, edge: 1.4 },
+], { seed: 4 })
+const relief = reliefOf(land, { every: 1 })
+const battle = paint.fieldMap({ cols: 16, rows: 11, body: String(paint.scene(relief, road)) })
+const plan = ink.openSheet({ cols: 16, rows: 11, body: ink.scene(relief, road) })
+const hills = contours(land, { step: 0.4 })
+```
+
+![The same ground as painted ledges, pen strokes and contours, with shade, a contour and snow in Paint and Ink](gallery/kit-relief.jpg)
+
+Heights are in cells. Forms are applied in order. A `valley`, a `level` or a `tilt` lies exactly
+where you put it. The others wander at their edges, as `rough` says.
+
+| Form | What it does |
+| --- | --- |
+| `{ hill: [x, y], r, height }` | A rounded top, `r` cells from its middle to its foot. |
+| `{ ridge: line, breadth, height }` | A long hill along a line. |
+| `{ plateau: area, height, edge }` | A flat top with sides `edge` cells across. |
+| `{ hollow: area, depth, edge }` | The same, sunk into the ground. |
+| `{ valley: line, width, floor, edge }` | Cut down to the height `floor` along a line. |
+| `{ level: area, at, edge }` | Made level at the height `at`, or at the height of its middle. |
+| `{ tilt: degrees, rise }` | Rises by `rise` for each cell in that direction. |
+
+`passOf` builds a whole mountain pass this way. Its road stays level all the way. Whatever you
+put in `keep` or `clear` gets level ground of its own, as far as the bank of the road.
+
+| Style | Function | Use and variations |
+| --- | --- | --- |
+| Core | [`terrain(area, forms, { step, rough, seed }?)`](../src/core/terrain.mjs#L70) | Field of heights over an area or `[left, top, right, bottom]`. Read one with `reading(land, x, y)`. |
+| Core | [`reliefOf(land, { every, from, steep, light, low, shade, contours, seed }?)`](../src/core/terrain.mjs#L124) | Ledges, slopes and shadows for `scene`, as `{ land, things }`. There is a ledge for each `every` cells of height where the slope is at least `steep`. `light` is the heading the light comes from, and shadows are longer the smaller `low` is. `contours` adds lines that far apart. |
+| Core | [`passOf(area, { road, width, height, gorge, cave, snow, density, biome, every, light, low, keep, clear, seed }?)`](../src/core/pass.mjs#L30) | Road through mountains, with a `gorge` and its bridge, a `cave`, and `snow` from 0 to 1. Returns `{ land, road, gorge, bridges, cave, entrances, things, … }`. |
+| Core | [`slopeAt(land, x, y)`](../src/core/terrain.mjs#L91) | How `steep` the ground is, in cells down for each cell along, and the `heading` of downhill in degrees. |
+| Core | [`levels(land, level)`](../src/core/terrain.mjs#L94) | Smooth lines along one height, each as a `course`. Higher ground is on their right. |
+| Core | [`above(land, level, value?)`](../src/core/terrain.mjs#L105) | Areas higher than a level. Pass `value(x, y)` to go by something else, such as where snow lies. |
+| Core | [`raised(spines, { height, breadth, step, seed }?)`](../src/core/terrain.mjs#L21) | Field of heights around ridge lines, as `range` in Atlas uses. |
+| Paint / Ink | [`shading(areas, { tone, cast, joined }?)`](../src/paint/relief.mjs#L14) · [`shading(areas, { tone, light, cast, joined, seed }?)`](../src/ink/relief.mjs#L15) | Shade over areas, with holes. `tone` runs from -1 for dark to 1 for sunlit. `cast: true` for a shadow with a firmer edge. |
+| Paint / Ink | [`contour(points, { heavy, height }?)`](../src/paint/relief.mjs#L18) · [`contour(points, { heavy, height }?)`](../src/ink/relief.mjs#L36) | Line along one height. `height` is written on it. |
+| Paint / Ink | [`snowfield(areas, r)`](../src/paint/relief.mjs#L25) · [`snowfield(areas, { seed }?)`](../src/ink/relief.mjs#L42) | Lying snow. Ink gives it a dotted edge. |
+
+![The same pass in ink, with hatched ledges and a black gorge](gallery/plan-pass.jpg)
+
+## Light and dark
+
+| At dusk | By night |
+| --- | --- |
+| ![The camp of outlaws in the last light, with long shadows and the fire lit](gallery/scene-dusk.jpg) | ![The same camp in the dark, lit by its fire and four torches](gallery/scene-night.jpg) |
+
+Every whole map takes `lighting`. Leave it out, and the map looks as it always has.
+`lightsOf` finds the fires and torches of a layout, and what stands in their way:
+
+```js
+import { AMBIENT, box, campOf, lightsOf, shadowsOf } from '@battlecorp/battlemat-atlas/core'
+import { fieldMap, scene } from '@battlecorp/battlemat-atlas/paint'
+
+const camp = campOf(box(9, 6, 16, 11), { density: 0.8, seed: 6 })
+const byNight = fieldMap({ cols: 18, rows: 12, body: String(scene(camp)), lighting: { ambient: 'night', ...lightsOf(camp) } })
+const atDusk = fieldMap({
+  cols: 18, rows: 12,
+  body: String(scene(camp, shadowsOf(camp, AMBIENT.dusk))),
+  lighting: { ambient: 'dusk', ...lightsOf(camp) },
+})
+```
+
+| Option | What it does |
+| --- | --- |
+| `ambient` | `day`, `dusk`, `night`, `indoors` or `dark`, or your own `{ color, dark }` with `dark` from 0 to 1. |
+| `lights` | Each is `{ x, y, radius, bright, color, strength, height }` in cells. Light is full as far as `bright` and gone at `radius`. |
+| `stands` | What blocks light: `{ line }` for a wall, or a thing with an `outline`, a radius `r` or a `width`. With `tall`, light passes over what is lower than the lamp and leaves a short shadow. |
+
+Walls block light by themselves in `stoneMap`, `boardsMap` and Ink's `sheet`, and so do closed doors in `sheet`.
+The `lights` that `stoneMap` and `boardsMap` already take join in. Ink shows the dark as a wash.
+
+![A cellar in Paint and in Ink with two fires, a taproom by candlelight and a town street by night](gallery/kit-lights.jpg)
+
+| Style | Function | Use and variations |
+| --- | --- | --- |
+| Core | [`lightsOf(...layouts)`](../src/core/light.mjs#L50) | The `{ lights, stands }` of some layouts. A lit fire, brazier or torch counts, and so does anything with a `light` of its own, such as `{ ...lantern, light: { radius: 3 } }`. |
+| Core | [`shadowsOf(layouts, { light, low, tone }?)`](../src/core/light.mjs#L61) | Shadows that things throw in the sun, as a layout to draw with them. Pass an entry of `AMBIENT` for the sun at that time of day. |
+| Core | [`seenFrom([x, y], reach, stands?, { into }?)`](../src/core/light.mjs#L83) | Area that can be seen or lit from a point. |
+| Core | [`daylight(ambient?)`](../src/core/light.mjs#L32) | How much daylight there is outside, from 0 to 1. |
+| Core | [`lightOver(lighting, { width, height, cell, stands, wash, glow })`](../src/core/light.mjs#L110) | The overlay that the whole maps use, for a map of your own. Sizes are in pixels. |
+| Town | [`lampsOf(...parts, { share, seed }?)`](../src/town/lamps.mjs#L15) | Lamps at the doors of a district, village or castle, and the buildings that block them. `share` of 0 lights none. |
 
 ## Walls and doors
 
@@ -534,7 +638,7 @@ left. Ink barrels center directly on `x, y`.
 | Ink | [`hoard(x, y, rx, ry, seed?)`](../src/ink/props.mjs#L76) | Mound with an irregular boundary, coins and crests. |
 | Ink | [`scales(x, y, s?)`](../src/ink/props.mjs#L166) | Two pans and a balance beam. `s` scales the symbol. |
 | Ink | [`papers(x, y, n, seed?)`](../src/ink/props.mjs#L174) | Scatter `n` sheets at different angles. |
-| Ink | [`skull(x, y, size, { fill }?)`](../src/ink/sheet.mjs#L214) | Large title ornament. Use `skullMark` for a smaller map icon. |
+| Ink | [`skull(x, y, size, { fill }?)`](../src/ink/sheet.mjs#L216) | Large title ornament. Use `skullMark` for a smaller map icon. |
 
 ## Lettering and shapes
 
@@ -553,8 +657,8 @@ characters in text.
 | Paint | [`outline(x, y, w, h, { color, dash, opacity }?)`](../src/paint/drawing.mjs#L123) | Dashed chalk rectangle. |
 | Paint | [`label(x, y, text, options?)`](../src/paint/drawing.mjs#L109) | Map lettering. Options are `size`, `color`, `opacity`, `rotate`, `anchor` and pixel `spacing`. |
 | Paint | [`banner(text, cols)`](../src/paint/drawing.mjs#L113) | Title ribbon in the upper right, positioned using the map width. |
-| Ink | [`compass(x, y)`](../src/ink/sheet.mjs#L224) | Eight-point compass rose. Reserve a clearing of radius 3.75. |
-| Ink | [`notes(list)`](../src/ink/sheet.mjs#L240) | Italic margin notes. Each object needs `x`, `y` and `words`. Optional `size`, `anchor`, `turn`, `ink`, `opacity`, `font` and `spacing`. |
+| Ink | [`compass(x, y)`](../src/ink/sheet.mjs#L226) | Eight-point compass rose. Reserve a clearing of radius 3.75. |
+| Ink | [`notes(list)`](../src/ink/sheet.mjs#L242) | Italic margin notes. Each object needs `x`, `y` and `words`. Optional `size`, `anchor`, `turn`, `ink`, `opacity`, `font` and `spacing`. |
 | Ink | [`text(x, y, words, options?)`](../src/ink/pen.mjs#L160) | Choose `font` from `fell`, `sc`, `title`, `hand` or `uncial`. Supports `size`, `anchor`, `ink`, `turn`, `spacing` in cells, `halo`, `opacity` and `italic`. |
 | Paint | [`dot(x, y, radius, attrs?)`](../src/paint/drawing.mjs#L68) | Circle with raw SVG attributes. All dimensions in pixels. |
 | Paint | [`at(x, y, turn, body)`](../src/paint/drawing.mjs#L70) | Translate SVG to a cell position and rotate around the local origin. |
@@ -616,15 +720,15 @@ For forests, hills and other strewn ground, a few corners are enough. They are r
 
 | Style | Function | Use and variations |
 | --- | --- | --- |
-| Atlas | [`mountain(x, y, w?, h?, { shade }?)`](../src/atlas/relief.mjs#L64) | One peak with its foot at `x, y`. `shade` is `hatch` (default), `solid` or `bare`. |
-| Atlas | [`range(spines, { height, breadth, taper, shade }?)`](../src/atlas/relief.mjs#L112) | Peaks along a line, with lesser ones to either side. Pass one spine or a list. Set `taper: 0` to keep the ends as high as the middle. |
-| Atlas | [`volcano(x, y, w?, h?, { smoke, shade }?)`](../src/atlas/relief.mjs#L78) | Broken cone with smoke drifting east. Set `smoke: false` for a dead one. |
-| Atlas | [`hill(x, y, w?, h?)`](../src/atlas/relief.mjs#L141) | One rounded hill. |
-| Atlas | [`hills(area, { size, height, gap }?)`](../src/atlas/relief.mjs#L155) | Hills over an area. `height` is a fraction of their width. |
-| Atlas | [`contours(spines, { height, breadth, step }?)`](../src/atlas/relief.mjs#L221) | Contour lines around the spines, one for each `step` of `height`. Heavier on the shaded side. |
-| Atlas | [`hachures(spines, { breadth, steps, gap }?)`](../src/atlas/relief.mjs#L239) | Slopes drawn as short strokes that run downhill. |
-| Atlas | [`spurs(x, y, r?, { count }?)`](../src/atlas/relief.mjs#L178) | Return the spines of a lone mountain for `range`, `contours` or `hachures`. |
-| Atlas | [`scarp(line, { side, drop }?)`](../src/atlas/relief.mjs#L163) | Edge of a cliff or gorge. The ground falls to the right of the line, or to the left with `side: -1`. |
+| Atlas | [`mountain(x, y, w?, h?, { shade }?)`](../src/atlas/relief.mjs#L65) | One peak with its foot at `x, y`. `shade` is `hatch` (default), `solid` or `bare`. |
+| Atlas | [`range(spines, { height, breadth, taper, shade }?)`](../src/atlas/relief.mjs#L113) | Peaks along a line, with lesser ones to either side. Pass one spine or a list. Set `taper: 0` to keep the ends as high as the middle. |
+| Atlas | [`volcano(x, y, w?, h?, { smoke, shade }?)`](../src/atlas/relief.mjs#L79) | Broken cone with smoke drifting east. Set `smoke: false` for a dead one. |
+| Atlas | [`hill(x, y, w?, h?)`](../src/atlas/relief.mjs#L142) | One rounded hill. |
+| Atlas | [`hills(area, { size, height, gap }?)`](../src/atlas/relief.mjs#L156) | Hills over an area. `height` is a fraction of their width. |
+| Atlas | [`contours(spines, { height, breadth, step }?)`](../src/atlas/relief.mjs#L196) | Contour lines around the spines, one for each `step` of `height`. Heavier on the shaded side. Takes a field from [`terrain`](#heights-and-slopes) in place of spines. |
+| Atlas | [`hachures(spines, { breadth, steps, gap }?)`](../src/atlas/relief.mjs#L214) | Slopes drawn as short strokes that run downhill. Takes a field too. |
+| Atlas | [`spurs(x, y, r?, { count }?)`](../src/atlas/relief.mjs#L179) | Return the spines of a lone mountain for `range`, `contours` or `hachures`. |
+| Atlas | [`scarp(line, { side, drop }?)`](../src/atlas/relief.mjs#L164) | Edge of a cliff or gorge. The ground falls to the right of the line, or to the left with `side: -1`. |
 
 For `contours` and `hachures`, a point of a spine can carry a third number: its height as a
 fraction of the whole.
@@ -834,7 +938,7 @@ const svg = townMap({ cols: 24, rows: 17, parts: [oldTown, label('The Minster', 
 
 | Style | Function | Use and variations |
 | --- | --- | --- |
-| Town | [`townMap({ cols, rows, parts?, ground?, inset?, frame?, aged?, seed? })`](../src/town/map.mjs#L36) | Complete map as SVG. `ground` is `meadow` (default), `heath`, `earth`, `snow` or `parchment`. The other options work as they do in [`chart`](#maps-of-lands). |
+| Town | [`townMap({ cols, rows, parts?, ground?, inset?, frame?, aged?, lighting?, seed? })`](../src/town/map.mjs#L47) | Complete map as SVG. `ground` is `meadow` (default), `heath`, `earth`, `snow` or `parchment`. The other options work as they do in [`chart`](#maps-of-lands). |
 
 | Village | Port |
 | --- | --- |
@@ -1062,20 +1166,21 @@ Atlas also exports the functions that work on lines and fields, and Ink exports 
 | Core | [`mix(a, b, t)`](../src/core/geometry.mjs#L10) | Point a fraction `t` of the way from `a` to `b`. |
 | Core | [`smooth(points, { closed, step }?)`](../src/core/geometry.mjs#L16) | Curve through points, as more points. |
 | Core | [`ragged(points, { closed, rough, step, ease, seed }?)`](../src/core/geometry.mjs#L42) | Break a line into bays and headlands, without letting it cross itself. `ease` rounds them off, and leaves out any that turn back on themselves. |
-| Core | [`rounded(area)`](../src/core/geometry.mjs#L179) | Round off an outline of a few corners. |
-| Core | [`course(points)`](../src/core/geometry.mjs#L108) | Measure a line. Returns its `length`, `at(distance)` as `[x, y, heading]` in radians and points `every(step)`. |
-| Core | [`beside(points, off, step?)`](../src/core/geometry.mjs#L125) | Line that runs beside another, `off` cells to the right of its way, or to the left if `off` is negative. |
-| Core | [`crossing(a, b)`](../src/core/geometry.mjs#L154) | First place line `a` crosses line `b`, as `[x, y, heading]` in degrees. Throws if they never meet. |
-| Core | [`meeting(a, b)`](../src/core/geometry.mjs#L153) | Same as `crossing`, but returns `null` if they never meet. |
-| Core | [`meetings(a, b)`](../src/core/geometry.mjs#L145) | Every place where line `a` crosses line `b`, each as `[x, y, heading]` in degrees. |
-| Core | [`nearest(points, [x, y])`](../src/core/geometry.mjs#L131) | Nearest place on a line, as `[x, y, distance]`. |
-| Core | [`inside(area, x, y)`](../src/core/geometry.mjs#L162) | Whether a point lies in an area. |
-| Core | [`bounds(points)`](../src/core/geometry.mjs#L171) | Box around points, as `[left, top, right, bottom]`. |
-| Core | [`scatter(area, gap, { squash, seed, stray }?)`](../src/core/geometry.mjs#L185) | Points spread over an area. They stay the same when its outline changes. |
-| Core | [`field([left, top, right, bottom], step, value?)`](../src/core/geometry.mjs#L199) | Lattice of values such as heights. |
-| Core | [`reading(field, x, y)`](../src/core/geometry.mjs#L207) | Value of a field at any point. |
-| Core | [`isolines(field, level)`](../src/core/geometry.mjs#L249) | Lines along which a field has one value. |
-| Core | [`soundings(shores, reach, step?)`](../src/core/geometry.mjs#L216) | Field of distances from the nearest shore, negative on land. |
+| Core | [`craggy(points, { rough, step, seed }?)`](../src/core/geometry.mjs#L61) | Roughen a line as rock breaks. A closed line stays closed. |
+| Core | [`rounded(area)`](../src/core/geometry.mjs#L187) | Round off an outline of a few corners. |
+| Core | [`course(points)`](../src/core/geometry.mjs#L116) | Measure a line. Returns its `length`, `at(distance)` as `[x, y, heading]` in radians and points `every(step)`. |
+| Core | [`beside(points, off, step?)`](../src/core/geometry.mjs#L133) | Line that runs beside another, `off` cells to the right of its way, or to the left if `off` is negative. |
+| Core | [`crossing(a, b)`](../src/core/geometry.mjs#L162) | First place line `a` crosses line `b`, as `[x, y, heading]` in degrees. Throws if they never meet. |
+| Core | [`meeting(a, b)`](../src/core/geometry.mjs#L161) | Same as `crossing`, but returns `null` if they never meet. |
+| Core | [`meetings(a, b)`](../src/core/geometry.mjs#L153) | Every place where line `a` crosses line `b`, each as `[x, y, heading]` in degrees. |
+| Core | [`nearest(points, [x, y])`](../src/core/geometry.mjs#L139) | Nearest place on a line, as `[x, y, distance]`. |
+| Core | [`inside(area, x, y)`](../src/core/geometry.mjs#L170) | Whether a point lies in an area. |
+| Core | [`bounds(points)`](../src/core/geometry.mjs#L179) | Box around points, as `[left, top, right, bottom]`. |
+| Core | [`scatter(area, gap, { squash, seed, stray }?)`](../src/core/geometry.mjs#L193) | Points spread over an area. They stay the same when its outline changes. |
+| Core | [`field([left, top, right, bottom], step, value?)`](../src/core/geometry.mjs#L207) | Lattice of values such as heights. |
+| Core | [`reading(field, x, y)`](../src/core/geometry.mjs#L215) | Value of a field at any point. |
+| Core | [`isolines(field, level)`](../src/core/geometry.mjs#L257) | Lines along which a field has one value. |
+| Core | [`soundings(shores, reach, step?)`](../src/core/geometry.mjs#L224) | Field of distances from the nearest shore, negative on land. |
 | Core | [`box(x, y, w, h, turn?)`](../src/core/polygon.mjs#L34) | Rectangle around its middle, as an area. |
 | Core | [`round(x, y, rx, ry?, sides?)`](../src/core/polygon.mjs#L39) | Circle or ellipse, as an area. |
 | Core | [`laid(points, x, y, turn?)`](../src/core/polygon.mjs#L31) | Set down points drawn around their own middle at `x, y`, turned clockwise in degrees. |
@@ -1096,13 +1201,13 @@ Atlas also exports the functions that work on lines and fields, and Ink exports 
 | Core | [`offEdge(area, [x, y])`](../src/core/polygon.mjs#L140) | Distance from a point to the outline of an area. |
 | Core | [`between(a, b)`](../src/core/polygon.mjs#L149) | Distance between two areas, 0 if they meet. |
 | Core | [`misses(line, width, areas)`](../src/core/polygon.mjs#L151) | Whether a line keeps at least `width` cells from each of some areas. |
-| Core | [`groundOf(thing)`](../src/core/polygon.mjs#L155) | Areas that something takes up. Accepts an area, `{ x, y, w, h }`, `{ x, y, r }`, `{ line, width }`, or anything with an `outline` or an `area`. |
-| Core | [`severed(area, line)`](../src/core/polygon.mjs#L164) | Cut an area in two along a line, as `[right, left]`. |
-| Core | [`within(area, line)`](../src/core/polygon.mjs#L170) | Runs of a line that lie inside an area. |
-| Core | [`parted(area, ways?, taken?, { step, least }?)`](../src/core/polygon.mjs#L232) | What is left of an area between some ways, each `{ line, width }`, and some areas that are taken. |
-| Core | [`inset(area, by, options?)`](../src/core/polygon.mjs#L264) | Areas left inside an outline once `by` cells are taken off all around. |
-| Core | [`around(area, by, step?)`](../src/core/polygon.mjs#L267) | Outline `by` cells outside an area, with rounded corners. |
-| Core | [`plain(points, by?, closed?)`](../src/core/polygon.mjs#L191) | Leave out the points of a line that lie within `by` cells of it. |
+| Core | [`groundOf(thing)`](../src/core/polygon.mjs#L156) | Areas that something takes up. Accepts an area, `{ x, y, w, h }`, `{ x, y, r }`, `{ line, width }`, or anything with an `outline` or an `area`. |
+| Core | [`severed(area, line)`](../src/core/polygon.mjs#L168) | Cut an area in two along a line, as `[right, left]`. |
+| Core | [`within(area, line)`](../src/core/polygon.mjs#L174) | Runs of a line that lie inside an area. |
+| Core | [`parted(area, ways?, taken?, { step, least }?)`](../src/core/polygon.mjs#L236) | What is left of an area between some ways, each `{ line, width }`, and some areas that are taken. |
+| Core | [`inset(area, by, options?)`](../src/core/polygon.mjs#L268) | Areas left inside an outline once `by` cells are taken off all around. |
+| Core | [`around(area, by, step?)`](../src/core/polygon.mjs#L271) | Outline `by` cells outside an area, with rounded corners. |
+| Core | [`plain(points, by?, closed?)`](../src/core/polygon.mjs#L195) | Leave out the points of a line that lie within `by` cells of it. |
 | Core | [`blend(a, b, t)`](../src/core/color.mjs#L3) | Color a fraction `t` of the way from one to another, each as `#rrggbb`. |
 | Core | [`hullOf(length, beam, { stern, fullest, entry, points }?)`](../src/core/ship.mjs#L13) | Outline of a hull from above, with its bow to the east. |
 | Core | [`breadthAt(t, { stern, fullest, entry }?)`](../src/core/ship.mjs#L8) | Breadth of a hull so far along it, as a fraction of its beam. |

@@ -8,6 +8,7 @@
 // the same each time it is drawn. A stone map's floor plan also gives its mat
 // the walls that line of sight is worked out from (see floorPlan).
 import { rng } from '../core/random.mjs'
+import { lightOver, daylight } from '../core/light.mjs'
 import { CELL, px, svg, f, dot, plate, banner } from './drawing.mjs'
 import { rubble } from './terrain.mjs'
 import { GROUNDS } from './grounds.mjs'
@@ -22,6 +23,7 @@ export { GROUNDS } from './grounds.mjs'
 export * from './woods.mjs'
 export * from './rapids.mjs'
 export * from './rocks.mjs'
+export * from './relief.mjs'
 export * from './cover.mjs'
 export * from './props.mjs'
 export * from './camps.mjs'
@@ -56,8 +58,9 @@ export function floorPlan(cols, rows, rooms) {
 
 // A dungeon of flagstones cut into rock. `under` is drawn on the floor
 // (rugs), `over` on top of it (furniture). A light is [x, y, radius]; a
-// fourth value of false leaves out its brazier (a candle, a hearth).
-export function stoneMap({ plan, seed = 7, under = '', over = '', doors = '', plates = [], lights = [], title = '' }) {
+// fourth value of false leaves out its brazier (a candle, a hearth). With lighting (see
+// light.mjs in core) it is dark where they do not reach, and its walls are in their way.
+export function stoneMap({ plan, seed = 7, under = '', over = '', doors = '', plates = [], lights = [], lighting, title = '' }) {
   const { cols, rows, rooms, isFloor, edges } = plan
   const r = rng(seed)
   const W = cols * CELL, H = rows * CELL
@@ -133,10 +136,13 @@ export function stoneMap({ plan, seed = 7, under = '', over = '', doors = '', pl
   ${doors}
   ${plates.map(([x, y]) => plate(x, y)).join('')}
   <g style="mix-blend-mode:screen" clip-path="url(#floor)">${lights.map(([x, y, radius]) => glow(x, y, radius)).join('')}</g>
-  ${lights.filter((light) => light[3] !== false).map(([x, y]) => brazier(x, y)).join('')}
+  ${lights.filter((light) => light[3] !== false).map(([x, y]) => brazier(x, y)).join('')}${litBy(lighting, W, H, lights, edges.map(({ start, end }) => ({ line: [[start.x, start.y], [end.x, end.y]] })))}
   <rect width="${W}" height="${H}" fill="url(#vignette)"/>
   ${title ? banner(title, cols) : ''}`)
 }
+
+// What lies over a map with lighting. Its own lights are lights too.
+const litBy = (lighting, width, height, lights = [], stands = []) => (lighting ? lightOver({ ...lighting, lights: [...lights.map(([x, y, radius = 3]) => ({ x, y, radius: radius * 1.35 })), ...(lighting.lights ?? [])] }, { width, height, cell: CELL, stands }) : '')
 
 // The small things that lie about on a ground.
 function litter(ground, W, H, r) {
@@ -146,8 +152,8 @@ function litter(ground, W, H, r) {
   return `<g filter="url(#softer)">${soft}</g>${s}`
 }
 // Open ground, with whatever stands on it. ground is the name of one of the GROUNDS,
-// or one of your own in the same form.
-export function fieldMap({ cols, rows, ground = 'grass', seed = 5, body = '', plates = [], title = '', vignette = true }) {
+// or one of your own in the same form, and lighting is as light.mjs in core has it.
+export function fieldMap({ cols, rows, ground = 'grass', seed = 5, body = '', plates = [], lighting, title = '', vignette = true }) {
   const g = ground.base ? ground : GROUNDS[ground], r = rng(seed)
   if (!g) throw new Error(`there is no such ground as ${ground}: choose from ${Object.keys(GROUNDS).join(', ')}`)
   const W = cols * CELL, H = rows * CELL
@@ -168,15 +174,16 @@ export function fieldMap({ cols, rows, ground = 'grass', seed = 5, body = '', pl
   ${tufts}
   ${litter(g, W, H, r)}
   <rect width="${W}" height="${H}" filter="url(#grain)" opacity=".3"/>
-  ${body}
+  ${body}${litBy(lighting, W, H)}
   ${plates.map(([x, y]) => plate(x, y)).join('')}
   ${vignette ? `<rect width="${W}" height="${H}" fill="url(#vignette)"/>` : ''}
   ${title ? banner(title, cols) : ''}`)
 }
 
 // Floorboards in a room with timbered walls: for the tavern. A window is
-// [x, y, length, vertical]: a pane in the wall there, and the daylight it lets in.
-export function boardsMap({ cols, rows, room, seed = 3, under = '', over = '', doors = '', windows = [], plates = [], lights = [], title = '' }) {
+// [x, y, length, vertical]: a pane in the wall there, and the daylight it lets in, of which
+// there is less the darker the ambient light that lighting gives.
+export function boardsMap({ cols, rows, room, seed = 3, under = '', over = '', doors = '', windows = [], plates = [], lights = [], lighting, title = '' }) {
   const r = rng(seed)
   const W = cols * CELL, H = rows * CELL
   const [rx, ry, rw, rh] = room
@@ -219,7 +226,7 @@ export function boardsMap({ cols, rows, room, seed = 3, under = '', over = '', d
     <rect width="${W}" height="${H}" filter="url(#grain)" opacity=".4"/>
     ${under}
     <path d="${wallD}" filter="url(#soft)" fill="none" stroke="#000" stroke-width="44" opacity=".55"/>
-    <g style="mix-blend-mode:screen" filter="url(#soft)">${beams}</g>
+    <g style="mix-blend-mode:screen" filter="url(#soft)"${lighting ? ` opacity="${daylight(lighting.ambient)}"` : ''}>${beams}</g>
   </g>
   ${over}
   <g filter="url(#ink)" fill="none" stroke-linejoin="round">
@@ -230,7 +237,7 @@ export function boardsMap({ cols, rows, room, seed = 3, under = '', over = '', d
   </g>
   ${posts}${panes}${doors}
   ${plates.map(([x, y]) => plate(x, y)).join('')}
-  <g style="mix-blend-mode:screen" clip-path="url(#room)">${lights.map(([x, y, radius]) => glow(x, y, radius)).join('')}</g>
+  <g style="mix-blend-mode:screen" clip-path="url(#room)">${lights.map(([x, y, radius]) => glow(x, y, radius)).join('')}</g>${litBy(lighting, W, H, lights, [{ line: [[rx, ry], [rx + rw, ry], [rx + rw, ry + rh], [rx, ry + rh], [rx, ry]] }])}
   <rect width="${W}" height="${H}" fill="url(#vignette)"/>
   ${title ? banner(title, cols) : ''}`)
 }

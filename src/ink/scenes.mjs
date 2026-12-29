@@ -1,13 +1,15 @@
 // Layouts from core (wilds.mjs, scenes.mjs) in pen and ink, and a sheet of paper for them
 // that is not a dungeon.
 import { CELL, pt, f, line, path as pen, rect, withSheet, fontFaces } from './pen.mjs'
-import { paper, paperDefs } from './sheet.mjs'
-import { crown, sprig, boulder, log, shelter, bedroll, palisade, lookout, torch, cart, rack, stall, blanket, fountain, well, column, paved, podium, stoneWall } from './outdoors.mjs'
+import { paper, paperDefs, GLOOM } from './sheet.mjs'
+import { crown, sprig, boulder, log, footbridge, shelter, bedroll, palisade, lookout, torch, cart, rack, stall, blanket, fountain, well, column, paved, podium, stoneWall } from './outdoors.mjs'
 import { ledge, ravine, fissure, scree, stream, caveMouth } from './rocks.mjs'
+import { shading, contour, snowfield } from './relief.mjs'
 import { fire, barrel, crate, sack, chest, statue, altar, rubble, water } from './props.mjs'
 import { picture } from '../core/compose.mjs'
 import { beside } from '../core/geometry.mjs'
 import { idOf } from '../core/random.mjs'
+import { lightOver } from '../core/light.mjs'
 
 // A piece that has no turn of its own, turned about a place in degrees.
 const turned = (t, svg) => (t.turn ? `<g transform="rotate(${f(t.turn)} ${pt(t.x, t.y).map(f).join(' ')})">${svg}</g>` : svg)
@@ -19,6 +21,8 @@ const DRAWN = {
   leaves: nothing, needles: nothing, moss: nothing, mud: nothing, bare: nothing, snow: nothing, trodden: nothing, roots: nothing, brambles: nothing, tracks: nothing,
   pool: ['ground', (t) => water(t.area, small(t.seed), { id: idOf('mere', t.area.join()) })], road: ['ground', (t) => way(t, t.width / 2) + way(t, -t.width / 2)], paving: ['ground', (t) => paved(t.area, { gone: t.gone, size: t.laid === 'cobbles' ? 0.5 : 0.8 })], podium: ['ground', (t) => podium(t.area, t)], dais: ['ground', (t) => podium(t.area, t)],
   stream: ['ground', (t) => stream(t.line, t.width, { seed: small(t.seed) })], ravine: ['ground', (t) => ravine(t.line, t.width, { floor: t.floor, seed: small(t.seed) })], ledge: ['ground', (t) => ledge(t.line, { side: t.side, drop: t.drop, seed: small(t.seed) })], fissure: ['ground', (t) => fissure(t.line, t.width, { seed: small(t.seed) })], scree: ['ground', (t) => scree(t.area, { fall: t.fall, seed: small(t.seed) })], cave: ['low', (t) => caveMouth(t.x, t.y, t.turn, t.r * 2)],
+  shading: ['ground', (t) => shading(t.areas, { ...t, seed: 3 })], contour: ['ground', (t) => contour(t.line, t)], snowfield: ['ground', (t) => snowfield(t.areas, { seed: small(t.seed) })],
+  bridge: ['low', (t) => footbridge(...t.line, t)],
   tree: ['high', (t) => crown(t.x, t.y, t.r, { kind: t.tree, seed: t.seed })], ...Object.fromEntries(['fern', 'bush', 'heath', 'tussock', 'reeds', 'flowers'].map((kind) => [kind, ['low', (t) => sprig(t.x, t.y, t.r, { kind, seed: t.seed })]])),
   boulder: ['low', (t) => boulder(t.x, t.y, t.r, t)], rubble: ['low', (t) => rubble(t.x, t.y, t.r, t.n ?? 6, small(t.seed))], stump: ['low', (t) => log(t.x, t.y, 0, 0, t.r * 2)], log: ['low', (t) => log(t.x, t.y, t.turn, t.r * 2)], fallen: ['low', (t) => log(t.x, t.y, t.turn, t.r * 2, 0.4)],
   fire: ['low', (t) => fire(t.x, t.y, 0.36)], tent: ['low', (t) => shelter(t.x, t.y, t.turn, { ...t, kind: t.tent })], bedroll: ['low', (t) => bedroll(t.x, t.y, t.turn)], palisade: ['low', (t) => palisade(t.line, t)], lookout: ['low', (t) => lookout(t.x, t.y, t.turn, t.r * 2)], torch: ['low', (t) => torch(t.x, t.y, t)], cart: ['low', (t) => cart(t.x, t.y, t.turn)], rack: ['low', (t) => rack(t.x, t.y, t.w, t.turn)],
@@ -33,8 +37,9 @@ export const scene = (...layouts) => picture(layouts, DRAWN)
 
 // A sheet of aged paper with a border, for what is not cut out of rock. body and margins
 // are SVG, or give it when they are called, and grid is its squares. A body that goes
-// under them is `ground`.
-export function openSheet({ cols, rows, ground = '', body = '', margins = '', grid = true, seed = 5 }) {
+// under them is `ground`. lighting is as light.mjs in core has it, and is a wash of ink
+// here that leaves the paper bare where light falls.
+export function openSheet({ cols, rows, ground = '', body = '', margins = '', grid = true, lighting, seed = 5 }) {
   return withSheet(() => {
     const width = cols * CELL, height = rows * CELL, sheet = paper(width, height, seed), said = (part) => (typeof part === 'function' ? part() : String(part)), m = 0.6, id = 'open-sheet'
     let squares = ''
@@ -43,7 +48,7 @@ export function openSheet({ cols, rows, ground = '', body = '', margins = '', gr
 <defs>${fontFaces()}${paperDefs(seed)}<clipPath id="${id}"><rect x="${m * CELL}" y="${m * CELL}" width="${width - 2 * m * CELL}" height="${height - 2 * m * CELL}"/></clipPath></defs>
 ${sheet.under}
 <g clip-path="url(#${id})">${said(ground)}${squares ? `<path d="${squares}" fill="none" stroke="#4d3d2a" stroke-width="1.1" opacity=".3"/>` : ''}
-${said(body)}</g>
+${said(body)}${lighting ? lightOver(lighting, { width, height, cell: CELL, wash: GLOOM, glow: 0 }) : ''}</g>
 ${said(margins)}
 ${rect(m, m, cols - 2 * m, rows - 2 * m, { w: 4.5, step: 1 })}${rect(m + 0.18, m + 0.18, cols - 2 * m - 0.36, rows - 2 * m - 0.36, { w: 1.5, step: 1 })}
 ${sheet.over}

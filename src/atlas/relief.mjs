@@ -3,7 +3,8 @@
 import { INK, hash, noise, quill, flick } from '../ink/pen.mjs'
 import { rng } from '../core/random.mjs'
 import { part, stand, strewn, LAND } from './part.mjs'
-import { mix, seedAt, trace, smooth, ragged, rounded, course, scatter, field, reading, isolines, bounds } from './geometry.mjs'
+import { mix, seedAt, trace, smooth, ragged, rounded, course, scatter, reading } from './geometry.mjs'
+import { raised, levels } from '../core/terrain.mjs'
 
 // The two paths of anything drawn here: what it hides, and its ink.
 const shape = (hides, ink, color = INK, fill = LAND) => `<path d="${trace(hides, true)}" fill="${fill}"/><path d="${ink}" fill="${color}"/>`
@@ -184,44 +185,18 @@ export function spurs(x, y, r = 2, { count = 6, seed = seedAt(x, y) } = {}) {
     return line
   })
 }
-function raised(spines, { height, breadth, seed }, step) {
-  const ridges = listed(spines).map((spine) => smooth(spine, { step: 0.3 })), half = breadth / 2, [left, top, right, bottom] = bounds(ridges.flat())
-  return field([left - breadth, top - breadth, right + breadth, bottom + breadth], step, (x, y) => {
-    let most = 0
-    for (const ridge of ridges) {
-      let near = Infinity, px, py, high
-      for (let i = 0; i < ridge.length - 1; i++) {
-        const [ax, ay, ah = 1] = ridge[i], [bx, by, bh = 1] = ridge[i + 1], dx = bx - ax, dy = by - ay, t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1)))
-        const off = Math.hypot(x - ax - dx * t, y - ay - dy * t)
-        if (off < near) { near = off; px = ax + dx * t; py = ay + dy * t; high = ah + (bh - ah) * t }
-      }
-      // Lesser spurs, and the combes between them, run straight down from the
-      // ridge, so all of one is read off the same place: a little out from the
-      // ridge, the way it falls.
-      const ux = near ? (x - px) / near : 0, uy = near ? (y - py) / near : 0
-      const spur = noise((px + ux * 1.1) * 0.95, (py + uy * 1.1) * 0.95, seed) * 0.68 + noise((px + ux * 0.9) * 2.3, (py + uy * 0.9) * 2.3, seed + 1) * 0.32
-      most = Math.max(most, high * (0.82 + 0.36 * noise(px * 0.7, py * 0.7, seed + 2)) * Math.exp(-1.7 * (near / (half * (0.35 + 1.15 * spur))) ** 1.25))
-    }
-    return height * (most + (noise(x * 1.7, y * 1.7, seed + 3) - 0.5) * 0.09 * Math.min(1, most + 0.1))
-  })
-}
-// The lines along one level, without the corners of the lattice they were found on.
-const levels = (land, level) => isolines(land, level).flatMap((line) => {
-  const way = course(line)
-  if (way.length < 0.7) return []
-  const closed = Math.hypot(line[0][0] - line.at(-1)[0], line[0][1] - line.at(-1)[1]) < 0.01, eased = way.every(0.26).map(([x, y]) => [x, y])
-  if (!closed || eased.length < 5) return [course(smooth(eased))]
-  const round = smooth(eased.slice(0, -1), { closed: true })
-  return [course([...round, round[0]])]
-})
+const highest = ({ values }) => values.reduce((a, b) => Math.max(a, b), -Infinity)
+// The same ground with its summit at a height.
+const scaled = (land, height) => { const k = height / (highest(land) || 1); return { ...land, values: land.values.map((h) => h * k) } }
 // Where the ground begins to rise, for whatever grows there to keep off.
 const skirts = (land, level) => levels(land, level).filter(({ points }) => points.length > 8).map(({ points }) => ({ area: points }))
 
-// High ground by its contours. The line is heavier on the side away from the light.
+// High ground by its contours, from the spines of it or from a field of heights (see
+// `terrain`). The line is heavier on the side away from the light.
 export function contours(spines, { height = 6, breadth = 5, step = 1, seed = 1, ink = INK } = {}) {
-  const land = raised(spines, { height, breadth, seed }, 0.12)
+  const drawn = Array.isArray(spines), land = drawn ? raised(spines, { height, breadth, seed, step: 0.12 }) : spines, top = drawn ? height * 1.3 : highest(land)
   let d = ''
-  for (let level = step; level < height * 1.3; level += step) for (const { points } of levels(land, level)) {
+  for (let level = step; level < top; level += step) for (const { points } of levels(land, level)) {
     const n = points.length
     d += quill(points, (t) => {
       const i = Math.round(t * (n - 1)), [ax, ay] = points[Math.max(0, i - 2)], [bx, by] = points[Math.min(n - 1, i + 2)]
@@ -235,9 +210,9 @@ export function contours(spines, { height = 6, breadth = 5, step = 1, seed = 1, 
 // High ground by hachures: strokes the way water would run off it, close and
 // heavy on the side away from the light and fine on the other, with its ridges
 // left as edges between the two. steps is how many rows of strokes lie between
-// the foot and the summit.
+// the foot and the summit. A field of heights has no ridges to draw.
 export function hachures(spines, { breadth = 2.4, steps = 6, gap = 0.08, seed = 1, ink = INK } = {}) {
-  const land = raised(spines, { height: steps, breadth, seed }, 0.08), r = rng(seed * 31 + 7)
+  const drawn = Array.isArray(spines), land = drawn ? raised(spines, { height: steps, breadth, seed, step: 0.08 }) : scaled(spines, steps), r = rng(seed * 31 + 7)
   let d = ''
   for (let level = 0.8; level < steps * 1.25; level++) for (const way of levels(land, level)) for (const [sx, sy] of way.every(gap)) {
     // Down from here to the next row, or for as long as the slope is steep.
@@ -256,7 +231,7 @@ export function hachures(spines, { breadth = 2.4, steps = 6, gap = 0.08, seed = 
     d += quill(run.length > 2 ? [run[0], run[run.length >> 1], run.at(-1)] : run, [0.85 + weight * 2.3, 0.75 + weight * 1.6, 0.4])
   }
   // The ridges themselves, broken here and there.
-  for (const spine of listed(spines)) {
+  for (const spine of drawn ? listed(spines) : []) {
     const ridge = ragged(smooth(spine, { step: 0.5 }).map(([x, y]) => [x, y]), { rough: 0.5, step: 0.12, seed })
     d += quill(ridge, (t) => Math.max(0.3, (1.9 - t * 0.9) * Math.min(1, noise(t * ridge.length * 0.12, seed, 9) * 2.6 - 0.35)))
   }

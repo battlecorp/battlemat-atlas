@@ -4,11 +4,9 @@
 import { px, f, TAU, at, curve, inPx, whole } from './drawing.mjs'
 import { boulder, rubble } from './terrain.mjs'
 import { rng, idOf, noise, seedAt } from '../core/random.mjs'
-import { smooth, ragged, course, scatter } from '../core/geometry.mjs'
+import { smooth, craggy, course, scatter } from '../core/geometry.mjs'
 
 const line = (points, closed) => `M${points.map(([x, y]) => `${f(px(x))} ${f(px(y))}`).join('L')}${closed ? 'Z' : ''}`
-// A smooth line broken as rock breaks, about once in a cell and again between.
-const broken = (points, rough, seed) => ragged(course(points).every(0.9).map(([x, y]) => [x, y]), { rough, step: 0.15, seed })
 // How far a face that looks the way [nx, ny] is turned to the light, from -1 to 1.
 const towards = (nx, ny) => -(nx + ny) / 1.4142
 
@@ -38,7 +36,7 @@ function face(points, side, from, to, r, { hue, sat, light, dark = 0 }) {
 // with side -1. drop is how much of the sheet its face takes, and past 0.7 it comes
 // down in two steps. Shade lies on the low ground where the light is behind it.
 export function ledge(points, r, { side = 1, drop = 0.5, rough = 0.5, hue = 32, sat = 7, light = 46, stones = 1, seed = 5 } = {}) {
-  const edge = broken(smooth(points), rough, seed), ways = falls(edge, side), tiers = drop > 0.7 ? 2 : 1, foot = edge.map(([x, y], i) => [x + ways[i][0] * drop, y + ways[i][1] * drop])
+  const edge = craggy(smooth(points), { rough, seed }), ways = falls(edge, side), tiers = drop > 0.7 ? 2 : 1, foot = edge.map(([x, y], i) => [x + ways[i][0] * drop, y + ways[i][1] * drop])
   let faces = '', fallen = ''
   for (let k = tiers - 1; k >= 0; k--) faces += face(edge, side, (drop * k) / tiers, (drop * (k + 1)) / tiers, r, { hue, sat, light, dark: k * 6 })
   // It is in its own shade by as much as it is turned from the light.
@@ -56,7 +54,7 @@ export function ledge(points, r, { side = 1, drop = 0.5, rough = 0.5, hue = 32, 
 // for its whole width, so that it can narrow and close. floor is 'dark', or 'water'
 // for a torrent at the bottom.
 export function ravine(points, width = 2, r, { floor = 'dark', rough = 0.45, hue = 30, sat = 7, light = 44, seed = 3 } = {}) {
-  const way = smooth(points.map(([x, y, w = 1]) => [x, y, w])), ways = falls(way, 1), rim = (side) => broken(way.map(([x, y, w], i) => [x + (ways[i][0] * side * w * width) / 2, y + (ways[i][1] * side * w * width) / 2]), rough, seed + side)
+  const way = smooth(points.map(([x, y, w = 1]) => [x, y, w])), ways = falls(way, 1), rim = (side) => craggy(way.map(([x, y, w], i) => [x + (ways[i][0] * side * w * width) / 2, y + (ways[i][1] * side * w * width) / 2]), { rough, seed: seed + side })
   const right = rim(1), left = rim(-1), all = [...left, ...[...right].reverse()], hole = line(all, true), mid = line(way), deep = width * 0.15
   const walls = [[left, 1], [right, -1]].map(([edge, side]) => [2, 1, 0].map((k) => face(edge, side, deep * k, deep * (k + 1), r, { hue, sat, light, dark: k * 13 })).join('')).join('')
   // Walls that would reach past the middle where it is narrow are cut to the hole.
@@ -77,7 +75,7 @@ export function ravine(points, width = 2, r, { floor = 'dark', rough = 0.45, hue
 // '#ff7a1a' for fire.
 export function fissure(points, width = 0.3, r, { glow, branches = 1, seed = 9 } = {}) {
   const crack = (points, width, seed) => {
-    const way = broken(smooth(points), 1.2, seed), n = way.length - 1, ways = falls(way, 1), w = (i) => (width / 2) * Math.min(1, Math.sin((i / n) * Math.PI) * 1.7) * (0.55 + 0.75 * noise(way[i][0] * 2.3, way[i][1] * 2.3, seed))
+    const way = craggy(smooth(points), { rough: 1.2, seed }), n = way.length - 1, ways = falls(way, 1), w = (i) => (width / 2) * Math.min(1, Math.sin((i / n) * Math.PI) * 1.7) * (0.55 + 0.75 * noise(way[i][0] * 2.3, way[i][1] * 2.3, seed))
     return [way, [...way.map(([x, y], i) => [x - ways[i][0] * w(i), y - ways[i][1] * w(i)]), ...way.map(([x, y], i) => [x + ways[i][0] * w(i), y + ways[i][1] * w(i)]).reverse()]]
   }
   const [way, main] = crack(points, width, seed), all = [main], run = course(way)

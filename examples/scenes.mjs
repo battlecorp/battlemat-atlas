@@ -1,13 +1,14 @@
-// Places that core lays out and a style draws: a camp in the woods, a market square and
-// a temple the jungle has taken back. The camp and the temple are drawn twice, in Paint
-// and in Ink, from one layout each.
+// Places that core lays out and a style draws: a camp in the woods, by day, at dusk and by
+// night, a market square, a temple the jungle has taken back and a pass over the
+// mountains. Most are drawn twice, in Paint and in Ink, from one layout each.
 //
 //   node examples/scenes.mjs camp > camp.svg
 //   node examples/scenes.mjs camp ink > camp-ink.svg
 import { pathToFileURL } from 'node:url'
+import { panel } from '@battlecorp/battlemat-atlas/atlas'
 import * as ink from '@battlecorp/battlemat-atlas/ink'
 import * as paint from '@battlecorp/battlemat-atlas/paint'
-import { blob, box, campOf, marketOf, smooth, templeOf, woodsOf } from '@battlecorp/battlemat-atlas/core'
+import { AMBIENT, blob, box, campOf, lightsOf, marketOf, passOf, shadowsOf, smooth, templeOf, woodsOf } from '@battlecorp/battlemat-atlas/core'
 
 // The whole of a map and a little beyond, so that crowns are cut by its edge.
 const sheet = (cols, rows) => [[-1, -1], [cols + 1, -1], [cols + 1, rows + 1], [-1, rows + 1]]
@@ -30,10 +31,23 @@ function shrine() {
   return { cols, rows, ground: wood.ground, layouts: [road, pool, wood, temple] }
 }
 
+// A road over the mountains, with a bridge where a torrent crosses it. Travellers have
+// stopped for the night on a shelf above, and the ground is level under them.
+function divide() {
+  const cols = 24, rows = 16, shelf = blob(5.2, 12.9, 5.8, 3.5, { seed: 2, rough: 0.1, sides: 16 })
+  const pass = passOf(sheet(cols, rows), { gorge: true, cave: true, snow: 0.4, clear: [shelf], seed: 3 }), camp = campOf(shelf, { style: 'travellers', density: 0.8, hearth: [3.2, 12.8], paths: [pass.road], keep: pass.things.filter((one) => one.kind === 'ledge'), seed: 2 })
+  return { cols, rows, ground: pass.ground, layouts: [pass, camp] }
+}
+
 // ---- In paint ---------------------------------------------------------------
 const painted = ({ cols, rows, ground, layouts }, more) => ({ cols, rows, ground, body: String(paint.scene(...layouts)), ...more })
 export const camp = () => painted(outlaws(), { title: "Gallows' Rest" })
+// The same camp later on. The sun is low at dusk and throws long shadows, and after that
+// there is only the fire and the torches.
+export const dusk = () => { const { layouts, ...rest } = outlaws(); return painted({ ...rest, layouts: [...layouts, shadowsOf(layouts, AMBIENT.dusk)] }, { title: "Gallows' Rest", lighting: { ambient: 'dusk', ...lightsOf(...layouts) } }) }
+export const night = () => { const { layouts, ...rest } = outlaws(); return painted({ ...rest, layouts }, { title: "Gallows' Rest", lighting: { ambient: 'night', ...lightsOf(...layouts) } }) }
 export const temple = () => painted(shrine(), { title: 'The Green Shrine' })
+export const pass = () => painted(divide(), { title: 'The Crow Stair' })
 // Market day. The statue and the fires are the author's own, and the stalls keep their
 // distance.
 export function market() {
@@ -45,13 +59,16 @@ export function market() {
 
 // ---- In ink -----------------------------------------------------------------
 const titled = (words, x, y) => ink.text(x, y, words, { font: 'title', size: 1, halo: true })
+// A title over what is drawn has a scroll of its own, which Atlas has.
+const scroll = (rows, x, y, w) => panel(x, y, w, rows.length * 1.1 + 0.8, { kind: 'scroll' }) + rows.map((words, i) => titled(words, x, y + (i - (rows.length - 1) / 2) * 1.1 + 0.34)).join('')
 export const inked = {
   camp: () => { const { cols, rows, layouts } = outlaws(); return { cols, rows, body: () => String(ink.scene(...layouts)), margins: () => titled("Gallows' Rest", 11, 1.75) } },
-  temple: () => { const { cols, rows, layouts } = shrine(); return { cols, rows, body: () => String(ink.scene(...layouts)), margins: () => titled('The Green Shrine', 10, 1.75) } },
+  pass: () => { const { cols, rows, layouts } = divide(); return { cols, rows, body: () => String(ink.scene(...layouts)), margins: () => scroll(['The Crow Stair'], 19.9, 14.05, 6.2) } },
+  temple: () => { const { cols, rows, layouts } = shrine(); return { cols, rows, body: () => String(ink.scene(...layouts)), margins: () => scroll(['The Green', 'Shrine'], 16.8, 2.4, 4.2) } },
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const maps = { camp, market, temple }, name = process.argv[2] ?? 'camp', drawn = process.argv[3] === 'ink'
+  const maps = { camp, dusk, night, market, temple, pass }, name = process.argv[2] ?? 'camp', drawn = process.argv[3] === 'ink'
   if (!(drawn ? inked : maps)[name]) throw new Error(`there is no such map as ${name}: choose from ${Object.keys(drawn ? inked : maps).join(', ')}`)
   process.stdout.write(drawn ? ink.openSheet(inked[name]()) : paint.fieldMap(maps[name]()))
 }

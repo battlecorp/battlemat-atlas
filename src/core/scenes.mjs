@@ -6,10 +6,10 @@
 // Everything has a number of its own from 0 to 1, taken from its place. Tents and stalls
 // come in the order of those numbers as density grows, so more only adds to them. Things
 // break in that order as condition falls, so worse only breaks. Small things give way.
-import { mix, inside, nearest, course, meetings } from './geometry.mjs'
+import { mix, inside, nearest, course } from './geometry.mjs'
 import { box, round, centre, lie, laid, inset, meets, offEdge } from './polygon.mjs'
 import { hash, noise, seedAt } from './random.mjs'
-import { site, chosen } from './compose.mjs'
+import { site, chosen, entriesOf } from './compose.mjs'
 import { blob, BIOMES } from './wilds.mjs'
 
 const DEG = 180 / Math.PI
@@ -24,8 +24,6 @@ function openNear(on, [x, y], room, what) {
 }
 // Those of some places that come below a share, in the order of their numbers.
 const ranked = (places, number, share) => places.map((one) => [number(one), one]).filter(([n]) => n < share).sort(([a], [b]) => a - b).map(([, one]) => one)
-// Where ways come in over an outline, each as [x, y, heading inwards in degrees].
-const entries = (area, paths) => paths.flatMap(({ line }) => meetings([...area, area[0]], line).map(([x, y]) => { const [mx, my] = centre(area); return [x, y, Math.atan2(my - y, mx - x) * DEG] }))
 
 // ---- Camps -------------------------------------------------------------------
 // How each kind of people makes camp: how its tents stand, what they are like, what is
@@ -43,7 +41,7 @@ const TENT = { ridge: [1.9, 2.5], lean: [2, 1.5], bell: [2.7, 2.7] }
 // open and have a gate if there is a fence. keep, paths and clear are as `site` has them.
 // Gives { area, hearth, entrances, things }.
 export function campOf(area, { style = 'bandits', density = 0.7, condition = 0.9, hearth, paths = [], keep = [], clear = [], seed = 1 } = {}) {
-  const set = pickOf(CAMPS, style, 'camp'), walled = set.fence === 'palisade', ring = walled ? inset(area, 0.35)[0] ?? area : area, on = site(walled ? inset(ring, 0.25)[0] ?? ring : ring, { keep, paths, clear, seed }), things = [], entrances = entries(area, paths)
+  const set = pickOf(CAMPS, style, 'camp'), walled = set.fence === 'palisade', ring = walled ? inset(area, 0.35)[0] ?? area : area, on = site(walled ? inset(ring, 0.25)[0] ?? ring : ring, { keep, paths, clear, seed }), things = [], entrances = entriesOf(area, paths)
   const put = (thing, taken = thing) => { on.take(taken); things.push({ seed: seedAt(thing.x ?? 0, thing.y ?? 0, seed), ...thing }) }, fate = (x, y, s) => hash(Math.round(x * 10), Math.round(y * 10), seed * 17 + s)
   const fire = openNear(on, hearth ?? centre(area), 0.9, 'a fire')
   // Boots have worn the ground bare round it. Everything else stands on that.

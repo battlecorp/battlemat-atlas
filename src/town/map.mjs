@@ -13,6 +13,7 @@
 // layers, and those of one layer in the order they are given.
 import { CELL, f, fontFaces, FACES, flick } from '../ink/pen.mjs'
 import { idOf, hash, noise } from '../core/random.mjs'
+import { lightOver, daylight } from '../core/light.mjs'
 import { paper, paperDefs } from '../ink/sheet.mjs'
 import { together, settled, standing, shadow, LAND, SEA } from '../atlas/part.mjs'
 import { frame as framed, fieldOf } from '../atlas/marginalia.mjs'
@@ -26,14 +27,24 @@ export const COUNTRY = {
   parchment: { fill: '#efe4c8', ink: '#a38f69', thick: 0 },
 }
 
+// The names of a town after dark, lettered again in a pale ink wherever they are not on a
+// panel of their own.
+function pale(names, clear = [], id, width, height) {
+  const sheet = `x="0" y="0" width="${width}" height="${height}"`, panels = clear.filter((one) => one.of?.name === 'a panel').map(({ x, y, w, h }) => `<rect x="${f(x * CELL)}" y="${f(y * CELL)}" width="${f(w * CELL)}" height="${f(h * CELL)}"/>`).join('')
+  return `<filter id="${id}-pale" filterUnits="userSpaceOnUse" ${sheet}><feColorMatrix type="matrix" values="0 0 0 0 .95  0 0 0 0 .89  0 0 0 0 .74  0 0 0 1 0"/></filter><mask id="${id}-open" maskUnits="userSpaceOnUse" ${sheet}><rect ${sheet} fill="#fff"/>${panels}</mask>
+<g mask="url(#${id}-open)"><g filter="url(#${id}-pale)">${names}</g></g>`
+}
+
 //   cols, rows   the size of the sheet, in cells of 50 pixels
 //   parts        what is on it, in lists as deep as is handy
 //   ground       what lies about the town: meadow, heath, earth, snow or parchment
 //   inset        how far its frame stands in from the edge, as on a chart
 //   frame        how the frame is drawn (see `frame` in Atlas), or false for none
 //   aged         false for new paper
+//   lighting     lights in its streets, as light.mjs in core has them. `lampsOf` gives
+//                those of some buildings. Names are lettered pale after dark
 //   seed         for the ageing of it, and the tufts on the ground
-export function townMap({ cols, rows, parts = [], ground = 'meadow', inset = 1, frame = 'ruled', aged = true, seed = 5 }) {
+export function townMap({ cols, rows, parts = [], ground = 'meadow', inset = 1, frame = 'ruled', aged = true, lighting, seed = 5 }) {
   const country = COUNTRY[ground]
   if (!country) throw new Error(`there is no such ground as ${ground}: choose from ${Object.keys(COUNTRY).join(', ')}`)
   const width = cols * CELL, height = rows * CELL, all = together(parts), marks = settled(all), layer = (name) => all[name] ?? ''
@@ -48,12 +59,12 @@ export function townMap({ cols, rows, parts = [], ground = 'meadow', inset = 1, 
   const map = `${sheet} fill="${country.fill}"/><path d="${tufts}" fill="${country.ink}" opacity=".75"/>
 ${['shoals', 'sea', 'land', 'shore', 'banks', 'water', 'ground', 'ways'].map(layer).join('')}${shadow(all.shade, marks)}${standing(marks)}
 <g style="mix-blend-mode:multiply">${layer('wash')}</g>
-<g fill="${LAND}" opacity=".78">${layer('gaps').replaceAll('#000', LAND)}</g>`
+<g fill="${LAND}" opacity=".78">${layer('gaps').replaceAll('#000', LAND)}</g>${lighting ? lightOver(lighting, { width, height, cell: CELL }) : ''}`
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${f(width)}" height="${f(height)}" viewBox="0 0 ${f(width)} ${f(height)}">
 <defs>${fonts.length ? fontFaces(fonts) : ''}${aged ? paperDefs(seed) : ''}${box ? `<clipPath id="${id}-field"><path d="${border.field}"/></clipPath>` : ''}</defs>
 ${sheet} fill="${SEA}"/>
 ${box ? `<g clip-path="url(#${id}-field)">${map}</g>` : map}
-${border.over}${layer('panels')}${layer('names')}${layer('over')}
+${border.over}${layer('panels')}${layer('names')}${lighting && daylight(lighting.ambient) < 0.5 ? pale(layer('names'), all.clear, id, width, height) : ''}${layer('over')}
 ${aged ? `${sheet} filter="url(#paper-mottle)" style="mix-blend-mode:multiply" opacity=".6"/>
 ${sheet} filter="url(#paper-bleach)" style="mix-blend-mode:overlay" opacity=".5"/>
 ${paper(width, height, seed).over}` : ''}

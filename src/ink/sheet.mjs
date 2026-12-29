@@ -10,6 +10,8 @@
 // and the pieces of props.mjs.
 import { CELL, WALL, INK, PAPER, FLOOR, hash, noise, pt, f, path as pen, line, poly, rect, circle, blot, text, fontFaces, withSheet } from './pen.mjs'
 import { rng } from '../core/random.mjs'
+import { lightOver } from '../core/light.mjs'
+import { wallPieces } from './walls.mjs'
 
 // ---- The paper ------------------------------------------------------------
 // Named as the paper's, since paint has a grain and a mottle of its own, and a
@@ -259,12 +261,22 @@ function numbers(rooms, labels) {
 //   clearings      where no rock is hatched (see hatching)
 //   labels         where a room's number goes, by the room's id (see numbers)
 //   margins()      what else is on the sheet: its title, a compass, notes
+//   lighting       lights on the floors, as light.mjs in core has them: a wash of ink that
+//                  leaves the paper bare where they fall. Walls and shut doors stop them
 // It is plan.cols by plan.rows cells of CELL pixels.
 export function sheet(options) {
   return withSheet(() => drawSheet(options))
 }
 
-function drawSheet({ plan, shapes, furniture = () => ({}), clearings = [], labels = {}, margins = () => '' }) {
+// The dark on the floors of a plan. A gate lets light through, and so does a door that
+// is `open`.
+export const GLOOM = '#1d1209'
+function dim(plan, shapes, floor, lighting, width, height) {
+  const stands = wallPieces(plan, shapes).filter(({ kind, door }) => kind !== 'gate' && !door?.open).map(({ start, end }) => ({ line: [[start.x, start.y], [end.x, end.y]] }))
+  return `<clipPath id="lit-floor"><path d="${floor}"/></clipPath><g clip-path="url(#lit-floor)">${lightOver(lighting, { width, height, cell: CELL, stands, wash: GLOOM, glow: 0 })}</g>`
+}
+
+function drawSheet({ plan, shapes, furniture = () => ({}), clearings = [], labels = {}, margins = () => '', lighting }) {
   const { cols, rows, regions } = plan
   const width = cols * CELL, height = rows * CELL
   const sheetPaper = paper(width, height)
@@ -285,7 +297,7 @@ ${regions.filter((region) => region.kind === 'bridge').map((region) => bridge(re
 ${thinWalls(plan.walls)}
 ${stairs(regions)}
 ${doorways(plan.doors)}
-${over}
+${over}${lighting ? dim(plan, shapes, d, lighting, width, height) : ''}
 ${numbers(plan.rooms, labels)}
 ${margins()}
 ${rect(m, m, cols - 2 * m, rows - 2 * m, { w: 4.5, step: 1 })}${rect(m + 0.2, m + 0.2, cols - 2 * m - 0.4, rows - 2 * m - 0.4, { w: 1.5, step: 1 })}

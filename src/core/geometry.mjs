@@ -56,6 +56,14 @@ export function ragged(points, { closed = false, rough = 0.3, step = 0.12, ease,
   const looped = !closed && knots(points).length, clean = (line) => (looped ? line : unknotted(line, closed))
   return ease ? clean(smooth(blunted(clean(out), closed), { closed, step: ease })) : clean(out)
 }
+// A line broken as rock breaks, about once in a cell and again between. One that ends
+// where it began is a ring, and stays one.
+export function craggy(points, { rough = 0.5, step = 0.15, seed = 1 } = {}) {
+  const way = course(points).every(0.9).map(([x, y]) => [x, y]), [a, b] = [points[0], points.at(-1)]
+  if (way.length < 5 || Math.hypot(a[0] - b[0], a[1] - b[1]) > 0.01) return ragged(way, { rough, step, seed })
+  const ring = ragged(way.slice(0, -1), { closed: true, rough, step, seed })
+  return [...ring, ring[0]]
+}
 // A line without the breaks at which it turns back on itself, the sharpest of
 // them first. Rounded off, they would be thorns on it.
 function blunted(line, closed) {
