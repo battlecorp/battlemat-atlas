@@ -4,7 +4,7 @@ import * as ink from '@battlecorp/battlemat-atlas/ink'
 import * as paint from '@battlecorp/battlemat-atlas/paint'
 import { label } from '@battlecorp/battlemat-atlas/atlas'
 import * as town from '@battlecorp/battlemat-atlas/town'
-import { AMBIENT, bounds, box, campOf, centre, daylight, extent, inside, lightOver, lightsOf, round, seenFrom, shadowsOf } from '@battlecorp/battlemat-atlas/core'
+import { AMBIENT, bounds, box, campOf, centre, daylight, extent, inside, lightOver, lightsOf, passOf, round, seenFrom, shadowsOf, woodsOf } from '@battlecorp/battlemat-atlas/core'
 
 const DEG = Math.PI / 180, camp = campOf(box(8, 6, 14, 10), { density: 0.8, seed: 6 })
 // The areas that some light falls on, as they are drawn, in cells.
@@ -29,6 +29,16 @@ test('what burns gives light, and what is tall enough stands in its way', () => 
   assert.equal(lights[2].color, '#88ccff')
   assert.ok(stands.some(one => one.line && one.tall > 2) && !stands.some(({ x }) => x === 2), 'flowers are in nobody\'s way')
   assert.ok(lightsOf(camp).lights.length > 0 && lightsOf(camp, { things }).lights.length === lightsOf(camp).lights.length + 3)
+})
+
+test('terrain shading and volcanic rocks do not emit light', () => {
+  const area = box(7, 5, 14, 10), pass = passOf(area), wood = woodsOf(area, { biome: 'volcanic' })
+  const { lights, stands } = lightsOf(pass, wood, shadowsOf(wood))
+  assert.deepEqual(lights, [])
+  const rock = wood.things.find(t => t.kind === 'boulder' && t.r > 0.2)
+  assert.ok(stands.some(t => t.x === rock.x && t.y === rock.y), 'rocks still cast shadows')
+  const svg = paint.fieldMap({ cols: 14, rows: 10, body: paint.scene(pass), lighting: { ambient: 'night', ...lightsOf(pass) } })
+  assert.doesNotMatch(svg, /NaN|Infinity|undefined/)
 })
 
 test('what is lower than a lamp has a short shadow, and what is higher hides all behind it', () => {

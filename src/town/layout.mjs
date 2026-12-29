@@ -28,13 +28,13 @@ function cutUp(area, { style, size, widths = WIDTHS, seed, spare = [], squares =
     if (!inside(area, ...on)) continue
     const p = go(on, turn + Math.PI, reach(area, on, turn + Math.PI)[0]), q = go(on, turn, reach(area, on, turn)[0]), width = widths[Math.min(widths.length - 1, depth)]
     const line = wander ? smooth(ragged([p, q], { rough: wander, step: 1.7, seed }), { step: 0.4 }) : [p, q]
-    if (line.slice(1, -1).some((at) => !inside(area, ...at)) || !misses(line, width / 2 + 0.06, spare)) continue
+    // Include the ends that extend to the middle of the adjoining street.
+    const out = past ? [go(p, turn + Math.PI, past), ...line, go(q, turn, past)] : line
+    if (line.slice(1, -1).some((at) => !inside(area, ...at)) || !misses(out, width / 2 + 0.06, spare)) continue
     // One that would only clip the corner of a square goes elsewhere.
     if (squares.some((one) => one !== place && !misses(line, width / 2 + 0.3, [one]))) continue
     const halves = severed(area, line), rest = { style, size, widths, seed, spare, squares: squares.filter((one) => one !== place), depth: depth + 1, axis: axis ?? h, past: 0 }
     if (halves.some((half) => extent(half) < size * 0.22)) continue
-    // Out to the middle of the street that it comes from, if the area ends at the side of that.
-    const out = past ? [go(p, turn + Math.PI, past), ...line, go(q, turn, past)] : line
     return [{ line: out, width, kind: depth ? 'street' : 'main' }, ...halves.flatMap((half) => cutUp(half, rest))]
   }
   return []
@@ -60,6 +60,7 @@ export const patterns = Object.keys(PATTERNS)
 // so on, and past how far each runs on over the edge, to the middle of the
 // street that is there.
 export function streetsOf(area, { pattern = 'medieval', size = 18, seed = 1, spare = [], ...more } = {}) {
+  if (!Number.isFinite(size) || size <= 0) throw new RangeError('block size must be a positive finite number')
   if (!PATTERNS[pattern]) throw new Error(`there is no such pattern as ${pattern}: choose from ${patterns.join(', ')}`)
   return PATTERNS[pattern](area, { size, seed, spare, ...more })
 }

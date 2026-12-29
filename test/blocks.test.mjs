@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { block, district, streetsOf, temple, canal, patterns } from '@battlecorp/battlemat-atlas/town'
-import { box, extent, holds, inside, meets, mix, nearest, offEdge, overlap, round } from '@battlecorp/battlemat-atlas/core'
+import { box, extent, holds, inside, meets, mix, nearest, offEdge, overlap, round, within } from '@battlecorp/battlemat-atlas/core'
 
 // Shapes that are hard to build on: thin, sharp, bent, round, and wound the other way.
 const SHAPES = {
@@ -41,6 +41,14 @@ test('a block of any shape is built up inside its outline, with a way to every d
     assert.ok(one.buildings.length > 2, `${shape} has buildings`)
     sound(one, `${shape}, ${k}, seed ${seed}`)
   }
+})
+
+test('a short bevel leaves the other fronts available for lots', () => {
+  const shape = [[0, 0], [6, 0], [6, 4], [0.025, 4], [0, 3.975]]
+  const one = block(shape)
+  assert.ok(one.buildings.length > 0)
+  sound(one, 'bevel')
+  assert.equal(block(shape, { fronts: [false, false, false, true, false] }).lots.length, 0)
 })
 
 test('nothing is built on a clearing, however small, wherever it is', () => {
@@ -133,8 +141,27 @@ test('density, wealth and roofs do what they say', () => {
   assert.ok(count({ trade: 'port' }).some((b) => b.kind === 'warehouse'))
 })
 
+test('street patterns require a positive finite block size', () => {
+  const area = box(5, 5, 10, 10)
+  for (const pattern of patterns) for (const size of [0, -1, NaN, Infinity]) {
+    assert.throws(() => streetsOf(area, { pattern, size }), RangeError)
+  }
+  assert.throws(() => district(area, { streets: 'radial', size: 0 }), RangeError)
+})
+
 test('streets keep off what they are told to', () => {
   const area = [[0, 0], [20, 0], [20, 14], [0, 14]], keep = box(10, 7, 3, 3)
-  for (const pattern of patterns) for (const { line } of streetsOf(area, { pattern, spare: [keep], seed: 2 })) for (const p of line) assert.ok(!inside(keep, ...p), pattern)
+  for (const pattern of patterns) for (const { line } of streetsOf(area, { pattern, spare: [keep], seed: 2 })) {
+    for (const p of line) assert.ok(!inside(keep, ...p), pattern)
+    assert.deepEqual(within(keep, line), [], pattern)
+  }
   assert.throws(() => streetsOf(area, { pattern: 'star' }), /no such pattern as star/)
+})
+
+test('a lane to a square never cuts through reserved ground', () => {
+  const boundary = box(5, 5, 10, 10), square = box(5, 5, 2, 2)
+  const clear = [box(5, 2, 4, 1), box(5, 8, 4, 1), box(2, 5, 1, 4), box(8, 5, 1, 4)]
+  const one = district(boundary, { streets: [], lanes: false, squares: [square], clear })
+  for (const { line } of one.streets) for (const area of clear) assert.deepEqual(within(area, line), [])
+  assert.ok(one.buildings.every(b => !meets(b.outline, square)))
 })

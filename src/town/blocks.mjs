@@ -83,6 +83,7 @@ function cutUp(front, { mixture, size, spread, seed }) {
     s += broad * spread
   }
   // The row is let out or taken in to end where the street does.
+  if (!cuts.length) return []
   const over = cuts.at(-1).to, last = cuts.length > 1 && over - long > (over - cuts.at(-1).from) * 0.5
   if (last) cuts.pop()
   const scale = long / cuts.at(-1).to
@@ -267,7 +268,7 @@ export function district(boundary, { streets = 'medieval', lanes = 'medieval', s
   for (const area of open) {
     if (reached(area)) continue
     const from = centre(area), ends = [...ways.map(({ line }) => nearest(line, from)), ...ground.flatMap((a, i) => (sides[i] ? [nearest([a, ground[(i + 1) % n]], from)] : []))].sort((a, b) => a[2] - b[2]).map(([x, y]) => [from, [x, y]])
-    const lane = ends.find((line) => misses(line, 0.24, spare)) ?? ends[0]
+    const lane = ends.find((line) => misses(line, 0.24, spare))
     if (lane) ways.push({ line: lane, width: 0.36, kind: 'lane' })
   }
   // What is on the other side of a block's edge is whatever lies nearest to it.

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import * as ink from '@battlecorp/battlemat-atlas/ink'
 import * as paint from '@battlecorp/battlemat-atlas/paint'
-import { CAMPS, TRADES, box, campOf, clearingOf, extent, groundOf, inside, marketOf, meets, misses, overlap, templeOf, woodsOf } from '@battlecorp/battlemat-atlas/core'
+import { CAMPS, TRADES, box, campOf, clearingOf, extent, groundOf, inside, laid, marketOf, meets, misses, moved, overlap, templeOf, woodsOf } from '@battlecorp/battlemat-atlas/core'
 import { castle, street, village } from '@battlecorp/battlemat-atlas/town'
 
 const field = box(13, 9, 24, 16), trail = { line: [[-1, 13], [7, 11], [13, 9]], width: 1.2 }, SEEDS = [1, 2, 3, 4, 5, 6]
@@ -67,6 +67,13 @@ test('one thing more in a corner leaves the far ones as they were', () => {
     const moved = before.filter(one => !after.has(spot(one)))
     assert.deepEqual(moved.map(spot), [])
   }
+})
+
+test('the clear strip in front of each counter moves with the stall', () => {
+  const market = marketOf(field), stalls = of(market.things, 'stall')
+  const shifted = of(moved(market, 30, 40, 90).things, 'stall')
+  assert.ok(stalls.length > 0)
+  for (const [i, stall] of stalls.entries()) assert.deepEqual(shifted[i].front, laid(stall.front, 30, 40, 90))
 })
 
 test('a market leaves its counters and its middle open, whatever is sold', () => {

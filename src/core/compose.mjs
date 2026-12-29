@@ -52,7 +52,7 @@ const opened = (things) => things.flatMap((one) => (Array.isArray(one) && typeof
 export const entriesOf = (area, paths) => paths.flatMap(({ line }) => meetings([...area, area[0]], line).map(([x, y]) => { const [mx, my] = centre(area); return [x, y, (Math.atan2(my - y, mx - x) * 180) / Math.PI] }))
 
 // What in a thing or a layout is a place, or is made of them, and what is a heading.
-const PLACES = ['outline', 'floor', 'area', 'areas', 'line', 'lines', 'ladders', 'rails', 'at', 'hearth', 'middle', 'glade', 'altar', 'way', 'road', 'gorge', 'bridges', 'cave', 'hulls', 'things', 'rooms', 'door', 'doors', 'windows', 'decks', 'links', 'broken'], FACES = ['entrance', 'entrances'], TURNS = ['turn', 'fall']
+const PLACES = ['outline', 'front', 'floor', 'area', 'areas', 'line', 'lines', 'ladders', 'rails', 'at', 'hearth', 'middle', 'glade', 'altar', 'way', 'road', 'gorge', 'bridges', 'cave', 'hulls', 'things', 'rooms', 'door', 'doors', 'windows', 'decks', 'links', 'broken'], FACES = ['entrance', 'entrances'], TURNS = ['turn', 'fall']
 // A thing, a list of them, a layout or an outline, set down somewhere else: turned about
 // 0, 0 clockwise in degrees, and then moved by x and y. What each thing looks like stays as
 // it was. What only holds for where it lay is left out: the `land` of a pass, and the

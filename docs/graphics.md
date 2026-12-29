@@ -455,11 +455,11 @@ The `lights` that `stoneMap` and `boardsMap` already take join in. Ink shows the
 
 | Style | Function | Use and variations |
 | --- | --- | --- |
-| Core | [`lightsOf(...layouts)`](../src/core/light.mjs#L52) | The `{ lights, stands }` of some layouts. A lit fire, brazier, torch, lantern or stove counts, and so does anything with a `light` of its own, such as `{ ...altar, light: { radius: 3 } }`. `lit: false` puts one out. |
-| Core | [`shadowsOf(layouts, { light, low, tone }?)`](../src/core/light.mjs#L63) | Shadows that things throw in the sun, as a layout to draw with them. Pass an entry of `AMBIENT` for the sun at that time of day. |
-| Core | [`seenFrom([x, y], reach, stands?, { into }?)`](../src/core/light.mjs#L85) | Area that can be seen or lit from a point. |
+| Core | [`lightsOf(...layouts)`](../src/core/light.mjs#L54) | The `{ lights, stands }` of some layouts. A lit fire, brazier, torch, lantern or stove counts, and so does anything with a `light` object of its own, such as `{ ...altar, light: { radius: 3 } }`. `lit: false` puts one out. |
+| Core | [`shadowsOf(layouts, { light, low, tone }?)`](../src/core/light.mjs#L65) | Shadows that things throw in the sun, as a layout to draw with them. Pass an entry of `AMBIENT` for the sun at that time of day. |
+| Core | [`seenFrom([x, y], reach, stands?, { into }?)`](../src/core/light.mjs#L87) | Area that can be seen or lit from a point. |
 | Core | [`daylight(ambient?)`](../src/core/light.mjs#L32) | How much daylight there is outside, from 0 to 1. |
-| Core | [`lightOver(lighting, { width, height, cell, stands, wash, glow })`](../src/core/light.mjs#L112) | The overlay that the whole maps use, for a map of your own. Sizes are in pixels. |
+| Core | [`lightOver(lighting, { width, height, cell, stands, wash, glow })`](../src/core/light.mjs#L114) | The overlay that the whole maps use, for a map of your own. Sizes are in pixels. |
 | Town | [`lampsOf(...parts, { share, seed }?)`](../src/town/lamps.mjs#L15) | Lamps at the doors of a district, village or castle, and the buildings that block them. `share` of 0 lights none. |
 
 ## Ships and the sea
@@ -1086,15 +1086,15 @@ alleys, and have a way from their door to the street.
 
 | Style | Function | Use and variations |
 | --- | --- | --- |
-| Town | [`district(boundary, options?)`](../src/town/blocks.mjs#L254) | Quarter of a town with its streets, lots and buildings. See the options below. |
-| Town | [`block(outline, { fronts, ...options }?)`](../src/town/blocks.mjs#L226) | One block. `fronts` says which sides are on a street, as a list of `true`, `false` or `{ width, kind }`. All of them are, by default. |
+| Town | [`district(boundary, options?)`](../src/town/blocks.mjs#L255) | Quarter of a town with its streets, lots and buildings. See the options below. |
+| Town | [`block(outline, { fronts, ...options }?)`](../src/town/blocks.mjs#L227) | One block. `fronts` says which sides are on a street, as a list of `true`, `false` or `{ width, kind }`. All of them are, by default. |
 | Town | [`streetsOf(area, { pattern, size, squares, spare, seed }?)`](../src/town/layout.mjs#L62) | Return the streets of a district as a list of `{ line, width, kind }`, to change and pass on as `streets`. None runs through a `spare` area. |
 
 | Option | Default | What it sets |
 | --- | --- | --- |
 | `streets` | `'medieval'` | `medieval`, `grid` or `radial`, or a list of your own. Each is a line, a [`street`](#streets-and-squares) or `{ line, width, kind }`. A street of kind `quay` attracts warehouses. |
 | `lanes` | `'medieval'` | How the ground between your own streets is cut up further: `medieval`, `grid`, or `false` to leave it whole. |
-| `size` | `18` | Square cells in a block, roughly. |
+| `size` | `18` | Approximate area of a block in square cells. Must be positive and finite. |
 | `squares` | `[]` | Areas to leave open. Streets lead to them and buildings face them. |
 | `edges` | `true` | Whether a street runs around the outside. `false` puts gardens there. A list sets each side in turn. |
 | `density` | `0.75` | How closely it is built, from 0 to 1. |
@@ -1398,13 +1398,13 @@ Atlas also exports the functions that work on lines and fields, and Ink exports 
 | Core | [`offEdge(area, [x, y])`](../src/core/polygon.mjs#L140) | Distance from a point to the outline of an area. |
 | Core | [`between(a, b)`](../src/core/polygon.mjs#L149) | Distance between two areas, 0 if they meet. |
 | Core | [`misses(line, width, areas)`](../src/core/polygon.mjs#L151) | Whether a line keeps at least `width` cells from each of some areas. |
-| Core | [`groundOf(thing)`](../src/core/polygon.mjs#L156) | Areas that something takes up. Accepts an area, `{ x, y, w, h }`, `{ x, y, r }`, `{ line, width }`, or anything with an `outline` or an `area`. |
-| Core | [`severed(area, line)`](../src/core/polygon.mjs#L169) | Cut an area in two along a line, as `[right, left]`. |
-| Core | [`within(area, line)`](../src/core/polygon.mjs#L175) | Runs of a line that lie inside an area. |
-| Core | [`parted(area, ways?, taken?, { step, least }?)`](../src/core/polygon.mjs#L237) | What is left of an area between some ways, each `{ line, width }`, and some areas that are taken. |
-| Core | [`inset(area, by, options?)`](../src/core/polygon.mjs#L269) | Areas left inside an outline once `by` cells are taken off all around. |
-| Core | [`around(area, by, step?)`](../src/core/polygon.mjs#L272) | Outline `by` cells outside an area, with rounded corners. |
-| Core | [`plain(points, by?, closed?)`](../src/core/polygon.mjs#L196) | Leave out the points of a line that lie within `by` cells of it. |
+| Core | [`groundOf(thing)`](../src/core/polygon.mjs#L159) | Areas that something takes up. Accepts an area, `{ x, y, w, h }`, `{ x, y, r }`, `{ line, width }`, or anything with an `outline` or an `area`. |
+| Core | [`severed(area, line)`](../src/core/polygon.mjs#L172) | Cut an area in two along a line, as `[right, left]`. |
+| Core | [`within(area, line)`](../src/core/polygon.mjs#L178) | Runs of a line that lie inside an area. |
+| Core | [`parted(area, ways?, taken?, { step, least }?)`](../src/core/polygon.mjs#L292) | Return the ground left between ways (`{ line, width }`) after removing the areas in `taken`. Enclosed cutouts split the surrounding ground into separate outlines. |
+| Core | [`inset(area, by, options?)`](../src/core/polygon.mjs#L326) | Areas left inside an outline once `by` cells are taken off all around. |
+| Core | [`around(area, by, step?)`](../src/core/polygon.mjs#L329) | Outline `by` cells outside an area, with rounded corners. |
+| Core | [`plain(points, by?, closed?)`](../src/core/polygon.mjs#L199) | Leave out the points of a line that lie within `by` cells of it. |
 | Core | [`blend(a, b, t)`](../src/core/color.mjs#L3) | Color a fraction `t` of the way from one to another, each as `#rrggbb`. |
 | Core | [`hullOf(length, beam, { stern, fullest, entry, points }?)`](../src/core/ship.mjs#L24) | Outline of a hull from above, with its bow to the east. |
 | Core | [`breadthAt(t, { stern, fullest, entry }?)`](../src/core/ship.mjs#L19) | Breadth of a hull so far along it, as a fraction of its beam. |

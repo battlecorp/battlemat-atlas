@@ -42,6 +42,8 @@ const tallOf = (t) => t.tall ?? (typeof TALL[t.kind] === 'function' ? TALL[t.kin
 // Things that burn: how far their light goes, how high it is, and its colour.
 const BURNS = { fire: { radius: 6, height: 0.35, color: '#ff9a3c' }, brazier: { radius: 5, height: 0.8, color: '#ffa347' }, torch: { radius: 4.5, height: 1.4, color: '#ffb254' }, lantern: { radius: 4.5, height: 1.1, color: '#ffc46a' }, stove: { radius: 3, height: 0.9, color: '#ff9a3c' } }
 const listOf = (layouts) => layouts.flat().flatMap((one) => one.things ?? [one])
+// Terrain also uses a numeric light for the sun's direction or a stone's lightness.
+const hasLight = (t) => t.light != null && typeof t.light === 'object'
 // Light shines right through a crown and is spent by then, and a post is no thicker than it is.
 const standing = (t) => (t.kind === 'tree' || t.kind === 'bush' ? { x: t.x, y: t.y, r: t.r, into: t.r * 2 } : t.kind === 'lookout' ? { x: t.x, y: t.y, r: 0.7 } : t.outline ? { outline: t.outline } : t.line ? { line: t.line, width: t.width ?? 0.3 } : { x: t.x, y: t.y, r: t.r ?? 0.3 })
 
@@ -52,8 +54,8 @@ const standing = (t) => (t.kind === 'tree' || t.kind === 'bush' ? { x: t.x, y: t
 export function lightsOf(...layouts) {
   const things = listOf(layouts)
   return {
-    lights: things.filter((t) => t.lit !== false && (t.light || (BURNS[t.kind] && t.lit))).map((t) => ({ x: t.x, y: t.y, ...BURNS[t.kind], ...(t.reach ? { radius: t.reach } : {}), ...t.light })),
-    stands: things.filter((t) => !(BURNS[t.kind] || t.light) && tallOf(t) > 0.15 && (t.x !== undefined || t.line || t.lines || t.outline)).flatMap((t) => (t.lines ?? [t.line]).map((line) => ({ ...standing({ ...t, line }), tall: tallOf(t) }))),
+    lights: things.filter((t) => t.lit !== false && (hasLight(t) || (BURNS[t.kind] && t.lit))).map((t) => ({ x: t.x, y: t.y, ...BURNS[t.kind], ...(t.reach ? { radius: t.reach } : {}), ...t.light })),
+    stands: things.filter((t) => !(BURNS[t.kind] || hasLight(t)) && tallOf(t) > 0.15 && (t.x !== undefined || t.line || t.lines || t.outline)).flatMap((t) => (t.lines ?? [t.line]).map((line) => ({ ...standing({ ...t, line }), tall: tallOf(t) }))),
   }
 }
 

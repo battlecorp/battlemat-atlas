@@ -56,6 +56,23 @@ test('ways part an area into what is left between them', () => {
   for (const [p, q] of arms) near(Math.abs(q[0] - p[0]), 1, 1e-6)
 })
 
+test('enclosed cutouts stay out of every piece of ground', () => {
+  const area = box(5, 5, 10, 10)
+  for (const holes of [[box(5, 5, 2, 2)], [box(2, 2, 1, 1), box(3, 6, 2, 3), box(8, 6, 1, 1)]]) {
+    const left = parted(area, [], holes)
+    near(left.reduce((sum, ring) => sum + extent(ring), 0), 100 - holes.reduce((sum, hole) => sum + extent(hole), 0), 0.01)
+    for (const [i, ring] of left.entries()) {
+      assert.ok(turning(ring) > 0)
+      for (const other of [...holes, ...left.slice(i + 1)]) near(overlap(ring, other), 0, 0.001)
+    }
+  }
+  // Opening the hole on one side of a street leaves the opposite block intact.
+  const street = { line: [[5, 0], [5, 10]], width: 1 }
+  const parts = parted(area, [street], [{ area: box(2, 5, 1, 1), margin: 0.5 }])
+  assert.deepEqual(parts.filter(ring => inside(ring, 7, 5)), parted(area, [street]).filter(ring => inside(ring, 7, 5)))
+  assert.ok(!parts.some(ring => inside(ring, 2.75, 5.25)))
+})
+
 test('lines run beside each other and find every crossing', () => {
   const line = [[0, 0], [4, 0], [4, 4]]
   for (const off of [0.5, -0.5]) for (const p of beside(line, off)) assert.ok(nearest(line, p)[2] > 0.39 && nearest(line, p)[2] < 0.51)
@@ -72,6 +89,8 @@ test('anything that takes up ground says which, and lines keep clear of it', () 
   assert.ok(way.every((one) => turning(one) > 0)); near(way.reduce((sum, one) => sum + extent(one), 0), 7)
   assert.equal(groundOf({ outline: L })[0], L)
   assert.ok(misses([[0, 0], [10, 0]], 0.9, [box(5, 2, 2, 2)]) && !misses([[0, 0], [10, 0]], 1.1, [box(5, 2, 2, 2)]))
+  assert.ok(!misses([[0, 5], [10, 5]], 0.2, [box(5, 5, 2, 2)]))
+  assert.ok(misses([[0, 5], [0, 0], [10, 0], [10, 5]], 0.2, [box(5, 5, 2, 2)]))
 })
 
 test('the styles share what core has, under the names they had', () => {

@@ -148,7 +148,10 @@ export function offEdge(area, [x, y]) {
 // The least way between two areas, 0 if they meet.
 export const between = (a, b) => (meets(a, b) ? 0 : Math.min(...a.map((p) => offEdge(b, p)), ...b.map((p) => offEdge(a, p))))
 // Whether a line, so wide to each side, keeps clear of some areas.
-export const misses = (line, wide, areas) => !areas.some((area) => line.some((p) => inside(area, ...p) || offEdge(area, p) < wide) || area.some((p) => nearest(line, p)[2] < wide))
+export const misses = (line, wide, areas) => !areas.some((area) =>
+  line.some((p) => inside(area, ...p) || offEdge(area, p) < wide) ||
+  area.some((p, i) => nearest(line, p)[2] < wide ||
+    line.some((q, j) => j > 0 && crossed(line[j - 1], q, p, next(area, i)))))
 // The ground that a thing takes up, as a list of areas: an area itself, a box
 // { x, y, w, h } by its corner, a circle { x, y, r }, a way { line, width } or some
 // { lines, width }, or anything with an `outline` or an `area` of its own. A way with a `side` lies all to the
@@ -230,6 +233,58 @@ function cornered(area, least = 0.16, fits = () => true) {
   return left
 }
 
+// A counterclockwise contour surrounds a hole. Open it with a horizontal cut
+// so each result can still be used as a single outline. Cut between vertex
+// heights so every crossing has exactly one edge coming in and one going out.
+function openHoles(rings) {
+  const holes = new Set(rings.filter((ring) => turning(ring) < 0))
+  if (!holes.size) return rings
+  const follow = new Map(), holeAt = new Map()
+  for (const ring of rings) ring.forEach((p, i) => {
+    follow.set(p, next(ring, i))
+    if (holes.has(ring)) holeAt.set(p, ring)
+  })
+  for (const hole of holes) {
+    const [, top, , bottom] = bounds(hole), middle = (top + bottom) / 2
+    let above = top, below = bottom
+    for (const [, y] of follow.keys()) {
+      if (y <= middle) above = Math.max(above, y)
+      else below = Math.min(below, y)
+    }
+    const y = (above + below) / 2, across = []
+    for (const [a, b] of follow) {
+      if ((a[1] > y) === (b[1] > y)) continue
+      const x = a[0] + (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1])
+      across.push({ a, b, at: [x, y], hole: holeAt.get(a) })
+    }
+    // Each pair spans solid ground. Walk it once in each direction with
+    // separate vertices, leaving unrelated outlines intact.
+    across.sort((a, b) => a.at[0] - b.at[0])
+    for (let i = 0; i < across.length; i += 2) {
+      const left = across[i], right = across[i + 1]
+      if (!holes.has(left.hole) && !holes.has(right.hole)) continue
+      for (const [from, to] of [[left, right], [right, left]]) {
+        const a = [...from.at], b = [...to.at]
+        follow.set(from.a, a).set(a, b).set(b, to.b)
+      }
+    }
+    // One cut can open several holes.
+    for (const crossing of across) holes.delete(crossing.hole)
+  }
+  const pieces = []
+  for (const start of follow.keys()) {
+    const piece = []
+    let point = start
+    do {
+      piece.push(point)
+      point = follow.get(point)
+      follow.delete(piece.at(-1))
+    } while (point !== start)
+    pieces.push(piece)
+  }
+  return pieces
+}
+
 // What is left of an area once ways have been cut through it, each { line,
 // width }, and other ground taken out of it, each an area or { area, margin }:
 // a list of areas. Ways may cross, end anywhere or run off the edge. step is how
@@ -262,8 +317,10 @@ export function parted(area, ways = [], taken = [], { step = 0.1, least = 0.3 } 
   for (const { line: points, width } of ways) for (let i = 0; i < points.length - 1; i++) line(...points[i], ...points[i + 1], width / 2, (at, d) => { values[at] = Math.min(values[at], d) })
   const fits = (p) => (inside(area, ...p) || offEdge(area, p) < step / 2) && !taken.some((one) => inside(one.area ?? one, ...p))
   // Looked for at a value no point of the lattice has, so that no line runs through one.
-  return isolines(lattice, 1e-5).map((ring) => ring.slice(0, -1)).filter((ring) => ring.length > 3 && turning(ring) > 0)
-    .map((ring) => cornered(plain(ring, step * 0.35, true), step * 1.6, fits)).filter((ring) => ring.length > 2 && extent(ring) >= least)
+  const rings = isolines(lattice, 1e-5).map((ring) => ring.slice(0, -1)).filter((ring) => ring.length > 3)
+  // Preserve the winding of the contours until all cutouts have been opened.
+  return openHoles(rings).map((ring) => cornered(plain(ring, step * 0.35, true), step * 1.6, fits))
+    .filter((ring) => ring.length > 2 && turning(ring) / 2 >= least)
 }
 // An area drawn in by so many cells on every side. It may come apart.
 export const inset = (area, by, options) => parted(area, [{ line: [...area, area[0]], width: by * 2 }], [], options)
