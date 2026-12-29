@@ -18,14 +18,16 @@ const helpers = {
   ink: ['deg', 'ellipseCells', 'f', 'finish', 'floorPlan', 'fontFaces', 'fontFile', 'hash', 'letters',
     'link', 'measure', 'nextClip', 'noise', 'outlines', 'paperDefs', 'polar', 'pt', 'rectCells', 'rectPoints',
     'ringPoints', 'soften', 'standing', 'withSheet'],
-  atlas: ['atop', 'bounds', 'chart', 'clashes', 'coast', 'course', 'crossing', 'field', 'fieldOf', 'inside',
-    'isolines', 'meeting', 'mix', 'named', 'nearest', 'part', 'ragged', 'reading', 'rounded', 'scatter', 'seedAt',
-    'settled', 'smooth', 'soundings', 'spurs', 'stand', 'standing', 'strewn', 'together', 'trace'],
+  atlas: ['atop', 'beside', 'bounds', 'chart', 'clashes', 'coast', 'course', 'crossing', 'field', 'fieldOf', 'inside',
+    'isolines', 'meeting', 'meetings', 'mix', 'named', 'nearest', 'part', 'ragged', 'reading', 'rounded', 'scatter', 'seedAt',
+    'settled', 'shadow', 'smooth', 'soundings', 'spurs', 'stand', 'standing', 'strewn', 'together', 'trace'],
 }
 // Each style exposes all its drawing modules through a single package entry point.
 const lib = new URL('../src/', import.meta.url)
 const modules = style => readdirSync(new URL(`${style}/`, lib)).filter(file => file.endsWith('.mjs'))
 const styles = readdirSync(lib, { withFileTypes: true }).filter(entry => entry.isDirectory() && entry.name !== 'core').map(entry => entry.name).filter(style => modules(style).length)
+// What a style shares with the others is documented once, where it is declared.
+const documented = (name, ...where) => new RegExp('\\[`' + name + '\\([^`]*\\)`\\]\\(\\.\\./src/(?:' + where.join('|') + ')/').test(markdown)
 
 test('the reference covers the drawing API and shows each drawable in the gallery', async () => {
   const shown = new Set(Object.values(gallery).flat().map(item => `${item.style}.${item.name}`))
@@ -41,9 +43,18 @@ test('the reference covers the drawing API and shows each drawable in the galler
     Object.assign(api, exports)
     for (const [name, value] of Object.entries(api)) {
       if (typeof value !== 'function') continue
-      const signature = new RegExp('\\[`' + name + '\\([^`]*\\)`\\]\\(\\.\\./src/' + style + '/')
-      assert.match(markdown, signature, `Document ${style}.${name} in docs/graphics.md`)
+      assert.ok(documented(name, style, 'core'), `Document ${style}.${name} in docs/graphics.md`)
       if (!helpers[style].includes(name)) assert.ok(shown.has(`${style}.${name}`), `Add a gallery example for ${style}.${name}`)
+    }
+  }
+})
+
+test('the reference covers the geometry that every style shares', async () => {
+  const exports = await import('@battlecorp/battlemat-atlas/core')
+  for (const file of modules('core')) {
+    for (const [name, value] of Object.entries(await import(new URL(`core/${file}`, lib)))) {
+      assert.equal(exports[name], value, `Missing export core.${name}`)
+      if (typeof value === 'function') assert.ok(documented(name, 'core'), `Document core.${name} in docs/graphics.md`)
     }
   }
 })

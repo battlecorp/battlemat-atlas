@@ -15,7 +15,7 @@
     "./atlas": "./src/atlas/chart.mjs",
     "./ink": "./src/ink.mjs",
     "./paint": "./src/paint.mjs",
-    "./core": "./src/core/random.mjs",
+    "./core": "./src/core.mjs",
     "./render": "./src/render.mjs"
   },
   "scripts": {

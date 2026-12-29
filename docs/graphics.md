@@ -325,20 +325,20 @@ characters in text.
 | Paint | [`banner(text, cols)`](../src/paint/drawing.mjs#L113) | Title ribbon in the upper right, positioned using the map width. |
 | Ink | [`compass(x, y)`](../src/ink/sheet.mjs#L224) | Eight-point compass rose. Reserve a clearing of radius 3.75. |
 | Ink | [`notes(list)`](../src/ink/sheet.mjs#L240) | Italic margin notes. Each object needs `x`, `y` and `words`. Optional `size`, `anchor`, `turn`, `ink`, `opacity`, `font` and `spacing`. |
-| Ink | [`text(x, y, words, options?)`](../src/ink/pen.mjs#L171) | Choose `font` from `fell`, `sc`, `title`, `hand` or `uncial`. Supports `size`, `anchor`, `ink`, `turn`, `spacing` in cells, `halo`, `opacity` and `italic`. |
+| Ink | [`text(x, y, words, options?)`](../src/ink/pen.mjs#L160) | Choose `font` from `fell`, `sc`, `title`, `hand` or `uncial`. Supports `size`, `anchor`, `ink`, `turn`, `spacing` in cells, `halo`, `opacity` and `italic`. |
 | Paint | [`dot(x, y, radius, attrs?)`](../src/paint/drawing.mjs#L68) | Circle with raw SVG attributes. All dimensions in pixels. |
 | Paint | [`at(x, y, turn, body)`](../src/paint/drawing.mjs#L70) | Translate SVG to a cell position and rotate around the local origin. |
 | Paint | [`curve(pts, closed?)`](../src/paint/drawing.mjs#L77) | Smooth path data through **pixel** points. Set `closed` for an outline. |
-| Ink | [`path(points, options?)`](../src/ink/pen.mjs#L50) | SVG path data through cell points. Configure `closed`, `waver`, `step` and `seed`. |
-| Ink | [`line(points, options?)`](../src/ink/pen.mjs#L75) | Connected strokes, optionally dashed. |
-| Ink | [`poly(points, options?)`](../src/ink/pen.mjs#L76) | Closed polygon with stroke and optional fill. |
-| Ink | [`rect(x, y, w, h, options?)`](../src/ink/pen.mjs#L81) | Rectangle. `turn` rotates around the center. |
-| Ink | [`circle(cx, cy, r, options?)`](../src/ink/pen.mjs#L93) | Ring or disc. Add `ry` for an ellipse, `rough` for irregularity or `n` to set the vertex count. |
-| Ink | [`arc(cx, cy, r, from, to, options?)`](../src/ink/pen.mjs#L94) | Portion of a circle. Angles are **radians**. |
-| Ink | [`blot(x, y, r, options?)`](../src/ink/pen.mjs#L96) | Ink dot. Set `ink`, `opacity`, `squash` and `turn`. |
-| Ink | [`group(body, extra?)`](../src/ink/pen.mjs#L100) | Wrap SVG in a group. `extra` supplies raw attributes. |
-| Ink | [`quill(points, width?)`](../src/ink/pen.mjs#L107) | SVG path data for a pen stroke that swells and thins. Fill it with ink. `width` is a number, a list of widths from end to end or a function of the position from 0 to 1, in pixels. |
-| Ink | [`flick(a, b, width?, bend?)`](../src/ink/pen.mjs#L122) | Path data for a quick stroke that starts at full width and tapers to nothing. `bend` bows it by a fraction of its length. |
+| Ink | [`path(points, options?)`](../src/ink/pen.mjs#L39) | SVG path data through cell points. Configure `closed`, `waver`, `step` and `seed`. |
+| Ink | [`line(points, options?)`](../src/ink/pen.mjs#L64) | Connected strokes, optionally dashed. |
+| Ink | [`poly(points, options?)`](../src/ink/pen.mjs#L65) | Closed polygon with stroke and optional fill. |
+| Ink | [`rect(x, y, w, h, options?)`](../src/ink/pen.mjs#L70) | Rectangle. `turn` rotates around the center. |
+| Ink | [`circle(cx, cy, r, options?)`](../src/ink/pen.mjs#L82) | Ring or disc. Add `ry` for an ellipse, `rough` for irregularity or `n` to set the vertex count. |
+| Ink | [`arc(cx, cy, r, from, to, options?)`](../src/ink/pen.mjs#L83) | Portion of a circle. Angles are **radians**. |
+| Ink | [`blot(x, y, r, options?)`](../src/ink/pen.mjs#L85) | Ink dot. Set `ink`, `opacity`, `squash` and `turn`. |
+| Ink | [`group(body, extra?)`](../src/ink/pen.mjs#L89) | Wrap SVG in a group. `extra` supplies raw attributes. |
+| Ink | [`quill(points, width?)`](../src/ink/pen.mjs#L96) | SVG path data for a pen stroke that swells and thins. Fill it with ink. `width` is a number, a list of widths from end to end or a function of the position from 0 to 1, in pixels. |
+| Ink | [`flick(a, b, width?, bend?)`](../src/ink/pen.mjs#L111) | Path data for a quick stroke that starts at full width and tapers to nothing. `bend` bows it by a fraction of its length. |
 
 ## Maps of lands
 
@@ -366,7 +366,7 @@ and adds the paper and frame. The [library guide](../README.md#maps-of-lands) ha
 | Style | Function | Use and variations |
 | --- | --- | --- |
 | Atlas | [`chart({ cols, rows, parts?, inset?, frame?, round?, aged?, seed? })`](../src/atlas/chart.mjs#L48) | Complete map as SVG. `frame` is a [kind of frame](#frames-titles-and-compasses), its options, or `false` for none. `inset` is the margin in cells, as one number or `[left, top, right, bottom]`. Use `round: true` for a circular map and `aged: false` for clean paper. |
-| Atlas | [`clashes(parts, field?)`](../src/atlas/part.mjs#L161) | List the placed things and names that overlap, cross a shore or run off the [field](#frames-titles-and-compasses), and by how many cells. Print it while you arrange a map. |
+| Atlas | [`clashes(parts, field?)`](../src/atlas/part.mjs#L171) | List the placed things and names that overlap, cross a shore or run off the [field](#frames-titles-and-compasses), and by how many cells. Print it while you arrange a map. |
 
 ![A round world of three continents inside a rim of runes](gallery/chart-world.jpg)
 
@@ -462,7 +462,7 @@ Each symbol stands with its foot at `x, y`. `size` is roughly its height in cell
 | Atlas | [`camp(x, y, size?)`](../src/atlas/places.mjs#L100) | Three tents. |
 | Atlas | [`beacon(x, y, size?, { fire }?)`](../src/atlas/places.mjs#L106) | Lit beacon. `fire` sets the color of the flames. |
 | Atlas | [`mill(x, y, size?)`](../src/atlas/places.mjs#L112) | Windmill. |
-| Atlas | [`sketch(x, y, size, { fill }?)`](../src/atlas/part.mjs#L85) | Pens for a [symbol of your own](#a-symbol-of-your-own). |
+| Atlas | [`sketch(x, y, size, { fill }?)`](../src/atlas/part.mjs#L95) | Pens for a [symbol of your own](#a-symbol-of-your-own). |
 
 #### A symbol of your own
 
@@ -529,7 +529,7 @@ finite number. Fractions such as `0.5` work. The default is 2 cells for a grid a
 | Atlas | [`squares(field, { every, named, opacity }?)`](../src/atlas/marginalia.mjs#L137) | Lettered and numbered squares for reckoning distance. |
 | Atlas | [`pointer(x, y, turn?, { length, words, size }?)`](../src/atlas/marginalia.mjs#L151) | Fletched arrow to somewhere off the map. Its head is at `x, y` and `turn` is clockwise from east. |
 | Atlas | [`hand(x, y, turn?, { size }?)`](../src/atlas/marginalia.mjs#L165) | Pointing hand with its fingertip at `x, y`. |
-| Atlas | [`atop(part)`](../src/atlas/part.mjs#L74) | Lay a drawing over everything, including the frame, to decorate the margins. |
+| Atlas | [`atop(part)`](../src/atlas/part.mjs#L84) | Lay a drawing over everything, including the frame, to decorate the margins. |
 
 ### Ships and beasts
 
@@ -549,37 +549,23 @@ finite number. Fractions such as `0.5` work. The default is 2 cells for a grid a
 
 ### Atlas parts and geometry
 
-Use these to add your own drawings to a chart. From the bottom up, the layers of a part are
-`shoals`, `sea`, `land`, `shore`, `banks`, `water`, `ground`, `ways`, `wash`, `panels`, `names` and
-`over`. [part.mjs](../src/atlas/part.mjs) says what goes in each and how a part asks for room. It also
-exports `LAND`, `SEA`, `RED` and `TINTS`.
+Use these to add your own drawings to a chart. From the bottom up, the layers of
+a part are `shoals`, `sea`, `land`, `shore`, `banks`, `water`, `ground`, `ways`, `shade`, `marks`, `wash`,
+`panels`, `names` and `over`. [part.mjs](../src/atlas/part.mjs) says what goes in each and how a part asks
+for room. It also exports `LAND`, `SEA`, `RED` and `TINTS`. The Atlas entry point includes the
+[shared geometry](#shared-geometry) as well.
 
 | Style | Function | Use and variations |
 | --- | --- | --- |
-| Atlas | [`stand(x, y, w, h, svg)`](../src/atlas/part.mjs#L69) | Drawing that stands on the ground at `x, y` and is sorted by depth with the rest. |
-| Atlas | [`strewn(parts, loose?)`](../src/atlas/part.mjs#L99) | Turn standing drawings into strewn ones that keep to `land` (default) or `sea` and give way. |
-| Atlas | [`part(layers)`](../src/atlas/part.mjs#L51) | Make a part from SVG sorted by layer. |
-| Atlas | [`together(...parts)`](../src/atlas/part.mjs#L55) | Join parts into one. Opens up lists and skips false values. |
-| Atlas | [`named(part, name)`](../src/atlas/part.mjs#L72) | Give a part one name, by which `clashes` knows all of it. Use it to join a drawing and its label. |
-| Atlas | [`settled(part)`](../src/atlas/part.mjs#L135) | Standing drawings that remain once the strewn ones have given way. |
-| Atlas | [`standing(marks?)`](../src/atlas/part.mjs#L102) | SVG of standing drawings from the farthest to the nearest. |
-| Atlas | [`smooth(points, { closed, step }?)`](../src/atlas/geometry.mjs#L24) | Curve through points, as more points. |
-| Atlas | [`ragged(points, { closed, rough, step, ease, seed }?)`](../src/atlas/geometry.mjs#L50) | Break a line into bays and headlands, without letting it cross itself. `ease` rounds them off, and leaves out any that turn back on themselves. |
-| Atlas | [`rounded(area)`](../src/atlas/geometry.mjs#L177) | Round off an outline of a few corners. |
-| Atlas | [`course(points)`](../src/atlas/geometry.mjs#L116) | Measure a line. Returns its `length`, `at(distance)` as `[x, y, heading]` in radians and points `every(step)`. |
-| Atlas | [`crossing(a, b)`](../src/atlas/geometry.mjs#L152) | First place line `a` crosses line `b`, as `[x, y, heading]` in degrees. Throws if they never meet. |
-| Atlas | [`meeting(a, b)`](../src/atlas/geometry.mjs#L145) | Same as `crossing`, but returns `null` if they never meet. |
-| Atlas | [`nearest(points, [x, y])`](../src/atlas/geometry.mjs#L131) | Nearest place on a line, as `[x, y, distance]`. |
-| Atlas | [`inside(area, x, y)`](../src/atlas/geometry.mjs#L160) | Whether a point lies in an area. |
-| Atlas | [`bounds(points)`](../src/atlas/geometry.mjs#L169) | Box around points, as `[left, top, right, bottom]`. |
-| Atlas | [`scatter(area, gap, { squash, seed, stray }?)`](../src/atlas/geometry.mjs#L183) | Points spread over an area. They stay the same when its outline changes. |
-| Atlas | [`mix(a, b, t)`](../src/atlas/geometry.mjs#L10) | Point a fraction `t` of the way from `a` to `b`. |
-| Atlas | [`seedAt(x, y, seed?)`](../src/atlas/geometry.mjs#L12) | Seed for whatever stands at a point. |
-| Atlas | [`trace(points, closed?)`](../src/atlas/geometry.mjs#L15) | SVG path data straight through points on the warped sheet. |
-| Atlas | [`field([left, top, right, bottom], step, value?)`](../src/atlas/geometry.mjs#L197) | Lattice of values such as heights. |
-| Atlas | [`reading(field, x, y)`](../src/atlas/geometry.mjs#L205) | Value of a field at any point. |
-| Atlas | [`isolines(field, level)`](../src/atlas/geometry.mjs#L247) | Lines along which a field has one value. |
-| Atlas | [`soundings(shores, reach, step?)`](../src/atlas/geometry.mjs#L214) | Field of distances from the nearest shore, negative on land. |
+| Atlas | [`stand(x, y, w, h, svg)`](../src/atlas/part.mjs#L79) | Drawing that stands on the ground at `x, y` and is sorted by depth with the rest. |
+| Atlas | [`strewn(parts, loose?)`](../src/atlas/part.mjs#L109) | Turn standing drawings into strewn ones that keep to `land` (default) or `sea` and give way. |
+| Atlas | [`part(layers)`](../src/atlas/part.mjs#L54) | Make a part from SVG sorted by layer. |
+| Atlas | [`together(...parts)`](../src/atlas/part.mjs#L65) | Join parts into one. Opens up lists and skips false values. |
+| Atlas | [`named(part, name)`](../src/atlas/part.mjs#L82) | Give a part one name, by which `clashes` knows all of it. Use it to join a drawing and its label. |
+| Atlas | [`settled(part)`](../src/atlas/part.mjs#L145) | Standing drawings that remain once the strewn ones have given way. |
+| Atlas | [`standing(marks?)`](../src/atlas/part.mjs#L112) | SVG of standing drawings from the farthest to the nearest. |
+| Atlas | [`shadow(shade?, marks?)`](../src/atlas/part.mjs#L58) | The shade of standing drawings, on the ground under all of them. |
+| Atlas | [`trace(points, closed?)`](../src/atlas/geometry.mjs#L10) | SVG path data straight through points on the warped sheet. |
 
 ## Geometry and helpers
 
@@ -602,21 +588,77 @@ in radians.
 | Ink | [`rectCells([x, y, w, h])`](../src/ink/plan.mjs#L19) | Enumerate cells in a rectangle. |
 | Ink | [`ellipseCells([cx, cy, rx, ry])`](../src/ink/plan.mjs#L24) | Enumerate cells with centers in the ellipse. |
 | Ink | [`standing(plan, sizes?)`](../src/ink/plan.mjs#L235) | Validate placement with `place(what, room, [x, y], size?)` and inspect `problems`. A size is a side length in cells or a name in the size table. See [the hall](../examples/hall.mjs). |
-| Ink | [`pt(x, y)`](../src/ink/pen.mjs#L32) | Convert cell coordinates to pixels on the warped sheet. |
-| Ink | [`f(n)`](../src/ink/pen.mjs#L30) | Round to one decimal. |
-| Ink | [`rectPoints(x, y, w, h, turn?)`](../src/ink/pen.mjs#L77) | Four rectangle corners rotated about the center. |
-| Ink | [`ringPoints(cx, cy, rx, ry?, options?)`](../src/ink/pen.mjs#L82) | Ellipse or arc vertices. Set the count `n`, angles `from` and `to` in radians, `rough` and `seed`. |
-| Ink | [`polar(cx, cy, r, a)`](../src/ink/pen.mjs#L130) | Offset point at radius `r` and angle `a` in radians. |
-| Ink | [`deg(d)`](../src/ink/pen.mjs#L131) | Convert degrees to radians. |
-| Ink | [`soften(points, free, rounds?)`](../src/ink/pen.mjs#L135) | Smooth selected corners of a loop. A flag in `free` controls each point. |
-| Ink | [`hash(x, y, s?)`](../src/ink/pen.mjs#L15) | Repeatable value at an integer lattice point, with optional seed. |
-| Ink | [`noise(x, y, s?)`](../src/ink/pen.mjs#L22) | Smooth noise interpolated across lattice points. |
-| Ink | [`withSheet(draw)`](../src/ink/pen.mjs#L42) | Run a drawing callback with a fresh count of clip IDs. `sheet` does this automatically. |
-| Ink | [`nextClip()`](../src/ink/pen.mjs#L43) | Get a distinct sequence number for a clip ID inside a sheet. |
-| Ink | [`fontFaces(fonts?)`](../src/ink/pen.mjs#L165) | Embed bundled typefaces in SVG definitions for custom lettering. Defaults to `fell`, `sc` and `title`. |
-| Ink | [`fontFile(font, italic?)`](../src/ink/pen.mjs#L164) | Bytes of a bundled WOFF2 font. |
+| Ink | [`pt(x, y)`](../src/ink/pen.mjs#L21) | Convert cell coordinates to pixels on the warped sheet. |
+| Ink | [`f(n)`](../src/ink/pen.mjs#L19) | Round to one decimal. |
+| Ink | [`rectPoints(x, y, w, h, turn?)`](../src/ink/pen.mjs#L66) | Four rectangle corners rotated about the center. |
+| Ink | [`ringPoints(cx, cy, rx, ry?, options?)`](../src/ink/pen.mjs#L71) | Ellipse or arc vertices. Set the count `n`, angles `from` and `to` in radians, `rough` and `seed`. |
+| Ink | [`polar(cx, cy, r, a)`](../src/ink/pen.mjs#L119) | Offset point at radius `r` and angle `a` in radians. |
+| Ink | [`deg(d)`](../src/ink/pen.mjs#L120) | Convert degrees to radians. |
+| Ink | [`soften(points, free, rounds?)`](../src/ink/pen.mjs#L124) | Smooth selected corners of a loop. A flag in `free` controls each point. |
+| Ink | [`withSheet(draw)`](../src/ink/pen.mjs#L31) | Run a drawing callback with a fresh count of clip IDs. `sheet` does this automatically. |
+| Ink | [`nextClip()`](../src/ink/pen.mjs#L32) | Get a distinct sequence number for a clip ID inside a sheet. |
+| Ink | [`fontFaces(fonts?)`](../src/ink/pen.mjs#L154) | Embed bundled typefaces in SVG definitions for custom lettering. Defaults to `fell`, `sc` and `title`. |
+| Ink | [`fontFile(font, italic?)`](../src/ink/pen.mjs#L153) | Bytes of a bundled WOFF2 font. |
 | Ink | [`letters(words, { font, italic }?)`](../src/ink/letters.mjs#L57) | Split words into `{ letter, width }` with widths in ems. Counts an entity such as `&amp;` as one letter. |
 | Ink | [`measure(words, { size, spacing, font, italic }?)`](../src/ink/letters.mjs#L68) | Width in cells of words set with `text`. |
+
+### Shared geometry
+
+Every style can use these from `@battlecorp/battlemat-atlas/core`. Points, lines and areas are in cells.
+Atlas also exports the functions that work on lines and fields, and Ink exports `hash` and `noise`.
+
+| Style | Function | Use and variations |
+| --- | --- | --- |
+| Core | [`rng(seed)`](../src/core/random.mjs#L3) | Generator of repeatable random numbers from 0 to 1. |
+| Core | [`idOf(kind, text)`](../src/core/random.mjs#L13) | ID for a mask or clip, from the text of what it holds. |
+| Core | [`hash(x, y, s?)`](../src/core/random.mjs#L24) | Repeatable value at an integer lattice point, with optional seed. |
+| Core | [`noise(x, y, s?)`](../src/core/random.mjs#L31) | Smooth noise interpolated across lattice points. |
+| Core | [`seedAt(x, y, seed?)`](../src/core/random.mjs#L37) | Seed for whatever stands at a point. |
+| Core | [`mix(a, b, t)`](../src/core/geometry.mjs#L10) | Point a fraction `t` of the way from `a` to `b`. |
+| Core | [`smooth(points, { closed, step }?)`](../src/core/geometry.mjs#L16) | Curve through points, as more points. |
+| Core | [`ragged(points, { closed, rough, step, ease, seed }?)`](../src/core/geometry.mjs#L42) | Break a line into bays and headlands, without letting it cross itself. `ease` rounds them off, and leaves out any that turn back on themselves. |
+| Core | [`rounded(area)`](../src/core/geometry.mjs#L179) | Round off an outline of a few corners. |
+| Core | [`course(points)`](../src/core/geometry.mjs#L108) | Measure a line. Returns its `length`, `at(distance)` as `[x, y, heading]` in radians and points `every(step)`. |
+| Core | [`beside(points, off, step?)`](../src/core/geometry.mjs#L125) | Line that runs beside another, `off` cells to the right of its way, or to the left if `off` is negative. |
+| Core | [`crossing(a, b)`](../src/core/geometry.mjs#L154) | First place line `a` crosses line `b`, as `[x, y, heading]` in degrees. Throws if they never meet. |
+| Core | [`meeting(a, b)`](../src/core/geometry.mjs#L153) | Same as `crossing`, but returns `null` if they never meet. |
+| Core | [`meetings(a, b)`](../src/core/geometry.mjs#L145) | Every place where line `a` crosses line `b`, each as `[x, y, heading]` in degrees. |
+| Core | [`nearest(points, [x, y])`](../src/core/geometry.mjs#L131) | Nearest place on a line, as `[x, y, distance]`. |
+| Core | [`inside(area, x, y)`](../src/core/geometry.mjs#L162) | Whether a point lies in an area. |
+| Core | [`bounds(points)`](../src/core/geometry.mjs#L171) | Box around points, as `[left, top, right, bottom]`. |
+| Core | [`scatter(area, gap, { squash, seed, stray }?)`](../src/core/geometry.mjs#L185) | Points spread over an area. They stay the same when its outline changes. |
+| Core | [`field([left, top, right, bottom], step, value?)`](../src/core/geometry.mjs#L199) | Lattice of values such as heights. |
+| Core | [`reading(field, x, y)`](../src/core/geometry.mjs#L207) | Value of a field at any point. |
+| Core | [`isolines(field, level)`](../src/core/geometry.mjs#L249) | Lines along which a field has one value. |
+| Core | [`soundings(shores, reach, step?)`](../src/core/geometry.mjs#L216) | Field of distances from the nearest shore, negative on land. |
+| Core | [`box(x, y, w, h, turn?)`](../src/core/polygon.mjs#L34) | Rectangle around its middle, as an area. |
+| Core | [`round(x, y, rx, ry?, sides?)`](../src/core/polygon.mjs#L39) | Circle or ellipse, as an area. |
+| Core | [`laid(points, x, y, turn?)`](../src/core/polygon.mjs#L31) | Set down points drawn around their own middle at `x, y`, turned clockwise in degrees. |
+| Core | [`extent(area)`](../src/core/polygon.mjs#L17) | Square cells that an area covers. |
+| Core | [`centre(area)`](../src/core/polygon.mjs#L20) | Middle of an area, where it would balance. |
+| Core | [`turning(area)`](../src/core/polygon.mjs#L15) | Twice the area, positive if its outline runs clockwise. |
+| Core | [`clockwise(area)`](../src/core/polygon.mjs#L18) | The same outline, turned to run clockwise. |
+| Core | [`convex(area)`](../src/core/polygon.mjs#L27) | Whether an area has no hollows. |
+| Core | [`hull(points)`](../src/core/polygon.mjs#L42) | Smallest convex area around some points. |
+| Core | [`lie(area)`](../src/core/polygon.mjs#L81) | How an area lies, as the `[heading, length, width]` of the smallest box around it. |
+| Core | [`reach(area, [x, y], heading)`](../src/core/polygon.mjs#L55) | Distance from a point to the outline in one direction, and the index of the side it meets. |
+| Core | [`strokes(area, heading, gap)`](../src/core/polygon.mjs#L69) | Parallel lines that hatch an area, each as two points. |
+| Core | [`pieces(area)`](../src/core/polygon.mjs#L108) | Cut an area into convex pieces. |
+| Core | [`common(a, b)`](../src/core/polygon.mjs#L93) | Area that two convex areas share. |
+| Core | [`overlap(a, b)`](../src/core/polygon.mjs#L125) | Square cells that two areas share. |
+| Core | [`meets(a, b)`](../src/core/polygon.mjs#L133) | Whether two areas overlap. |
+| Core | [`holds(outer, inner)`](../src/core/polygon.mjs#L138) | Whether one area lies inside another. |
+| Core | [`offEdge(area, [x, y])`](../src/core/polygon.mjs#L140) | Distance from a point to the outline of an area. |
+| Core | [`between(a, b)`](../src/core/polygon.mjs#L149) | Distance between two areas, 0 if they meet. |
+| Core | [`misses(line, width, areas)`](../src/core/polygon.mjs#L151) | Whether a line keeps at least `width` cells from each of some areas. |
+| Core | [`groundOf(thing)`](../src/core/polygon.mjs#L155) | Areas that something takes up. Accepts an area, `{ x, y, w, h }`, `{ x, y, r }`, `{ line, width }`, or anything with an `outline` or an `area`. |
+| Core | [`severed(area, line)`](../src/core/polygon.mjs#L164) | Cut an area in two along a line, as `[right, left]`. |
+| Core | [`within(area, line)`](../src/core/polygon.mjs#L170) | Runs of a line that lie inside an area. |
+| Core | [`parted(area, ways?, taken?, { step, least }?)`](../src/core/polygon.mjs#L232) | What is left of an area between some ways, each `{ line, width }`, and some areas that are taken. |
+| Core | [`inset(area, by, options?)`](../src/core/polygon.mjs#L264) | Areas left inside an outline once `by` cells are taken off all around. |
+| Core | [`around(area, by, step?)`](../src/core/polygon.mjs#L267) | Outline `by` cells outside an area, with rounded corners. |
+| Core | [`plain(points, by?, closed?)`](../src/core/polygon.mjs#L191) | Leave out the points of a line that lie within `by` cells of it. |
+| Core | [`blend(a, b, t)`](../src/core/color.mjs#L3) | Color a fraction `t` of the way from one to another, each as `#rrggbb`. |
 
 ## Contributing a drawing
 
@@ -627,7 +669,8 @@ in radians.
    and existing call sites.
 3. **Add a shared primitive** for a distinct object that other maps could use.
    Choose the style and module by purpose. Export new drawings through
-   `src/paint.mjs`, `src/ink.mjs` or `src/atlas/chart.mjs`. Keep
+   `src/paint.mjs`, `src/ink.mjs` or `src/atlas/chart.mjs`,
+   and geometry that any style could use through `src/core.mjs`. Keep
    style-specific units and anchoring explicit.
 4. **Keep one-off artwork local** to an adventure. A particular dungeon's title,
    clues or arrangement of symbols can live in its map module. Move a drawing

@@ -21,7 +21,7 @@
 import { CELL, f, fontFaces, FACES } from '../ink/pen.mjs'
 import { idOf } from '../core/random.mjs'
 import { paper, paperDefs } from '../ink/sheet.mjs'
-import { together, settled, standing, LAND, SEA } from './part.mjs'
+import { together, settled, standing, shadow, LAND, SEA } from './part.mjs'
 import { frame as framed, fieldOf } from './marginalia.mjs'
 
 export * from './geometry.mjs'
@@ -46,7 +46,7 @@ export * from './marginalia.mjs'
 //   seed         for the ageing of it
 // Where no part has any land to it, the whole of the sheet is land.
 export function chart({ cols, rows, parts = [], inset = 1, frame = 'ruled', round = false, aged = true, seed = 5 }) {
-  const width = cols * CELL, height = rows * CELL, all = together(parts)
+  const width = cols * CELL, height = rows * CELL, all = together(parts), marks = settled(all)
   const box = frame ? fieldOf(cols, rows, inset, round) : null
   const border = box ? framed(box, { round, ...(typeof frame === 'object' ? frame : { kind: frame }) }) : { over: '' }
   const layer = (name) => all[name] ?? ''
@@ -58,7 +58,7 @@ export function chart({ cols, rows, parts = [], inset = 1, frame = 'ruled', roun
   const dry = (all.lands ?? []).length > 0, inland = (body) => (dry ? within('land', body) : body), water = inland(layer('water'))
   const sheet = `<rect width="${width}" height="${height}"`, blank = `maskUnits="userSpaceOnUse" x="0" y="0" width="${width}" height="${height}">${sheet} fill="#fff"/>`
   const map = `${layer('shoals')}${dry ? layer('land') : `${sheet} fill="${LAND}"/>`}${water}
-<g mask="url(#${id}-gaps)">${layer('sea')}<g${dry ? ` mask="url(#${id}-mouths)"` : ''}>${layer('shore')}</g>${inland(layer('banks'))}${water}${inland(layer('ground'))}${layer('ways')}${standing(settled(all))}</g>
+<g mask="url(#${id}-gaps)">${layer('sea')}<g${dry ? ` mask="url(#${id}-mouths)"` : ''}>${layer('shore')}</g>${inland(layer('banks'))}${water}${inland(layer('ground'))}${layer('ways')}${shadow(all.shade, marks)}${standing(marks)}</g>
 <g style="mix-blend-mode:multiply">${inland(layer('wash'))}</g>`
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${f(width)}" height="${f(height)}" viewBox="0 0 ${f(width)} ${f(height)}">
 <defs>${fonts.length ? fontFaces(fonts) : ''}${aged ? paperDefs(seed) : ''}

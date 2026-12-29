@@ -49,8 +49,9 @@ a tree in profile. You can also import a single style directly.
 Coordinates start at the top left. The x axis runs right and y runs down.
 The [reference](docs/graphics.md) lists parameters, units and variations for
 each drawing. Use the same seed to reproduce a map. The `/core` entry point
-provides `rng(seed)` for repeatable randomness and `idOf(kind, text)` for
-naming SVG masks and clips by their contents.
+provides `rng(seed)` for repeatable randomness, `idOf(kind, text)` for
+naming SVG masks and clips by their contents, and the
+[geometry](docs/graphics.md#shared-geometry) that the styles share.
 
 ### Color maps
 
