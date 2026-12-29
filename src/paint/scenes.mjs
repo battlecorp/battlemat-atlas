@@ -10,6 +10,7 @@ import { leaves, moss, brambles, mud, tracks } from './cover.mjs'
 import { tent, bedroll, palisade, lookout, torch, stall, blanket, fountain } from './camps.mjs'
 import { column, paved, podium, stoneWall } from './ruins.mjs'
 import { hull, raisedDeck, hole, hatch, ladder, steps, mast, spar, yard, rigging, cannon, helm, capstan, anchor, coil, skiff, gangplank, grapnel, lantern, bulkhead, bars, panes, bunk, hammock, stove, laidTable } from './ships.mjs'
+import { boards, timberWall } from './rooms.mjs'
 import { waves, shoal, seaRock, coral, whirlpool, wake, flotsam } from './sea.mjs'
 import { door, stool, crate, barrel, sack, chest, cart, weaponRack, campfire, glow, well, statue, altar, brazier } from './props.mjs'
 import { px, f, at } from './drawing.mjs'
@@ -33,7 +34,7 @@ const DRAWN = {
   // A few of the older things are placed by a corner, or by the cell they stand in.
   crate: ['low', (t) => crate(t.x - 0.5, t.y - 0.5, t.r * 2, t.turn)], barrel: ['low', (t) => barrel(t.x - 0.5, t.y - 0.5, t.r * 0.95)], sack: ['low', (t) => sack(t.x, t.y, t.turn)], chest: ['low', (t) => chest(t.x - 0.5, t.y - 0.5, t.turn, t)], cart: ['low', (t, r) => cart(...laid([[0.33, 0]], t.x, t.y, t.turn)[0], t.turn, r)], rack: ['low', (t, r) => at(t.x, t.y, t.turn, weaponRack(-t.w / 2, -0.24, t.w, r))],
   well: ['low', (t, r) => well(t.x, t.y, r)], fountain: ['low', (t, r) => fountain(t.x, t.y, t.r, r)], stall: ['low', (t, r) => stall(t.x, t.y, t.turn, r, t)], blanket: ['low', (t, r) => blanket(t.x, t.y, t.turn, r, t)],
-  wall: ['low', (t, r) => stoneWall(t.line, t.width, r, t)], column: ['low', (t, r) => column(t.x, t.y, t.r, r, { state: t.state, turn: t.fall, length: t.length })], statue: ['low', (t) => statue(t.x, t.y, t.turn)], altar: ['low', (t) => at(t.x, t.y, t.turn, altar(-t.w / 2, -t.d / 2, t.w, t.d))], brazier: ['low', (t) => (t.lit ? glow(t.x, t.y, 2) : '') + brazier(t.x, t.y)],
+  boards: ['ground', (t, r) => boards(t.area, r, t)], wall: ['low', (t, r) => (t.of === 'timber' ? timberWall(t.lines ?? t.line, t) : (t.lines ?? [t.line]).map((line) => stoneWall(line, t.width, r, t)).join(''))], column: ['low', (t, r) => column(t.x, t.y, t.r, r, { state: t.state, turn: t.fall, length: t.length })], statue: ['low', (t) => statue(t.x, t.y, t.turn)], altar: ['low', (t) => at(t.x, t.y, t.turn, altar(-t.w / 2, -t.d / 2, t.w, t.d))], brazier: ['low', (t) => (t.lit ? glow(t.x, t.y, 2) : '') + brazier(t.x, t.y)],
   // The sea, and the ships on it.
   waves: ['ground', (t, r) => waves(t.area, r, t)], shoal: ['ground', (t, r) => shoal(t.area, r, t)], whirlpool: ['ground', (t, r) => whirlpool(t.x, t.y, t.r, r, t)], wake: ['ground', (t, r) => wake(t.line, t.width, r, { ...t, bow: t.at })], flotsam: ['ground', (t, r) => flotsam(t.x, t.y, t.turn, r, { what: t.what, size: t.r })], coral: ['ground', (t, r) => coral(t.x, t.y, t.r, r, t)], rock: ['low', (t, r) => seaRock(t.x, t.y, t.r, r, t)],
   hull: ['ground', (t, r) => hull(t.outline, t.floor, r, t)], castle: ['ground', (t, r) => raisedDeck(t.area, r, t)], hole: ['ground', (t, r) => hole(t.area, r, t)], hatch: ['ground', (t) => hatch(t.x, t.y, t.turn, t)], ladder: ['ground', (t) => ladder(t.x, t.y, t.turn, t)], steps: ['ground', (t) => steps(t.x, t.y, t.turn, t)],

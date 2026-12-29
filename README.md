@@ -1,9 +1,9 @@
 # Battlemat Atlas
 
-Draw fantasy world maps, towns, dungeons and battle maps with JavaScript. Each style
+Draw fantasy world maps, towns, ships, dungeons and battle maps with JavaScript. Each style
 produces SVG in Node.js. The optional Chromium renderer saves PNG, JPEG and WebP.
 
-[Browse the illustrated reference](docs/graphics.md) · [See maps of lands](docs/graphics.md#maps-of-lands) and [towns](docs/graphics.md#towns) · [Explore the examples](examples/)
+[Browse the illustrated reference](docs/graphics.md) · [See maps of lands](docs/graphics.md#maps-of-lands), [towns](docs/graphics.md#towns), [scenes](docs/graphics.md#scenes-that-arrange-themselves) and [ships](docs/graphics.md#ships-and-the-sea) · [Explore the examples](examples/)
 
 ![Harrowmark, a regional map with mountain ranges, forests, rivers, roads and towns](docs/gallery/chart-region.jpg)
 
@@ -124,8 +124,47 @@ const svg = townMap({ cols: 24, rows: 17, parts: [oldTown] })
 ```
 
 Add walls, canals, quays, gardens and farms around it, and names from Atlas.
-The [three larger examples](examples/towns.mjs) are a village, a walled market
-town and the harbor quarter of a port. [View their illustrations](docs/graphics.md#towns).
+The [four larger examples](examples/towns.mjs) are a village, a walled market
+town, the harbor quarter of a port and a castle. [View their illustrations](docs/graphics.md#towns).
+
+### Scenes that arrange themselves
+
+![A camp of outlaws in a clearing at dusk, with its fire lit](docs/gallery/scene-dusk.jpg)
+
+Woods, camps, markets, temples, mountain passes and ships can lay themselves out.
+Each is a function in `/core` that returns a list of things and where they stand.
+`scene` draws the same list in Paint or in Ink. Whatever you place yourself
+stays put, and the rest makes room for it.
+
+```js
+import { campOf, lightsOf, woodsOf } from '@battlecorp/battlemat-atlas/core'
+import { fieldMap, scene } from '@battlecorp/battlemat-atlas/paint'
+
+const glade = [[4, 3], [14, 3], [14, 9], [4, 9]]
+const camp = campOf(glade, { style: 'bandits', seed: 6 })
+const wood = woodsOf([[0, 0], [18, 0], [18, 12], [0, 12]], {
+  biome: 'woodland', clear: [glade], seed: 4,
+})
+const svg = fieldMap({
+  cols: 18, rows: 12, body: scene(wood, camp),
+  lighting: { ambient: 'dusk', ...lightsOf(camp) },
+})
+```
+
+Every whole map takes `lighting`, for a town at night as well as a cellar by torchlight.
+Without it a map looks as it always has. See [scenes](docs/graphics.md#scenes-that-arrange-themselves),
+[wild country](docs/graphics.md#wild-country), [heights and slopes](docs/graphics.md#heights-and-slopes),
+[light and dark](docs/graphics.md#light-and-dark) and [ships](docs/graphics.md#ships-and-the-sea).
+
+### From one map to the next
+
+![The Drowned Lamp, a tavern on the quay of a port, by night](docs/gallery/scene-tavern.jpg)
+
+A journey can go from a country to a cellar on maps that agree with each other.
+`houseOf` takes any building of a town and returns its rooms, walls, doors and
+windows for a battle map. [The journey example](examples/journey.mjs) finds a port on
+a regional map, walks its streets, enters this tavern in Paint and climbs down to a cellar
+in Ink. [See the four maps side by side](docs/graphics.md#from-one-map-to-the-next).
 
 ## Raster images
 
@@ -176,7 +215,6 @@ On Linux, include `--with-deps` when installing Chromium if system libraries
 are missing. Font availability and browser versions can affect raster output.
 See [contributing a drawing](docs/graphics.md#contributing-a-drawing) for
 guidance on reusing a primitive, adding a variation and extending the gallery.
-[Issue #1](https://github.com/battlecorp/battlemat-atlas/issues/1) outlines planned additions.
 
 ## Licenses
 

@@ -52,14 +52,15 @@ const opened = (things) => things.flatMap((one) => (Array.isArray(one) && typeof
 export const entriesOf = (area, paths) => paths.flatMap(({ line }) => meetings([...area, area[0]], line).map(([x, y]) => { const [mx, my] = centre(area); return [x, y, (Math.atan2(my - y, mx - x) * 180) / Math.PI] }))
 
 // What in a thing or a layout is a place, or is made of them, and what is a heading.
-const PLACES = ['outline', 'floor', 'area', 'areas', 'line', 'lines', 'ladders', 'rails', 'at', 'hearth', 'middle', 'glade', 'altar', 'way', 'road', 'gorge', 'bridges', 'cave', 'hulls', 'things', 'rooms', 'decks', 'links', 'broken'], FACES = ['entrance', 'entrances'], TURNS = ['turn', 'fall']
+const PLACES = ['outline', 'floor', 'area', 'areas', 'line', 'lines', 'ladders', 'rails', 'at', 'hearth', 'middle', 'glade', 'altar', 'way', 'road', 'gorge', 'bridges', 'cave', 'hulls', 'things', 'rooms', 'door', 'doors', 'windows', 'decks', 'links', 'broken'], FACES = ['entrance', 'entrances'], TURNS = ['turn', 'fall']
 // A thing, a list of them, a layout or an outline, set down somewhere else: turned about
 // 0, 0 clockwise in degrees, and then moved by x and y. What each thing looks like stays as
-// it was. The `land` of a pass is left out, as its heights are for where it lay.
+// it was. What only holds for where it lay is left out: the `land` of a pass, and the
+// `rects`, `cols`, `rows` and `up` of a house.
 export function moved(one, x = 0, y = 0, turn = 0) {
   if (Array.isArray(one)) return typeof one[0] === 'number' ? [...laid([one], x, y, turn)[0], ...one.slice(2)] : one.map((each) => moved(each, x, y, turn))
   if (one === null || typeof one !== 'object') return one
-  const { land, ...there } = one, faced = (entry) => (typeof entry[0] === 'number' ? [...laid([entry], x, y, turn)[0], entry[2] + turn] : entry.map(faced))
+  const { land, rects, cols, rows, up, ...there } = one, faced = (entry) => (typeof entry[0] === 'number' ? [...laid([entry], x, y, turn)[0], entry[2] + turn] : entry.map(faced))
   for (const key of PLACES) if (there[key]) there[key] = moved(there[key], x, y, turn)
   for (const key of FACES) if (there[key]) there[key] = faced(there[key])
   for (const key of TURNS) if (there[key] !== undefined) there[key] += turn

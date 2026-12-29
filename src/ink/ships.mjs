@@ -3,31 +3,27 @@
 // page at turn 0. Sizes are in cells, and what is left to chance comes from the place.
 import { INK, PAPER, FLOOR, pt, f, line, poly, circle, blot, flick, polar, TAU } from './pen.mjs'
 import { WASH, table } from './props.mjs'
+import { boards } from './rooms.mjs'
 import { hash, seedAt } from '../core/random.mjs'
 import { mix, course, smooth } from '../core/geometry.mjs'
-import { laid, strokes, centre } from '../core/polygon.mjs'
+import { laid, centre } from '../core/polygon.mjs'
 import { hullOf } from '../core/ship.mjs'
 
 const known = (name, all, what) => { if (!all.includes(name)) throw new Error(`there is no such ${what} as ${name}: choose from ${all.join(', ')}`) }
 const about = (x, y, turn = 0) => (...points) => laid(points, x, y, turn), ink = (d, fill = INK) => `<path d="${d}" fill="${fill}"/>`, at = ([x, y]) => pt(x, y).map(f).join(' ')
 // The corners of a box w across and d deep about 0, 0.
 const box = (w, d) => [[-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, d / 2], [-w / 2, d / 2]]
-// Long thin strokes over a deck for its planks, with the end of one here and there.
-const planks = (area, turn, gap = 0.31) => {
-  const runs = strokes(area, (turn * Math.PI) / 180, gap), a = ((turn + 90) * Math.PI) / 180
-  return `<path d="${runs.map(([p, q]) => `M${at(p)}L${at(q)}`).join('')}${runs.flatMap(([p, q]) => { const long = Math.hypot(q[0] - p[0], q[1] - p[1]), n = Math.floor(long / 3.2); return Array.from({ length: n }, (_, i) => { const e = mix(p, q, (i + 0.2 + hash(Math.round(p[1] * 40), i, 3) * 0.7) / n); return `M${at(e)}L${at([e[0] + Math.cos(a) * gap, e[1] + Math.sin(a) * gap])}` }) }).join('')}" fill="none" stroke="${INK}" stroke-width=".9" opacity=".38"/>`
-}
 
 // ---- Hulls and decks -----------------------------------------------------------
 // A hull from above: her outline, and the floor inside it. Her timbers show between them.
 export function hull(outline, floor, { turn = 0, level = 0 } = {}) {
   const ring = course([...outline, outline[0]]), ribs = ring.every(level < 0 ? 0.42 : 0.7).slice(0, -1).map(([x, y, a]) => `M${at([x, y])}L${at([x - Math.sin(a) * 0.3, y + Math.cos(a) * 0.3])}`).join('')
-  return poly(outline, { fill: level < 0 ? '#cdbb96' : PAPER, w: 4.6, waver: 0.6 }) + `<path d="${ribs}" stroke="${INK}" stroke-width="${level < 0 ? 2.4 : 1.4}"/>` + poly(floor, { fill: FLOOR, w: 2.4, waver: 0.5 }) + planks(floor, turn)
+  return poly(outline, { fill: level < 0 ? '#cdbb96' : PAPER, w: 4.6, waver: 0.6 }) + `<path d="${ribs}" stroke="${INK}" stroke-width="${level < 0 ? 2.4 : 1.4}"/>` + boards(floor, { turn, wide: 0.31, edge: 2.4 })
 }
 // A deck raised over the rest, with rails where nobody goes down.
 export function raisedDeck(area, { turn = 0, rails = [] } = {}) {
   const [cx, cy] = centre(area)
-  return poly(area, { fill: FLOOR, w: 2.2, waver: 0.5 }) + planks(area, turn) + rails.map((rail) => {
+  return boards(area, { turn, wide: 0.31, edge: 2.2 }) + rails.map((rail) => {
     // Strokes down from the edge show which side is the lower.
     const [a, b] = [rail[0], rail.at(-1)], h = Math.atan2(b[1] - a[1], b[0] - a[0]), side = Math.sign((b[0] - a[0]) * (cy - a[1]) - (b[1] - a[1]) * (cx - a[0])) || 1, places = course(rail)
     return ink(places.every(0.12).map(([x, y], i) => flick([x, y], polar(x, y, i % 2 ? 0.3 : 0.19, h - (side * Math.PI) / 2), 1.5)).join('')) + line(rail, { w: 3.6 }) + places.every(0.42).map(([x, y]) => blot(x, y, 0.062)).join('')

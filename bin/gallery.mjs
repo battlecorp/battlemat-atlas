@@ -14,7 +14,7 @@ import { reference, refreshLinks } from './links.mjs'
 
 const output = new URL('../docs/gallery/', import.meta.url)
 // Sections whose drawings need more room, and get three to a row, or two if there are four.
-const broad = ['atlas-relief', 'atlas-waters', 'atlas-beasts', 'town-blocks', 'town-compounds', 'wild-clearing', 'kit-relief', 'kit-lights', 'kit-ships']
+const broad = ['atlas-relief', 'atlas-waters', 'atlas-beasts', 'town-blocks', 'town-compounds', 'wild-clearing', 'kit-relief', 'kit-lights', 'kit-ships', 'kit-rooms']
 const asked = process.argv.slice(2), wanted = name => !asked.length || asked.some(start => name.startsWith(start))
 const markdown = await readFile(reference, 'utf8')
 const updated = refreshLinks(markdown)

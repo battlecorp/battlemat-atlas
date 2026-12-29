@@ -53,7 +53,7 @@ export function lightsOf(...layouts) {
   const things = listOf(layouts)
   return {
     lights: things.filter((t) => t.lit !== false && (t.light || (BURNS[t.kind] && t.lit))).map((t) => ({ x: t.x, y: t.y, ...BURNS[t.kind], ...(t.reach ? { radius: t.reach } : {}), ...t.light })),
-    stands: things.filter((t) => !(BURNS[t.kind] || t.light) && tallOf(t) > 0.15 && (t.x !== undefined || t.line || t.outline)).map((t) => ({ ...standing(t), tall: tallOf(t) })),
+    stands: things.filter((t) => !(BURNS[t.kind] || t.light) && tallOf(t) > 0.15 && (t.x !== undefined || t.line || t.lines || t.outline)).flatMap((t) => (t.lines ?? [t.line]).map((line) => ({ ...standing({ ...t, line }), tall: tallOf(t) }))),
   }
 }
 

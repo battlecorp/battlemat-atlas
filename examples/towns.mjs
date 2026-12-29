@@ -60,10 +60,11 @@ export function market() {
   }
 }
 
-// Warehouses, taverns and narrow lanes behind the quays of a port.
+// Warehouses, taverns and narrow lanes behind the quays of a port. Its harbour lies to the
+// west, as it does for the port of that name on the map of the region.
 export function port() {
   const shore = [[-1, 9.4], [7, 9], [15, 9.6], [22.6, 8.8], [22.8, 5.4], [33, 5]], front = quay(shore, { width: 0.85 }), dyke = canal([[14, 9], [14.4, 14], [13.6, 18], [14.4, 23]], { width: 1 }), square = box(21.4, 14.7, 3.8, 2.8, -4)
-  const customs = townHall(26, 7.6, { turn: 180, w: 2.9, d: 2, name: 'The Custom House' }), lamp = tavern(11.2, 11.5, { turn: 180, w: 1.9, d: 1.9, name: 'The Drowned Lamp' })
+  const customs = townHall(26, 7.6, { turn: 180, w: 2.9, d: 2, name: 'The Custom House' }), lamp = tavern(11.2, 11.5, { turn: 180, w: 2, d: 2, name: 'The Drowned Lamp' })
   const high = [[-1, 15.6], [6, 15], [13, 15.5]], broad = [[15, 15.6], [22, 14.6], [28, 15.4], [34, 14.6]], span = (line) => bridge(...crossing(line, dyke.course), { length: 1.6, width: 0.62 })
   // The sides of a quarter that run off the sheet have no street on them.
   const row = { width: 0.85, kind: 'quay' }, towpath = { width: 0.5, kind: 'quay' }, common = { density: 0.95, trade: 'port', size: 12 }
@@ -74,8 +75,8 @@ export function port() {
       water([[-1, -1], [33, -1], ...[...shore].reverse()]), dyke, front, west, east, span([[12.4, 15.5], [15.8, 15.6]]), span([[12.4, 10], [16.4, 9.9]]), town.market(square, { full: 1, clear: [{ x: 21.4, y: 14.7, r: 0.4 }] }), monument(21.4, 14.7, { size: 0.6 }),
       pier(3, 9.1, -92, { length: 4 }), pier(9.4, 9, -88, { length: 4.6, head: true }), pier(19.4, 9, -90, { length: 3.6 }), crane(6, 9.6, -90), crane(16.4, 9.9, -90), crane(29, 5.7, -90),
       ship(4, 6.6, -90, { length: 3 }), ship(8.3, 6.4, 92, { length: 2.6 }), ship(10.5, 6.4, -86, { length: 3.2 }), ship(18.4, 6.8, 90, { length: 2.4 }), ship(26, 3.9, 176, { length: 3.4 }), ship(14.6, 3.6, 24, { length: 3.2, sails: 'set' }), boat(12.8, 7.6, 60), boat(5.4, 3, -20), boat(21.4, 6, 95), boat(24, 2.2, 10), boat(14.1, 12.4, 82),
-      note('Fish Quay', [3.2, 9.92], { turn: -2 }), note('The Drowned Lamp', [11.2, 12.9]), note('The Custom House', [26.1, 9.1]), label('Salt Dyke', dyke.course, { kind: 'water', at: 0.62, size: 0.4 }), note('Rope Market', [21.5, 16.5]),
-      cartouche(26.9, 19.2, ['Saltmouth', 'the harbour quarter']), named(together(panel(5.2, 19.8, 7.4, 1.6, { kind: 'ruled' }), scale(2.2, 19.7)), 'the scale'), rose(29.2, 2.7, 0.9),
+      note('Fish Quay', [3.2, 9.92], { turn: -2 }), note('The Drowned Lamp', [11.15, 10.24]), note('The Custom House', [26.1, 9.1]), label('Salt Dyke', dyke.course, { kind: 'water', at: 0.62, size: 0.4 }), note('Rope Market', [21.5, 16.5]),
+      cartouche(26.9, 19.2, ['Saltmouth', 'the harbour quarter']), named(together(panel(5.2, 19.8, 7.4, 1.6, { kind: 'ruled' }), scale(2.2, 19.7)), 'the scale'), rose(29.2, 2.7, 0.9, { north: 90 }),
     ],
   }
 }

@@ -4,6 +4,7 @@
 // seeded generator.
 import { px, f, TAU, at, cast, curve, dot, inPx, whole } from './drawing.mjs'
 import { table as board, dish, mug, candle } from './props.mjs'
+import { boards } from './rooms.mjs'
 import { course, mix } from '../core/geometry.mjs'
 import { laid } from '../core/polygon.mjs'
 import { hullOf } from '../core/ship.mjs'
@@ -18,17 +19,6 @@ const known = (name, all, what) => { if (!all.includes(name)) throw new Error(`t
 const shade = (d, turn, high = 1, attrs = '', opacity = 0.45) => { const [dx, dy] = cast(turn, 6 * high, 8 * high); return `<path d="${d}" transform="translate(${dx} ${dy})" opacity="${opacity}" filter="url(#${high > 1.6 ? 'soft' : 'blur2'})" ${attrs}/>` }
 
 // ---- Hulls and decks -----------------------------------------------------------
-// Planks over an area (in cells), that run the way `turn` says.
-function planks(area, r, { turn = 0, wide = 0.23, color = DECK } = {}) {
-  const c = area.reduce(([a, b], [x, y]) => [a + x / area.length, b + y / area.length], [0, 0]), flat = laid(area.map(([x, y]) => [x - c[0], y - c[1]]), 0, 0, -turn), us = flat.map(([u]) => u), vs = flat.map(([, v]) => v), [from, to, low, high] = [Math.min(...us), Math.max(...us), Math.min(...vs), Math.max(...vs)]
-  const id = idOf('planks', `${line(area, true)}${turn}`), tones = ['', '', '', '', ''], run = (points) => line(laid(points, ...c, turn))
-  let seams = '', butts = '', nails = ''
-  for (let v = low - r() * wide; v < high; v += wide) {
-    tones[Math.floor(r() * 5)] += run([[from, v + wide / 2], [to, v + wide / 2]]); seams += run([[from, v], [to, v]])
-    for (let u = from + r() * 3.4; u < to; u += 2.6 + r() * 2) { butts += run([[u, v], [u, v + wide]]); for (const k of [-0.05, 0.05]) for (const j of [0.28, 0.72]) nails += `${run([[u + k, v + wide * j]])}h0` }
-  }
-  return `<clipPath id="${id}"><path d="${line(area, true)}"/></clipPath><g clip-path="url(#${id})" fill="none">${tones.map((d, i) => (d ? `<path d="${d}" stroke="${lit(color, (i - 2) * 0.055)}" stroke-width="${f(px(wide) + 0.8)}"/>` : '')).join('')}<path d="${seams}" stroke="#4a3018" stroke-width="1.7" opacity=".62"/><path d="${butts}" stroke="#4a3018" stroke-width="1.6" opacity=".6"/><path d="${nails}" stroke="#2e1d0e" stroke-width="2.4" stroke-linecap="round" opacity=".55"/></g>`
-}
 // A hull from above: her outline, and the floor inside it that is planked. level is below 0
 // for a deck that is not open to the sky, and turn is the way her planks run.
 export function hull(outline, floor, r, { turn = 0, level = 0, wood = WOOD, deck = level < 0 ? '#9a744a' : DECK } = {}) {
@@ -37,13 +27,13 @@ export function hull(outline, floor, r, { turn = 0, level = 0, wood = WOOD, deck
   const ribs = ring.every(level < 0 ? 0.8 : 1.15).slice(0, -1).map(([x, y, a]) => `M${px(x)} ${px(y)}L${px(x - Math.sin(a) * 0.3)} ${px(y + Math.cos(a) * 0.3)}`).join('')
   return `<g stroke-linejoin="round"><path d="${d}" transform="translate(11 15)" opacity=".5" filter="url(#soft)"/><path d="${d}" fill="${level < 0 ? lit(wood, -0.45) : wood}" stroke="${INK}" stroke-width="6"/>
     <clipPath id="${id}"><path d="${d}"/></clipPath><g clip-path="url(#${id})" fill="none"><path d="${ribs}" stroke="${level < 0 ? lit(wood, 0.12) : lit(wood, -0.5)}" stroke-width="${level < 0 ? 9 : 5}"/><path d="${d}" stroke="${lit(wood, level < 0 ? -0.1 : 0.36)}" stroke-width="11"/><path d="${d}" stroke="${INK}" stroke-width="5"/></g>
-    <path d="${inner}" stroke="${INK}" stroke-width="5"/>${planks(floor, r, { turn, color: deck })}
+    <path d="${inner}" stroke="${INK}" stroke-width="5"/>${boards(floor, r, { turn, wide: 0.23, color: deck })}
     <clipPath id="${id}-deck"><path d="${inner}"/></clipPath><g clip-path="url(#${id}-deck)"><path d="${inner}" transform="translate(4 6)" fill="none" stroke="#000" stroke-width="${level < 0 ? 34 : 20}" opacity="${level < 0 ? 0.42 : 0.4}" filter="url(#soft)"/></g></g>`
 }
 // A deck raised over the rest of her, with rails along its edge where nobody goes down.
 export function raisedDeck(area, r, { turn = 0, rails = [], wood = WOOD, deck = lit(DECK, 0.13) } = {}) {
   const d = line(area, true)
-  return `<g stroke-linejoin="round"><path d="${d}" transform="translate(11 15)" opacity=".5" filter="url(#soft)"/><path d="${d}" stroke="${INK}" stroke-width="5"/>${planks(area, r, { turn, color: deck })}<path d="${d}" fill="none" stroke="${lit(wood, 0.3)}" stroke-width="3" opacity=".7"/>${rails.map((one) => rail(one)).join('')}</g>`
+  return `<g stroke-linejoin="round"><path d="${d}" transform="translate(11 15)" opacity=".5" filter="url(#soft)"/><path d="${d}" stroke="${INK}" stroke-width="5"/>${boards(area, r, { turn, wide: 0.23, color: deck })}<path d="${d}" fill="none" stroke="${lit(wood, 0.3)}" stroke-width="3" opacity=".7"/>${rails.map((one) => rail(one)).join('')}</g>`
 }
 // A rail on posts along a line.
 const rail = (points) => { const d = line(points), posts = course(points).every(0.32).map(([x, y]) => dot(px(x), px(y), 4.6, `fill="${lit(WOOD, 0.3)}" stroke="${INK}" stroke-width="1.8"`)).join(''); return `<g fill="none"><path d="${d}" transform="translate(5 7)" stroke="#000" stroke-width="7" opacity=".4" filter="url(#blur2)"/><path d="${d}" stroke="${INK}" stroke-width="9.5" stroke-linecap="square"/><path d="${d}" stroke="${WOOD}" stroke-width="5.5" stroke-linecap="square"/>${posts}</g>` }

@@ -163,7 +163,7 @@ export function samples() {
     ...wilds(),
     ...sets(),
     ...heights(),
-    ...ships(),
+    ...ships(), ...indoors(),
     ...lands(),
     ...towns(),
   }))
@@ -288,6 +288,21 @@ function ships() {
       ...[0.2, 0.5, 0.9].map(height => variant(afloat('waves', 7, 4.4, box(3.5, 2.2, 9, 6.4), r(), { height }), `height ${height}`)), afloat('whirlpool', 7, 4.4, 3.5, 2.2, 2.1, r()), map('scene', sea(13, 7.1, paint.scene(reefOf(box(6.5, 3.55, 13, 7.1), { density: 0.8, seed: 5 })))), afloat('shoal', 5, 3.1, blob(2.5, 1.5, 2, 1.1, { seed: 4 }), r()),
       afloat('seaRock', 2.6, 1.6, 1.3, 0.8, 0.48, r()), variant(afloat('seaRock', 2.6, 1.6, 1.3, 0.8, 0.48, r(), { awash: true }), 'awash'), ...core.CORALS.map((form, n) => variant(afloat('coral', 2, 1.09, 1, 0.55, 0.42, r(), { form, tint: 0.1 + n * 0.4, turn: 180 }), form)), map('wake', sea(7.6, 4.14, paint.wake(way.map(([x]) => [x, 2.07]), 1.1, r(), { outline: moved(small, 0, 0.47), bow: [6.4, 2.07] }) + paint.skiff(4.9, 2.07, -90, { length: 3, beam: 1.1 }))), ...['plank', 'barrel', 'crate', 'spar', 'cloth'].map(what => variant(afloat('flotsam', 2.2, 1.4, 1.1, 0.7, -14, r(), { what }), what)),
       i('waves', box(0, 0, 6, 3.6)), variant(i('waves', box(0, 0, 6, 3.6), { height: 0.95, density: 0.8 }), 'height 0.95'), i('whirlpool', 0, 0, 2.1), i('shoal', blob(0, 0, 2, 1.1, { seed: 4 })), i('seaRock', 0, 0, 0.5), variant(i('seaRock', 0, 0, 0.5, { awash: true }), 'awash'), ...core.CORALS.map(form => variant(i('coral', 0, 0, 0.42, { form, turn: 180 }), form)), i('wake', way, 1.1, { outline: small }), ...['plank', 'barrel', 'crate', 'spar', 'cloth'].map(what => variant(i('flotsam', 0, 0, -14, { what }), what)),
+    ],
+  }
+}
+
+// Buildings of a town from the inside, and what they are made of.
+function indoors() {
+  const { box, houseOf } = core, r = () => rng(17), hall = box(1.6, 1.1, 3.2, 2.2), corner = [[[0, 0], [3.4, 0], [3.4, 1.7]], [[0, 0], [0, 1.7]]]
+  // The front of each is at the foot of the picture.
+  const within = (kind, w, d, options) => { const house = houseOf(town.raise(kind, [[0, 0], [w, 0], [w, d], [0, d]], { seed: 3 }), { turn: 180, ...options }), rows = house.rows + 2, cols = Math.max(house.cols + 2, Math.round(rows * 1.5)); return { cols, rows, house: core.moved(house, Math.floor((cols - house.cols) / 2) - 1, 0) } }
+  const all = [['house', within('house', 1.2, 1.3), 'house'], ['tavern', within('tavern', 2.2, 1.9, { floor: ['boards', 'flags', 'boards'] }), 'tavern'], ['temple', within('temple', 2, 3, { floor: 'flags', walls: 'stone' }), 'temple, stone']]
+  return {
+    'kit-rooms': [
+      ...all.map(([, { cols, rows, house }, detail]) => variant(map('houseOf', paint.fieldMap({ cols, rows, ground: 'earth', vignette: false, body: paint.scene(house) })), detail)),
+      ...all.map(([, { cols, rows, house }, detail]) => variant(map('houseOf', ink.openSheet({ cols, rows, grid: false, body: () => ink.scene(house) }), 'ink'), detail)),
+      p('boards', hall, r()), variant(p('boards', hall, r(), { turn: 90, wide: 0.6, color: '#6b5a48' }), 'turned'), p('timberWall', corner), i('boards', hall), variant(i('boards', hall, { turn: 90, wide: 0.6 }), 'turned'), i('timberWall', corner),
     ],
   }
 }
