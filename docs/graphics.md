@@ -1,0 +1,653 @@
+# Map graphics reference
+
+Find an object by its name or appearance. Each caption gives the style and function.
+Follow a signature to its implementation, or open the [gallery examples](../examples/samples.mjs)
+to see the exact arguments. Each picture is scaled to fit its space.
+
+| Browse by subject | Paint examples | Ink examples |
+| --- | --- | --- |
+| [Ground, floors and paper](#ground-floors-and-paper) | Grass, earth, sand, crag, boards, stone | Dungeon sheet, aged paper |
+| [Trees, rocks and water](#trees-rocks-and-water) | Broadleaf, pine, stump, reeds, road, stream | Rubble, pool, fungi, dripstone |
+| [Walls and doors](#walls-and-doors) | Rampart, tower, wooden, secret and iron doors | Arch, door, gate, secret and vault doors |
+| [Rooms, passages and crossings](#rooms-passages-and-crossings) | Rectangular floor plans | Round rooms, caves, chasms, bridges |
+| [Furniture](#furniture) | Round table, stool, chair, bookcase, rug | Desk, bed, bench, post |
+| [Supplies and transport](#supplies-and-transport) | Keg, open chest, well, cart | Barrel, crate, tent, boat |
+| [Weapons and training](#weapons-and-training) | Sword, shield, target, arena | — |
+| [Fire and tavern details](#fire-and-tavern-details) | Campfire, brazier, fireplace, mug, cat | Fire symbol |
+| [Crypts and treasure](#crypts-and-treasure) | Sarcophagus, statue, cobweb, gem | Coffin, niches, bones, hoard |
+| [Lettering and shapes](#lettering-and-shapes) | Pin plate, label, banner, curve | Compass, notes, polygons, arcs |
+
+A third style, **Atlas**, draws [maps of lands](#maps-of-lands), from a parish to a whole world.
+
+| Browse the atlas | Examples |
+| --- | --- |
+| [Whole maps](#maps-of-lands) | Region, round world, parish, campaign map, treasure map |
+| [High ground](#high-ground) | Mountain, range, volcano, hills, contours, hachures, scarp |
+| [Seas, lakes and rivers](#seas-lakes-and-rivers) | Ragged coast, ripples, tinted shallows, tributary, waves |
+| [Woods, fields and wastes](#woods-fields-and-wastes) | Seven kinds of tree, forest, plowland, marsh, dunes |
+| [Roads, borders and color](#roads-borders-and-color) | Road, track, path, bridge, ford, border, long wall, wash |
+| [Towns and landmarks](#towns-and-landmarks) | Village, city, keep, tower, ruin, standing stones, cave, camp |
+| [Names and runes](#names-and-runes) | Lettering for realms, ranges, seas, rivers and towns |
+| [Frames, titles and compasses](#frames-titles-and-compasses) | Frame, title scroll, compass, scale, squares, arrow, hand |
+| [Ships and beasts](#ships-and-beasts) | Ship, sea serpent, whale, dragon, spider, web, birds |
+
+See also [using the drawings](#using-the-drawings), [geometry and helpers](#geometry-and-helpers)
+and [when to add a drawing](#contributing-a-drawing).
+
+## Using the drawings
+
+**Paint** uses 70 pixels per cell. **Ink** and **Atlas** use 50 pixels per cell.
+Each style has its own entry point, such as `@battlecorp/battlemat-atlas/paint`.
+The [library guide](../README.md) shows how to draw complete maps.
+
+```js
+import { paint, ink, rng } from '@battlecorp/battlemat-atlas'
+
+const r = rng(7)
+const grove = paint.fieldMap({
+  cols: 12, rows: 8, ground: 'grass',
+  body: paint.tree(3, 4, 1.3, r, { hue: 30 }) + paint.pine(7, 3, 1, r),
+})
+
+// Pass this callback as the furniture option to an ink sheet.
+const furniture = () => ({
+  under: ink.pool(4, 6, 1.5, 1),
+  over: ink.desk(7, 4) + ink.papers(7.7, 4.4, 4),
+})
+```
+
+- Positions start at the top left. `x` increases east and `y` south. Dimensions
+  are in cells unless marked as pixels. A rectangle is `[x, y, w, h]` with its
+  origin at the top left. A point is `[x, y]`. A list of points traces a path.
+- Most props return SVG fragments. Concatenate them in drawing order. Shapes
+  drawn later cover earlier ones. `turn` is clockwise in degrees.
+- In Paint, `r` is a generator from [`rng(seed)`](../src/core/random.mjs#L3). Pass the function
+  itself. In Ink, `r` means radius and `seed` is a number. Use a fixed seed to
+  repeat a drawing.
+- To put both styles in one picture, wrap them in Paint's `svg` and set Ink
+  drawings in `<g transform="scale(1.4)">` to match its cells. For Ink's
+  lettering and old paper, add `<defs>${fontFaces()}${paperDefs()}</defs>` too.
+- `?` marks an optional argument. Braces show keys in a single options object.
+  In the [sample code](../examples/samples.mjs), `p('tree', ...)` calls the Paint
+  function `tree(...)`, `i('bed', ...)` calls the Ink function `bed(...)` and
+  `a('range', ...)` calls the Atlas function `range(...)`.
+
+## Ground, floors and paper
+
+![Four outdoor surfaces, stone and board floors, a dungeon sheet and aged paper](gallery/maps.jpg)
+
+| Style | Function | Use and variations |
+| --- | --- | --- |
+| Paint | [`fieldMap({ cols, rows, ground?, seed?, body?, plates?, title?, vignette? })`](../src/paint/maps.mjs#L178) | Open country. Choose `grass` (default), `earth`, `sand` or `crag`. Put SVG in `body`. Set `vignette: false` for even edges. |
+| Paint | [`floorPlan(cols, rows, rooms)`](../src/paint/maps.mjs#L24) | Union of floor rectangles. Returns `isFloor(x, y)` and merged boundary segments in `edges` for the stone map and mat walls. |
+| Paint | [`stoneMap({ plan, seed?, under?, over?, doors?, plates?, lights?, title? })`](../src/paint/maps.mjs#L51) | Flagstones, solid rock, cracks, moss and walls. Layer rugs in `under`, furniture in `over` and door artwork in `doors`. |
+| Paint | [`boardsMap({ cols, rows, room, seed?, under?, over?, doors?, windows?, plates?, lights?, title? })`](../src/paint/maps.mjs#L206) | Timber room. Each window is `[x, y, length, vertical]` and casts daylight. |
+| Ink | [`sheet({ plan, shapes, furniture?, clearings?, labels?, margins? })`](../src/ink/sheet.mjs#L263) | Complete ink map with hatching, wear, grid, doors, numbering and frame. `furniture()` returns `{ under, over }`. `margins()` returns SVG. |
+| Ink | [`paper(width, height, seed?)`](../src/ink/sheet.mjs#L26) | Backing and overlays in **pixels**. Sandwich the artwork between `under` and `over`. |
+| Ink | [`paperDefs(seed?)`](../src/ink/sheet.mjs#L17) | Grain, mottling, bleaching and edge filters for the SVG `<defs>`. Use the same seed as `paper`. |
+
+Paint `plates` are pin cells `[x, y]`. Stone lights are `[x, y, radius]` and include
+a brazier unless a fourth value is `false`. Board lights give a glow only.
+Ink `clearings` reserve unhatched space using `{ x, y, w, h }` or `{ x, y, r }`.
+Place numbers with `labels: { roomId: [x, y] }`, especially for numbered caves.
+
+## Trees, rocks and water
+
+![Broadleaf trees in green and autumn colors, pine, undergrowth, cliffs, water, fungi, nest and feather](gallery/terrain.jpg)
+
+| Style | Function | Use and variations |
+| --- | --- | --- |
+| Paint | [`tree(x, y, radius, r, { hue }?)`](../src/paint/terrain.mjs#L7) | Broadleaf canopy seen from above. Set `hue` for autumn foliage or reduce the radius for bushes. |
+| Paint | [`pine(x, y, radius, r)`](../src/paint/terrain.mjs#L40) | Conifer with tiers of pointed branches. |
+| Paint | [`stump(x, y, size?)`](../src/paint/terrain.mjs#L65) | Cut trunk with growth rings. |
+| Paint | [`logSeat(x, y, turn?, length?)`](../src/paint/terrain.mjs#L77) | Felled log for seating. |
+| Paint | [`reeds(x, y, r, n?)`](../src/paint/terrain.mjs#L87) | Cluster of rushes. `n` controls stem count. |
+| Paint | [`flowers(x, y, spread, r, color?)`](../src/paint/terrain.mjs#L63) | Small flower patch with fixed or randomly chosen petals. |
+| Paint | [`flowerPatch(x, y, spread, r, color?)`](../src/paint/terrain.mjs#L55) | Same flowers with position and spread in **pixels**. |
+| Paint | [`boulder(x, y, size, r, { hue, sat, light }?)`](../src/paint/terrain.mjs#L100) | Faceted rock. Adjust the stone's color, saturation and lightness. |
+| Paint | [`rubble(x, y, r, n?, spread?)`](../src/paint/terrain.mjs#L122) | Scattered loose stones. Choose the count and extent. |
+| Ink | [`rubble(x, y, radius, n, seed?, { dark }?)`](../src/ink/props.mjs#L45) | Heap of stone. Use `dark: true` for coal or slag. |
+| Paint | [`snow(x, y, w, h, r)`](../src/paint/terrain.mjs#L253) | Irregular snow patch centered at `x, y`. Width and height arguments are approximate radii. |
+| Paint | [`cliff(edge, cols, rows, r)`](../src/paint/terrain.mjs#L261) | Trace points from top to bottom. The drop, distant river and clouds are to the right. |
+| Paint | [`road(points, width, r, { fill, edge, ruts, verge }?)`](../src/paint/terrain.mjs#L298) | Dirt road with wheel tracks, stones and grass. Disable ruts or verge independently. |
+| Paint | [`stream(points, width?, { bank }?)`](../src/paint/terrain.mjs#L356) | Winding brook with a colored bank. |
+| Paint | [`water(points, r, { bank, rushes, pads, rocks }?)`](../src/paint/terrain.mjs#L325) | Closed pond. Set counts for rushes, lily pads and rocks. |
+| Ink | [`water(points, seed?, { density, shore }?)`](../src/ink/props.mjs#L89) | Closed shoreline with waves. Set wave density or hide the shore. |
+| Ink | [`pool(cx, cy, rx, ry?, seed?, { rough, density, shore }?)`](../src/ink/props.mjs#L103) | Round or elliptical pool. Increase `rough` for an uneven bank. |
+| Ink | [`mushroom(x, y, r)`](../src/ink/props.mjs#L124) | One cap. Radii over 0.3 show gills. |
+| Ink | [`mushrooms(cx, cy, rx, ry, n, seed?)`](../src/ink/props.mjs#L129) | Scatter `n` caps in an ellipse. |
+| Ink | [`dripstone(cx, cy, radius, n, seed?)`](../src/ink/props.mjs#L136) | Cluster of cave formations marked by rings and dots. |
+| Ink | [`crystal(x, y, s?, turn?)`](../src/ink/props.mjs#L142) | Diamond split by a facet. `s` sets half the height. The current drawing stays upright even when `turn` is supplied. |
+| Paint | [`nest(x, y, radius, r)`](../src/paint/terrain.mjs#L227) | Woven nest with three speckled eggs. |
+| Paint | [`feather(x, y, turn?, color?)`](../src/paint/terrain.mjs#L248) | Single feather with a dark shaft. |
+
+Use a smaller `tree` for shrubs. Mix `tree` and `pine` to vary the canopy.
+
+## Walls and doors
+
+![Stonework, ramparts, towers, stairs and single, double, secret, iron, barred and sealed doors](gallery/walls.jpg)
+
+**Paint** draws the door on the background. To block sight, add a separate
+wall segment across the opening on the mat.
+
+| Style | Function | Use and variations |
+| --- | --- | --- |
+| Paint | [`masonry(x, y, w, h, r, options?)`](../src/paint/terrain.mjs#L154) | Dressed stone wall or chimney. Options include `course`, `vertical`, `hue`, `sat` and `light`. |
+| Paint | [`rampart(x, y, w, h, r, { merlons, lip, shadow, light }?)`](../src/paint/terrain.mjs#L163) | Castle wall with a walkway. Combine `n`, `s`, `e`, `w` in `merlons` to choose crenellated sides. |
+| Paint | [`tower(x, y, w, h, r, { flag, flagTurn, flagAt, hatch }?)`](../src/paint/terrain.mjs#L201) | Battlements on all sides. Set flag color, angle and fractional height, or omit flag and hatch with `false`. |
+| Paint | [`pennant(x, y, color?, turn?, length?)`](../src/paint/terrain.mjs#L190) | Forked flag streaming from a pole. |
+| Paint | [`cobbles(x, y, w, h, r, { size, hue, light }?)`](../src/paint/terrain.mjs#L213) | Cobblestone paving with staggered rows. |
+| Paint | [`stairs(x, y, w, h, up?, { hue, sat }?)`](../src/paint/props.mjs#L149) | Steps get lighter going **up**. Use `n`, `s`, `e` or `w`. |
+| Paint | [`door(x, y, vertical, length?)`](../src/paint/props.mjs#L114) | Wooden door starting at a wall endpoint. Runs down if vertical, right otherwise. Lengths above one cell give two leaves. |
+| Paint | [`secretDoor(x, y)`](../src/paint/props.mjs#L129) | One-cell stone slab along a horizontal wall. |
+| Paint | [`ironDoor(x, y, along, open, length?)`](../src/paint/props.mjs#L135) | Single leaf hinged at `x, y`. Both the closed heading and the opening angle are degrees. For double doors, place a hinge at each end of the opening. |
+
+**Ink** links belong to the draft returned by `floorPlan`. They connect
+distinct adjacent regions. `o` is `'v'` for a vertical grid line or `'h'` for a
+horizontal one. Use integer endpoints and a positive integer `len` (default 1).
+Leave each edge to a single link. `sheet` draws the result and `wallPieces`
+provides the corresponding sight barriers.
+
+| Style | Function | Use and variations |
+| --- | --- | --- |
+| Ink | [`door(o, x, y, len?, more?)`](../src/ink/plan.mjs#L91) | Ordinary door. Lengths above one cell give two leaves. |
+| Ink | [`arch(o, x, y, len?, more?)`](../src/ink/plan.mjs#L92) | Clear opening through the partition. Sight and movement pass through. |
+| Ink | [`gate(o, x, y, len?, more?)`](../src/ink/plan.mjs#L93) | Parallel rails and bars. |
+| Ink | [`secret(o, x, y, len?, more?)`](../src/ink/plan.mjs#L94) | Visually continuous wall with its own removable door segment. |
+| Ink | [`vault(o, x, y, len?, more?)`](../src/ink/plan.mjs#L96) | Heavy black slab with pale seals. |
+| Ink | [`link(kind, o, x, y, len?, more?)`](../src/ink/plan.mjs#L90) | Common form behind the five methods above. `kind` is the method name. |
+
+## Rooms, passages and crossings
+
+![Six region shapes, stairs and chute, wall geometry, grate, dais and chain](gallery/plans.jpg)
+
+For Paint, combine rectangles with [the color floor plan](#ground-floors-and-paper).
+For Ink, create the draft with `floorPlan`, then call the region and link methods on it.
+Leave a one-cell margin. Caves can overlap other caves. Give each region a
+unique `id`. `num` is the printed room number and `zone` groups related rooms.
+See the [working plan](../examples/hall.mjs).
+
+| Style | Function | Use and variations |
+| --- | --- | --- |
+| Ink | [`floorPlan(cols, rows)`](../src/ink/plan.mjs#L38) | Make a draft with region methods, links and `finish()`. |
+| Ink | [`room(id, num, name, zone, rects, more?)`](../src/ink/plan.mjs#L65) | Join rectangles to form a room, including L-shaped or stepped layouts. |
+| Ink | [`round(id, num, name, zone, cx, cy, r, more?)`](../src/ink/plan.mjs#L68) | Circular chamber around a grid corner. |
+| Ink | [`corridor(id, rects, more?)`](../src/ink/plan.mjs#L70) | Unnumbered passage built from one or more rectangles. |
+| Ink | [`cave(id, num, name, zone, shapes, more?)`](../src/ink/plan.mjs#L72) | Combine rectangles and `{ e: [cx, cy, rx, ry] }` ellipses. The outline follows a rough, smoothed edge. |
+| Ink | [`chasm(id, name, zone, spans, more?)`](../src/ink/plan.mjs#L80) | A pit specified by inclusive column ranges per row, e.g. `{ 2: [5, 8], 3: [5, 8] }`. Sight crosses the gap. |
+| Ink | [`bridge(id, num, name, zone, rect, more?)`](../src/ink/plan.mjs#L76) | East–west plank bridge with rope rails. Claim it **before** the chasm. Connect the ends to rooms with links. |
+| Ink | [`finish()`](../src/ink/plan.mjs#L99) | Finalize once. Returns regions, links, walls and queries including `isFloor(x, y)` and `unreachable([x, y])`. |
+| Ink | [`outlines(plan)`](../src/ink/shapes.mjs#L66) | Compute the floor and chasm contours shared by the SVG and wall geometry. |
+| Ink | [`wallPieces(plan, shapes)`](../src/ink/walls.mjs#L201) | Return segments with `id`, `kind`, `start` and `end`, including jambs, partitions and individually removable doors. The sample overlays walls in red and a door in green. |
+| Ink | [`grate(x, y, w, h)`](../src/ink/props.mjs#L143) | Gridded metal cover. |
+| Ink | [`dais(x, y, w, h, steps?)`](../src/ink/props.mjs#L149) | Raised platform with nested steps. |
+| Ink | [`chain(a, b)`](../src/ink/props.mjs#L154) | Draw a chain between two points. |
+
+Region options in `more` include [stairs and chutes](../src/ink/sheet.mjs).
+`stairs: [[4, 3, 6, 4, 'E']]` narrows going **down** toward the east. Use
+uppercase `N`, `S`, `E` or `W`. `chute: [[5, 2, 4, 6]]` draws a southward
+slope with chevrons. Both options take lists.
+
+## Furniture
+
+![Tables, seating, shelving, rug, bed, posts and pillars in both styles](gallery/furniture.jpg)
+
+| Style | Function | Use and variations |
+| --- | --- | --- |
+| Paint | [`table(x, y, w, h, { wood }?)`](../src/paint/props.mjs#L67) | Planked table. `wood` sets the top color. |
+| Paint | [`roundTable(x, y, radius?, on?)`](../src/paint/props.mjs#L79) | Round table. Insert SVG in `on` with coordinates relative to the center. |
+| Paint | [`bench(x, y, w, h)`](../src/paint/props.mjs#L103) | Wooden bench sized to a rectangle. |
+| Paint | [`stool(x, y)`](../src/paint/props.mjs#L89) | Round wooden seat. |
+| Paint | [`chair(x, y, turn?)`](../src/paint/props.mjs#L94) | Chair with its back to the north at zero degrees. |
+| Paint | [`bookshelf(x, y, w, h, r)`](../src/paint/props.mjs#L162) | Case of colored books seen from above. |
+| Paint | [`shelf(x, y, w, h, r)`](../src/paint/props.mjs#L177) | Shelf holding jars, pots and bundles. |
+| Paint | [`rug(x, y, w, h, color?, { trim, fringe }?)`](../src/paint/props.mjs#L426) | Woven rug with border, medallions and optional fringe. |
+| Ink | [`table(x, y, w, h, options?)`](../src/ink/props.mjs#L10) | Long seam along the tabletop. Accepts pen style and rotation. |
+| Ink | [`bench(x, y, w, h, options?)`](../src/ink/props.mjs#L12) | Simple seat using pen rectangle options. |
+| Ink | [`desk(x, y, w?, h?)`](../src/ink/props.mjs#L13) | Writing desk with paper and an inkpot. |
+| Ink | [`bed(x, y, w, h, options?)`](../src/ink/props.mjs#L38) | Pillow and blanket face left or up according to the longer side. Options style the frame. |
+| Ink | [`shelf(x, y, w, h)`](../src/ink/props.mjs#L15) | Ticks along the shelf suggest books, scrolls or jars. |
+| Ink | [`pillar(x, y, r?)`](../src/ink/props.mjs#L21) | Solid round column. |
+| Ink | [`post(x, y, s?)`](../src/ink/props.mjs#L22) | Solid square support with side length `s`. |
+| Paint | [`pillar(x, y)`](../src/paint/props.mjs#L416) | Stone column on a square plinth. |
+
+## Supplies and transport
+
+![Crates, barrels, sacks, chests, hay, handcart, trough, bucket, well, signs, tent and boat](gallery/supplies.jpg)
+
+For painted `crate`, `barrel`, `keg` and `chest`, pass the **cell** coordinates.
+The center is `(x + 0.5, y + 0.5)`. Ink crates and chests start at the top
+left. Ink barrels center directly on `x, y`.
+
+| Style | Function | Use and variations |
+| --- | --- | --- |
+| Paint | [`crate(x, y, size?, turn?)`](../src/paint/props.mjs#L6) | Cross-braced box. `size` sets side length. |
+| Paint | [`barrel(x, y, size?)`](../src/paint/props.mjs#L19) | Upright barrel. `size` sets radius. |
+| Paint | [`keg(x, y, turn?)`](../src/paint/props.mjs#L35) | Cask on its side with a tap. |
+| Paint | [`sack(x, y, turn?, color?)`](../src/paint/props.mjs#L206) | Tied bag with configurable cloth. |
+| Ink | [`crate(x, y, s?, turn?)`](../src/ink/props.mjs#L42) | Square box with diagonal braces. |
+| Ink | [`barrel(x, y, r?)`](../src/ink/props.mjs#L41) | Cask marked with concentric rings. |
+| Ink | [`sack(x, y, r?, seed?)`](../src/ink/props.mjs#L43) | Rough outline and tie mark. |
+| Ink | [`chest(x, y, turn?)`](../src/ink/props.mjs#L40) | Small coffer with a lock. The lock stays fixed when the rectangles rotate. |
+| Paint | [`chest(x, y, turn?, { open }?)`](../src/paint/props.mjs#L46) | Banded chest. `open: true` reveals coins. |
+| Paint | [`haybale(x, y, turn, r, w?, h?)`](../src/paint/props.mjs#L194) | Bound straw bale centered on `x, y`. |
+| Ink | [`straw(x, y, seed?)`](../src/ink/props.mjs#L167) | Scattered stalks. |
+| Paint | [`cart(x, y, turn, r)`](../src/paint/props.mjs#L247) | Handcart loaded with hay and sacks. |
+| Paint | [`trough(x, y, w, h)`](../src/paint/props.mjs#L217) | Wooden water trough. |
+| Paint | [`bucket(x, y)`](../src/paint/props.mjs#L211) | Round pail of water. |
+| Paint | [`well(x, y, r)`](../src/paint/props.mjs#L229) | Stone ring with windlass and bucket. |
+| Paint | [`signpost(x, y, turn?)`](../src/paint/props.mjs#L266) | Two wooden direction signs. |
+| Ink | [`placard(x, y, turn?)`](../src/ink/props.mjs#L173) | Small sign with an angled board. |
+| Ink | [`tent(x, y, w, h, turn?)`](../src/ink/props.mjs#L155) | Ridge tent with center seam. |
+| Ink | [`boat(x, y, turn?)`](../src/ink/props.mjs#L156) | Rowboat with two thwarts. |
+
+## Weapons and training
+
+![Sword, spear, shield, helmet, weapon rack, straw dummy, archery target, rope ring and stadium](gallery/training.jpg)
+
+| Style | Function | Use and variations |
+| --- | --- | --- |
+| Paint | [`sword(x, y, turn?, length?)`](../src/paint/props.mjs#L303) | Straight blade with crossguard. |
+| Paint | [`spear(x, y, turn?, length?)`](../src/paint/props.mjs#L314) | Long shaft with metal point. |
+| Paint | [`shield(x, y, color?, size?)`](../src/paint/props.mjs#L293) | Round shield with painted rim and boss. `size` sets radius. |
+| Paint | [`helmet(x, y, turn?)`](../src/paint/props.mjs#L322) | Metal helm with crest. |
+| Paint | [`weaponRack(x, y, w, r)`](../src/paint/props.mjs#L329) | Row of spears, swords and axes for a north wall. |
+| Paint | [`dummy(x, y, turn, r)`](../src/paint/props.mjs#L349) | Straw training dummy with a shield. Pass cell coordinates. |
+| Paint | [`archeryTarget(x, y, r)`](../src/paint/props.mjs#L365) | Target on straw with embedded arrows. Pass cell coordinates. |
+| Paint | [`ropeRing(x, y, radius, r)`](../src/paint/props.mjs#L383) | Sparring circle with posts, rope and raked sand. |
+| Paint | [`stands({ cols, rows, cx, cy, rx, ry, r, gates?, box?, keepClear? })`](../src/paint/terrain.mjs#L368) | Oval arena with benches, aisles and spectators. Use rectangles for the gates, box seat and crowd exclusions. |
+
+## Fire and tavern details
+
+![Unlit and lit fires, fireplace, brazier, glow, candle, cat and tableware](gallery/hearth.jpg)
+
+| Style | Function | Use and variations |
+| --- | --- | --- |
+| Paint | [`campfire(x, y, r, { lit }?)`](../src/paint/props.mjs#L277) | Stone fire ring with logs. Set `lit: true` to light it. |
+| Paint | [`brazier(x, y)`](../src/paint/props.mjs#L406) | Glowing coals in an iron bowl. |
+| Paint | [`fireplace(x, y, w, h, r)`](../src/paint/props.mjs#L591) | Hearth in an east wall, open to the west. Allow room on the left for its stone apron. |
+| Ink | [`fire(x, y, r?)`](../src/ink/props.mjs#L104) | Circular hearth symbol with radiating strokes. |
+| Paint | [`glow(x, y, radius?)`](../src/paint/props.mjs#L413) | Warm radial light. Use map `lights` to clip the glow to the floor. |
+| Paint | [`candle(x, y)`](../src/paint/props.mjs#L579) | Single lit candle. Add a glow separately for ambient light. |
+| Paint | [`cat(x, y, turn?, fur?)`](../src/paint/props.mjs#L581) | Curled cat with configurable fur color. |
+| Paint | [`mug(x, y, turn?)`](../src/paint/props.mjs#L567) | Handled tankard. |
+| Paint | [`dish(x, y, food?)`](../src/paint/props.mjs#L571) | Plate with a colored serving of food. |
+| Paint | [`bottle(x, y, color?)`](../src/paint/props.mjs#L575) | Bottle seen from above. |
+| Paint | [`urn(x, y, color?, size?)`](../src/paint/props.mjs#L559) | Jar with a dark opening. Size is in pixels. |
+
+## Crypts and treasure
+
+![Altars, statues, burial chambers, webs, remains, jewels, currency, scales and papers](gallery/dungeon.jpg)
+
+| Style | Function | Use and variations |
+| --- | --- | --- |
+| Paint | [`altar(x, y, w, h, cloth?)`](../src/paint/props.mjs#L485) | Stone table with candles, bowl and colored cloth. |
+| Paint | [`statue(x, y, turn?)`](../src/paint/props.mjs#L468) | Robed figure holding a sword. |
+| Paint | [`sarcophagus(x, y, w, h, { ajar }?)`](../src/paint/props.mjs#L451) | Stone coffin with a cross. Give `ajar` a signed angle in degrees to shift and rotate the lid. |
+| Paint | [`pedestal(x, y, jewel?)`](../src/paint/props.mjs#L499) | Round plinth with a colored jewel. |
+| Ink | [`altar(x, y, w, h)`](../src/ink/props.mjs#L28) | Rectangular altar with inset border and cross. |
+| Ink | [`statue(x, y, r?)`](../src/ink/props.mjs#L23) | Star inside a circle. |
+| Ink | [`coffin(x, y, w, h, turn?)`](../src/ink/props.mjs#L31) | Tapered stone coffin with the head to the north at zero degrees. |
+| Ink | [`niches(from, to, y, skip?)`](../src/ink/props.mjs#L161) | Row of skulls at half-cell offsets from `from` through `to` inclusive. Exclude open intervals with `skip: [[a, b]]`. |
+| Paint | [`cobweb(x, y, sx, sy, size?)`](../src/paint/props.mjs#L507) | Corner web. Each sign is `1` or `-1` to choose the quadrant. |
+| Paint | [`cocoon(x, y, turn?, length?)`](../src/paint/props.mjs#L519) | Wrapped bundle with silk strands. |
+| Paint | [`skull(x, y, turn?)`](../src/paint/props.mjs#L533) | Small skull for floor scatter. |
+| Paint | [`bones(x, y, r, n?, { head, spread }?)`](../src/paint/props.mjs#L539) | Scatter bones with an optional skull. `head` defaults to true. |
+| Ink | [`web(x, y, r, from?, to?, seed?)`](../src/ink/props.mjs#L109) | Complete web or angular sector in degrees. |
+| Ink | [`cocoon(x, y, turn, len?)`](../src/ink/props.mjs#L123) | Oval silk bundle. |
+| Ink | [`skullMark(x, y, r?)`](../src/ink/props.mjs#L58) | Small circular skull symbol. |
+| Ink | [`bones(x, y, n, seed?, spread?)`](../src/ink/props.mjs#L59) | Scatter `n` bones and one skull. |
+| Ink | [`bone(x, y, len, turn)`](../src/ink/props.mjs#L54) | One bone at a specific angle. |
+| Ink | [`coins(x, y, rx, ry, n, seed?)`](../src/ink/props.mjs#L66) | Scatter `n` coins inside an ellipse. |
+| Paint | [`coins(x, y, radius, r, n?)`](../src/paint/props.mjs#L546) | Gold pieces with shadows and highlights. |
+| Paint | [`gem(x, y, color?, size?)`](../src/paint/props.mjs#L555) | Faceted stone. `size` is half the side of its square in pixels before rotation. |
+| Ink | [`hoard(x, y, rx, ry, seed?)`](../src/ink/props.mjs#L76) | Mound with an irregular boundary, coins and crests. |
+| Ink | [`scales(x, y, s?)`](../src/ink/props.mjs#L166) | Two pans and a balance beam. `s` scales the symbol. |
+| Ink | [`papers(x, y, n, seed?)`](../src/ink/props.mjs#L174) | Scatter `n` sheets at different angles. |
+| Ink | [`skull(x, y, size, { fill }?)`](../src/ink/sheet.mjs#L214) | Large title ornament. Use `skullMark` for a smaller map icon. |
+
+## Lettering and shapes
+
+![Pin plate, labels, title ribbon, compass, margin notes, text and drawing primitives](gallery/marks.jpg)
+
+Use [paint/drawing.mjs](../src/paint/drawing.mjs) for the low-level Paint helpers.
+The Ink pen's `options` can include `w` (stroke width in pixels), `fill`,
+`ink`, `opacity`, `dash` and `cap`. The path settings `waver`, `step` and
+`seed` control the pen's irregularity. Use `waver: 0` to suppress the extra
+wobble between vertices. Pass trusted SVG strings and escape special XML
+characters in text.
+
+| Style | Function | Use and variations |
+| --- | --- | --- |
+| Paint | [`plate(x, y)`](../src/paint/drawing.mjs#L102) | Disc under a lesson pin, centered in its cell. |
+| Paint | [`outline(x, y, w, h, { color, dash, opacity }?)`](../src/paint/drawing.mjs#L123) | Dashed chalk rectangle. |
+| Paint | [`label(x, y, text, options?)`](../src/paint/drawing.mjs#L109) | Map lettering. Options are `size`, `color`, `opacity`, `rotate`, `anchor` and pixel `spacing`. |
+| Paint | [`banner(text, cols)`](../src/paint/drawing.mjs#L113) | Title ribbon in the upper right, positioned using the map width. |
+| Ink | [`compass(x, y)`](../src/ink/sheet.mjs#L224) | Eight-point compass rose. Reserve a clearing of radius 3.75. |
+| Ink | [`notes(list)`](../src/ink/sheet.mjs#L240) | Italic margin notes. Each object needs `x`, `y` and `words`. Optional `size`, `anchor`, `turn`, `ink`, `opacity`, `font` and `spacing`. |
+| Ink | [`text(x, y, words, options?)`](../src/ink/pen.mjs#L171) | Choose `font` from `fell`, `sc`, `title`, `hand` or `uncial`. Supports `size`, `anchor`, `ink`, `turn`, `spacing` in cells, `halo`, `opacity` and `italic`. |
+| Paint | [`dot(x, y, radius, attrs?)`](../src/paint/drawing.mjs#L68) | Circle with raw SVG attributes. All dimensions in pixels. |
+| Paint | [`at(x, y, turn, body)`](../src/paint/drawing.mjs#L70) | Translate SVG to a cell position and rotate around the local origin. |
+| Paint | [`curve(pts, closed?)`](../src/paint/drawing.mjs#L77) | Smooth path data through **pixel** points. Set `closed` for an outline. |
+| Ink | [`path(points, options?)`](../src/ink/pen.mjs#L50) | SVG path data through cell points. Configure `closed`, `waver`, `step` and `seed`. |
+| Ink | [`line(points, options?)`](../src/ink/pen.mjs#L75) | Connected strokes, optionally dashed. |
+| Ink | [`poly(points, options?)`](../src/ink/pen.mjs#L76) | Closed polygon with stroke and optional fill. |
+| Ink | [`rect(x, y, w, h, options?)`](../src/ink/pen.mjs#L81) | Rectangle. `turn` rotates around the center. |
+| Ink | [`circle(cx, cy, r, options?)`](../src/ink/pen.mjs#L93) | Ring or disc. Add `ry` for an ellipse, `rough` for irregularity or `n` to set the vertex count. |
+| Ink | [`arc(cx, cy, r, from, to, options?)`](../src/ink/pen.mjs#L94) | Portion of a circle. Angles are **radians**. |
+| Ink | [`blot(x, y, r, options?)`](../src/ink/pen.mjs#L96) | Ink dot. Set `ink`, `opacity`, `squash` and `turn`. |
+| Ink | [`group(body, extra?)`](../src/ink/pen.mjs#L100) | Wrap SVG in a group. `extra` supplies raw attributes. |
+| Ink | [`quill(points, width?)`](../src/ink/pen.mjs#L107) | SVG path data for a pen stroke that swells and thins. Fill it with ink. `width` is a number, a list of widths from end to end or a function of the position from 0 to 1, in pixels. |
+| Ink | [`flick(a, b, width?, bend?)`](../src/ink/pen.mjs#L122) | Path data for a quick stroke that starts at full width and tapers to nothing. `bend` bows it by a fraction of its length. |
+
+## Maps of lands
+
+![A region of mountains, woods, rivers, roads and towns, with a title scroll, compass and scale](gallery/chart-region.jpg)
+
+Atlas draws geographic maps in pen and ink, in the manner of the maps in
+J. R. R. Tolkien's books. Mountains stand up from the page with their shaded side
+to the east, forests are crowds of small trees, lines follow the shore out to sea,
+and names run in red along the things they name. The lands and names shown here are original.
+
+Atlas drawings return **parts**. Pass `chart` a list of parts in any order.
+It sorts them into layers, draws standing things from the farthest to the nearest,
+and adds the paper and frame. The [library guide](../README.md#maps-of-lands) has a complete example.
+
+- **Placed things stay put.** A mountain, a town or a name is drawn exactly where you set it.
+- **Strewn things give way.** The trees of a forest, the peaks of a range, hills, marsh
+  and waves keep to the land or the sea. They leave room for roads, rivers, places and names.
+- **Lines are shared.** The spine of a range can also carry its name. Rivers, roads and
+  borders keep their line as `course`, for a bridge to cross or a name to follow. A tributary
+  takes the river it joins as `into`.
+- **High ground has three drawings.** Pass the same spines to `range` for peaks seen from
+  the side, or to `contours` or `hachures` for slopes seen from above.
+- **Edits stay local.** Chance depends on where a thing stands, so a new forest doesn't rearrange the old ones.
+
+| Style | Function | Use and variations |
+| --- | --- | --- |
+| Atlas | [`chart({ cols, rows, parts?, inset?, frame?, round?, aged?, seed? })`](../src/atlas/chart.mjs#L48) | Complete map as SVG. `frame` is a [kind of frame](#frames-titles-and-compasses), its options, or `false` for none. `inset` is the margin in cells, as one number or `[left, top, right, bottom]`. Use `round: true` for a circular map and `aged: false` for clean paper. |
+| Atlas | [`clashes(parts, field?)`](../src/atlas/part.mjs#L161) | List the placed things and names that overlap, cross a shore or run off the [field](#frames-titles-and-compasses), and by how many cells. Print it while you arrange a map. |
+
+![A round world of three continents inside a rim of runes](gallery/chart-world.jpg)
+
+| Handout | Parish | Campaign |
+| --- | --- | --- |
+| ![A mountain above a cold shore, a red dragon, a trail to a hidden door and red runes](gallery/chart-handout.jpg) | ![Farms, woods, lanes and a village, tinted by hand](gallery/chart-parish.jpg) | ![Contour lines, two realms marked by colored borders, beacons and lettered squares](gallery/chart-campaign.jpg) |
+
+[charts.mjs](../examples/charts.mjs) contains the source of all five. Start from the nearest one.
+
+In the tables below, a line is a list of points. An area is an outline that doesn't repeat its
+first point. Most drawings also take `ink`, and those with an element of chance take `seed`.
+For forests, hills and other strewn ground, a few corners are enough. They are rounded off.
+
+### High ground
+
+![Peaks with three kinds of shading, ranges, volcano, hills, contour lines, hachures and a scarp](gallery/atlas-relief.jpg)
+
+| Style | Function | Use and variations |
+| --- | --- | --- |
+| Atlas | [`mountain(x, y, w?, h?, { shade }?)`](../src/atlas/relief.mjs#L64) | One peak with its foot at `x, y`. `shade` is `hatch` (default), `solid` or `bare`. |
+| Atlas | [`range(spines, { height, breadth, taper, shade }?)`](../src/atlas/relief.mjs#L112) | Peaks along a line, with lesser ones to either side. Pass one spine or a list. Set `taper: 0` to keep the ends as high as the middle. |
+| Atlas | [`volcano(x, y, w?, h?, { smoke, shade }?)`](../src/atlas/relief.mjs#L78) | Broken cone with smoke drifting east. Set `smoke: false` for a dead one. |
+| Atlas | [`hill(x, y, w?, h?)`](../src/atlas/relief.mjs#L141) | One rounded hill. |
+| Atlas | [`hills(area, { size, height, gap }?)`](../src/atlas/relief.mjs#L155) | Hills over an area. `height` is a fraction of their width. |
+| Atlas | [`contours(spines, { height, breadth, step }?)`](../src/atlas/relief.mjs#L221) | Contour lines around the spines, one for each `step` of `height`. Heavier on the shaded side. |
+| Atlas | [`hachures(spines, { breadth, steps, gap }?)`](../src/atlas/relief.mjs#L239) | Slopes drawn as short strokes that run downhill. |
+| Atlas | [`spurs(x, y, r?, { count }?)`](../src/atlas/relief.mjs#L178) | Return the spines of a lone mountain for `range`, `contours` or `hachures`. |
+| Atlas | [`scarp(line, { side, drop }?)`](../src/atlas/relief.mjs#L163) | Edge of a cliff or gorge. The ground falls to the right of the line, or to the left with `side: -1`. |
+
+For `contours` and `hachures`, a point of a spine can carry a third number: its height as a
+fraction of the whole.
+
+### Seas, lakes and rivers
+
+![Coasts with ripples and tinted shallows, waves, a lake, a river and a tributary](gallery/atlas-waters.jpg)
+
+| Style | Function | Use and variations |
+| --- | --- | --- |
+| Atlas | [`coast(points, { rough }?)`](../src/atlas/waters.mjs#L13) | Return an area with a ragged shore through a few points. Three or four make an islet. `rough` runs from 0 to about 1. Let the outline run off the map where the land does. |
+| Atlas | [`sea(lands, { lines, gap, width, tint }?)`](../src/atlas/waters.mjs#L55) | Shore of one or more areas of land, with ripples that follow it. `tint` colors the shallows. A chart without a `sea` is all land. |
+| Atlas | [`waves(area, { size, gap }?)`](../src/atlas/waters.mjs#L118) | Waves strewn over open water. |
+| Atlas | [`lake(area, { lines, gap, width }?)`](../src/atlas/waters.mjs#L73) | Water inside an area, with ripples along its shore. |
+| Atlas | [`river(points, { width, wander, into }?)`](../src/atlas/waters.mjs#L90) | River from source to mouth. `width` is in pixels, as one number or `[source, mouth]`. Run the last point past the shore to open a mouth there. `into` takes another river and ends this one in its stream, narrower than the river it joins. |
+
+### Woods, fields and wastes
+
+![Seven kinds of tree, plain, mixed and tinted forests, fields, grass, marsh, dunes and stony waste](gallery/atlas-growth.jpg)
+
+| Style | Function | Use and variations |
+| --- | --- | --- |
+| Atlas | [`tree(x, y, size?, { kind }?)`](../src/atlas/growth.mjs#L90) | One tree. `kind` is `oak` (default), `beech`, `fir`, `poplar`, `willow`, `palm` or `dead`. |
+| Atlas | [`forest(area, { kind, size, gap, tint }?)`](../src/atlas/growth.mjs#L98) | Trees over an area. Give a list of kinds for mixed stands. `tint` adds a wash of color. |
+| Atlas | [`tuft(x, y, size?)`](../src/atlas/growth.mjs#L111) | One tuft of grass or sedge. |
+| Atlas | [`grass(area, { size, gap }?)`](../src/atlas/growth.mjs#L117) | Tufts scattered over open country. |
+| Atlas | [`marsh(area, { size, gap }?)`](../src/atlas/growth.mjs#L119) | Sedge and standing water. |
+| Atlas | [`dunes(area, { size, gap }?)`](../src/atlas/growth.mjs#L125) | Low heaps of sand. |
+| Atlas | [`waste(area, { gap }?)`](../src/atlas/growth.mjs#L133) | Dust and loose stones. |
+| Atlas | [`fields(area, { size }?)`](../src/atlas/growth.mjs#L157) | Hedged fields plowed in different directions. `size` is roughly the cells in each. |
+
+### Roads, borders and color
+
+![Three kinds of road, a bridge and a ford, four kinds of border, a long wall and washes of color](gallery/atlas-ways.jpg)
+
+| Style | Function | Use and variations |
+| --- | --- | --- |
+| Atlas | [`road(points, { kind, wander }?)`](../src/atlas/ways.mjs#L17) | Dashed `track` (default), double `road` or dotted `path`. |
+| Atlas | [`bridge(x, y, turn?, { length, breadth }?)`](../src/atlas/ways.mjs#L50) | Bridge that carries a road with heading `turn`. Pass `...crossing(road.course, river.course)` for all three. |
+| Atlas | [`ford(x, y, turn?, { length }?)`](../src/atlas/ways.mjs#L62) | Stepping stones, placed the same way. |
+| Atlas | [`border(points, { kind, rough }?)`](../src/atlas/ways.mjs#L31) | `chain` (default), `dots`, `dashes` or `double`. It isn't cut off at the shore, so end it there. |
+| Atlas | [`rampart(points, { every }?)`](../src/atlas/ways.mjs#L38) | Long wall with a tower every so many cells. |
+| Atlas | [`wash(area, color?, { band, strength }?)`](../src/atlas/ways.mjs#L73) | Transparent color over land and ink, as far as the shore. Name a pigment (`woad`, `verdigris`, `ochre`, `madder`, `umber` or `plum`) or give any SVG color. `band` colors only that many cells inside the edge. |
+
+### Towns and landmarks
+
+![Dwellings, strongholds, ruins, stones, barrow, cave, camp, beacon, mill, named places and a custom cairn](gallery/atlas-places.jpg)
+
+Each symbol stands with its foot at `x, y`. `size` is roughly its height in cells.
+
+| Style | Function | Use and variations |
+| --- | --- | --- |
+| Atlas | [`place(symbol, x, y, name, { size, side, gap, kind, letters, with }?)`](../src/atlas/places.mjs#L127) | Any symbol below with its name beside it, e.g. `place(keep, 17, 9, 'Harrowgate', { side: 's' })`. `side` is `e` (default), `w`, `n`, `s` or a corner such as `ne`. `size` is the symbol's and `letters` the size of its name. `with` holds options for the symbol. Other options style the [label](#names-and-runes). |
+| Atlas | [`dot(x, y, r?, { ring }?)`](../src/atlas/places.mjs#L11) | Dot for a place too small to draw, with an optional circle. |
+| Atlas | [`house(x, y, size?, { flip }?)`](../src/atlas/places.mjs#L21) | One dwelling. |
+| Atlas | [`village(x, y, size?)`](../src/atlas/places.mjs#L26) | Three houses. |
+| Atlas | [`town(x, y, size?)`](../src/atlas/places.mjs#L27) | Houses around a spire. |
+| Atlas | [`city(x, y, size?)`](../src/atlas/places.mjs#L58) | Walled city with a gate and towers. |
+| Atlas | [`keep(x, y, size?)`](../src/atlas/places.mjs#L53) | Castle with two towers and a gate. |
+| Atlas | [`tower(x, y, size?, { roof }?)`](../src/atlas/places.mjs#L48) | Lone tower with battlements or a pointed roof. |
+| Atlas | [`ruin(x, y, size?)`](../src/atlas/places.mjs#L69) | Broken walls. |
+| Atlas | [`stones(x, y, size?, { count }?)`](../src/atlas/places.mjs#L76) | Ring of standing stones. |
+| Atlas | [`barrow(x, y, size?)`](../src/atlas/places.mjs#L85) | Grave mound with a stone door. |
+| Atlas | [`cave(x, y, size?, { mine }?)`](../src/atlas/places.mjs#L93) | Cave mouth. `mine: true` adds timber props. |
+| Atlas | [`camp(x, y, size?)`](../src/atlas/places.mjs#L100) | Three tents. |
+| Atlas | [`beacon(x, y, size?, { fire }?)`](../src/atlas/places.mjs#L106) | Lit beacon. `fire` sets the color of the flames. |
+| Atlas | [`mill(x, y, size?)`](../src/atlas/places.mjs#L112) | Windmill. |
+| Atlas | [`sketch(x, y, size, { fill }?)`](../src/atlas/part.mjs#L85) | Pens for a [symbol of your own](#a-symbol-of-your-own). |
+
+#### A symbol of your own
+
+`sketch` returns pens that work in units of the symbol's size. A point is `[across, up]`
+from its foot, so `[0, 1]` is its top. Pass the strokes to `stand`, and the symbol works
+anywhere the others do, including in `place`.
+
+```js
+import { sketch, stand, place } from '@battlecorp/battlemat-atlas/atlas'
+
+const cairn = (x, y, size = 0.6) => {
+  const pen = sketch(x, y, size)
+  return stand(x, y, size, size, pen.face([[-0.4, 0], [0, 0.9], [0.4, 0]]) + pen.line([[-0.2, 0.4], [0.2, 0.4]]))
+}
+const parts = [place(cairn, 12, 7, 'the Old Stone', { side: 's', kind: 'note' })]
+```
+
+| Pen | Draws |
+| --- | --- |
+| `face(points)` | A flat surface, which hides what is behind it. `body(points)` has a smooth edge. |
+| `dark(points)` | A surface that is all ink, such as a doorway. |
+| `line(points, w?)` | Straight strokes from point to point, `w` times as heavy as usual. |
+| `curve(points, width?)` | One stroke curved through the points. `width` is in pixels, or a list of widths along it. |
+| `shade(a, b, c, d, n)` | `n` strokes from the line `a` to `b` toward the line `c` to `d`. |
+| `at(point)` | Nothing. It returns the point in cells, for other drawings. |
+
+### Names and runes
+
+![Lettering for realms, regions, woods, seas, cities, towns, notes, titles, ranges and rivers, and two lines of runes](gallery/atlas-lettering.jpg)
+
+The ink of the map breaks off around a name, and strewn trees keep clear of it. If its
+letters are spread wide, the country shows between them.
+
+| Style | Function | Use and variations |
+| --- | --- | --- |
+| Atlas | [`label(words, where, { kind, size, spacing, turn, at, spread, lift }?)`](../src/atlas/lettering.mjs#L134) | Name at a point, or along a line. `kind` is `realm`, `region`, `range`, `wood`, `sea`, `water`, `city`, `town` (default), `note` or `title`. Any setting in [`HANDS`](../src/atlas/lettering.mjs) can be overridden. At a point, `turn` tilts the name and `\n` starts a new row. On a line, `at` is how far along it the middle of the name is, from 0 to 1, and `spread` stretches the letters over that fraction of it. A name longer than its line runs on past the ends. |
+| Atlas | [`runes(words, where, { size, spacing, weight, turn, spread }?)`](../src/atlas/lettering.mjs#L196) | Old English runes, placed like a label. Spell out numbers. |
+
+`size` is in cells. By default it is 1.4 for a `title`, 0.95 for a `realm`, 0.9 for a `sea`, 0.62 for
+a `region`, 0.56 for a `range` or `wood`, 0.52 for a `city`, 0.42 for `water`, 0.4 for a `town` and
+0.34 for a `note`.
+
+`lift` moves a name up from its line by that many times the size of its letters. At `-0.3` the line
+runs through the middle of them. From 0 up they stand clear of the line and all its bends, as
+`water` names do. At about `-1` they hang below it. Two numbers set it for a line that runs across
+the sheet and for one that runs up and down. A `range` has `[-1.1, -2.7]`, so its name hangs at the
+feet of the peaks or stands beside them.
+
+### Frames, titles and compasses
+
+![Four frames, three panels, a title, four compasses, a scale, squares, an arrow and a pointing hand](gallery/atlas-margins.jpg)
+
+For `squares` and `scaled` frames, `every` sets the spacing in cells. Use a positive
+finite number. Fractions such as `0.5` work. The default is 2 cells for a grid and 1 for a scaled frame.
+
+| Style | Function | Use and variations |
+| --- | --- | --- |
+| Atlas | [`frame(field, { kind, round, every, words }?)`](../src/atlas/marginalia.mjs#L25) | `ruled` (default), `plain`, `scaled` with a checkered band or `runes` with `words` around it. `chart` draws it from its own `frame` option. |
+| Atlas | [`fieldOf(cols, rows, inset?, round?)`](../src/atlas/marginalia.mjs#L11) | Return the space inside a chart's frame as `[left, top, right, bottom]` for `squares` and `clashes`. |
+| Atlas | [`panel(x, y, w, h, { kind }?)`](../src/atlas/marginalia.mjs#L63) | Blank panel centered on `x, y`. Choose `notched` (default), `ruled` or `scroll`. |
+| Atlas | [`cartouche(x, y, rows, { kind, pad }?)`](../src/atlas/marginalia.mjs#L87) | Title in a panel that fits it. A row is a string or `[words, settings]`. The first row is the title. |
+| Atlas | [`rose(x, y, r?, { points, north, letters, runic, ring }?)`](../src/atlas/marginalia.mjs#L102) | Compass with 4, 8 (default) or 16 points. `north` turns it by degrees and `runic: true` letters it in runes. |
+| Atlas | [`scaleBar(x, y, { every, count, step, words, size }?)`](../src/atlas/marginalia.mjs#L124) | `count` lengths of `every` cells to the right of `x, y`, each worth `step` of the unit in `words`. |
+| Atlas | [`squares(field, { every, named, opacity }?)`](../src/atlas/marginalia.mjs#L137) | Lettered and numbered squares for reckoning distance. |
+| Atlas | [`pointer(x, y, turn?, { length, words, size }?)`](../src/atlas/marginalia.mjs#L151) | Fletched arrow to somewhere off the map. Its head is at `x, y` and `turn` is clockwise from east. |
+| Atlas | [`hand(x, y, turn?, { size }?)`](../src/atlas/marginalia.mjs#L165) | Pointing hand with its fingertip at `x, y`. |
+| Atlas | [`atop(part)`](../src/atlas/part.mjs#L74) | Lay a drawing over everything, including the frame, to decorate the margins. |
+
+### Ships and beasts
+
+![Ship, sea serpent, whale, two dragons, birds, spider and two webs](gallery/atlas-beasts.jpg)
+
+`flip: true` turns a ship, serpent, whale or dragon to face the other way. `fill` colors its body.
+
+| Style | Function | Use and variations |
+| --- | --- | --- |
+| Atlas | [`ship(x, y, size?, { flip, fill }?)`](../src/atlas/beasts.mjs#L24) | Ship under sail, bound east. |
+| Atlas | [`serpent(x, y, size?, { coils, flip, fill }?)`](../src/atlas/beasts.mjs#L35) | Sea serpent in any number of coils. |
+| Atlas | [`whale(x, y, size?, { flip, fill }?)`](../src/atlas/beasts.mjs#L60) | Whale, spouting. |
+| Atlas | [`dragon(x, y, size?, { flip, fire, fill }?)`](../src/atlas/beasts.mjs#L71) | Dragon in flight, facing west. Set `fire: false` to put out the flames. |
+| Atlas | [`spider(x, y, size?, { turn }?)`](../src/atlas/beasts.mjs#L108) | Spider seen from above. |
+| Atlas | [`web(x, y, r?, { from, to, threads }?)`](../src/atlas/beasts.mjs#L123) | Complete web, or a corner between two angles in degrees. |
+| Atlas | [`birds(x, y, size?, { count }?)`](../src/atlas/beasts.mjs#L137) | Distant flock. |
+
+### Atlas parts and geometry
+
+Use these to add your own drawings to a chart. From the bottom up, the layers of a part are
+`shoals`, `sea`, `land`, `shore`, `banks`, `water`, `ground`, `ways`, `wash`, `panels`, `names` and
+`over`. [part.mjs](../src/atlas/part.mjs) says what goes in each and how a part asks for room. It also
+exports `LAND`, `SEA`, `RED` and `TINTS`.
+
+| Style | Function | Use and variations |
+| --- | --- | --- |
+| Atlas | [`stand(x, y, w, h, svg)`](../src/atlas/part.mjs#L69) | Drawing that stands on the ground at `x, y` and is sorted by depth with the rest. |
+| Atlas | [`strewn(parts, loose?)`](../src/atlas/part.mjs#L99) | Turn standing drawings into strewn ones that keep to `land` (default) or `sea` and give way. |
+| Atlas | [`part(layers)`](../src/atlas/part.mjs#L51) | Make a part from SVG sorted by layer. |
+| Atlas | [`together(...parts)`](../src/atlas/part.mjs#L55) | Join parts into one. Opens up lists and skips false values. |
+| Atlas | [`named(part, name)`](../src/atlas/part.mjs#L72) | Give a part one name, by which `clashes` knows all of it. Use it to join a drawing and its label. |
+| Atlas | [`settled(part)`](../src/atlas/part.mjs#L135) | Standing drawings that remain once the strewn ones have given way. |
+| Atlas | [`standing(marks?)`](../src/atlas/part.mjs#L102) | SVG of standing drawings from the farthest to the nearest. |
+| Atlas | [`smooth(points, { closed, step }?)`](../src/atlas/geometry.mjs#L24) | Curve through points, as more points. |
+| Atlas | [`ragged(points, { closed, rough, step, ease, seed }?)`](../src/atlas/geometry.mjs#L50) | Break a line into bays and headlands, without letting it cross itself. `ease` rounds them off, and leaves out any that turn back on themselves. |
+| Atlas | [`rounded(area)`](../src/atlas/geometry.mjs#L177) | Round off an outline of a few corners. |
+| Atlas | [`course(points)`](../src/atlas/geometry.mjs#L116) | Measure a line. Returns its `length`, `at(distance)` as `[x, y, heading]` in radians and points `every(step)`. |
+| Atlas | [`crossing(a, b)`](../src/atlas/geometry.mjs#L152) | First place line `a` crosses line `b`, as `[x, y, heading]` in degrees. Throws if they never meet. |
+| Atlas | [`meeting(a, b)`](../src/atlas/geometry.mjs#L145) | Same as `crossing`, but returns `null` if they never meet. |
+| Atlas | [`nearest(points, [x, y])`](../src/atlas/geometry.mjs#L131) | Nearest place on a line, as `[x, y, distance]`. |
+| Atlas | [`inside(area, x, y)`](../src/atlas/geometry.mjs#L160) | Whether a point lies in an area. |
+| Atlas | [`bounds(points)`](../src/atlas/geometry.mjs#L169) | Box around points, as `[left, top, right, bottom]`. |
+| Atlas | [`scatter(area, gap, { squash, seed, stray }?)`](../src/atlas/geometry.mjs#L183) | Points spread over an area. They stay the same when its outline changes. |
+| Atlas | [`mix(a, b, t)`](../src/atlas/geometry.mjs#L10) | Point a fraction `t` of the way from `a` to `b`. |
+| Atlas | [`seedAt(x, y, seed?)`](../src/atlas/geometry.mjs#L12) | Seed for whatever stands at a point. |
+| Atlas | [`trace(points, closed?)`](../src/atlas/geometry.mjs#L15) | SVG path data straight through points on the warped sheet. |
+| Atlas | [`field([left, top, right, bottom], step, value?)`](../src/atlas/geometry.mjs#L197) | Lattice of values such as heights. |
+| Atlas | [`reading(field, x, y)`](../src/atlas/geometry.mjs#L205) | Value of a field at any point. |
+| Atlas | [`isolines(field, level)`](../src/atlas/geometry.mjs#L247) | Lines along which a field has one value. |
+| Atlas | [`soundings(shores, reach, step?)`](../src/atlas/geometry.mjs#L214) | Field of distances from the nearest shore, negative on land. |
+
+## Geometry and helpers
+
+Import these helpers from the entry point for the corresponding style.
+Paint exports `CELL`, `FONT` and `DEFS`. Its drawing
+module also exports `whole`, a transparent rectangle for sizing filter bounds.
+The Ink pen defines `CELL`, `WALL`, `INK`, `PAPER` and `FLOOR`. Ink props
+export the wash color `WASH`. Both drawing modules define `TAU` as a full turn
+in radians.
+
+| Style | Function | Use and variations |
+| --- | --- | --- |
+| Paint | [`svg(cols, rows, body)`](../src/paint/drawing.mjs#L56) | Wrap fragments in a complete SVG with the Paint map filters, gradients and patterns. |
+| Paint | [`px(cells)`](../src/paint/drawing.mjs#L5) | Convert cells to pixels rounded to one decimal. |
+| Paint | [`inPx(pts)`](../src/paint/drawing.mjs#L86) | Convert a list of points from cells to pixels. |
+| Paint | [`f(n)`](../src/paint/drawing.mjs#L65) | Round an SVG number to one decimal. |
+| Paint | [`pick(r, list)`](../src/paint/drawing.mjs#L67) | Select a random item using the supplied generator. |
+| Paint | [`cast(turn?, dx?, dy?)`](../src/paint/drawing.mjs#L72) | Compensate for rotation so shadows keep the same direction. Offsets in pixels. |
+| Paint | [`along(pts, step?)`](../src/paint/drawing.mjs#L88) | Sample a polyline in cells. Returns `[x, y, heading]` with heading in radians. |
+| Ink | [`rectCells([x, y, w, h])`](../src/ink/plan.mjs#L19) | Enumerate cells in a rectangle. |
+| Ink | [`ellipseCells([cx, cy, rx, ry])`](../src/ink/plan.mjs#L24) | Enumerate cells with centers in the ellipse. |
+| Ink | [`standing(plan, sizes?)`](../src/ink/plan.mjs#L235) | Validate placement with `place(what, room, [x, y], size?)` and inspect `problems`. A size is a side length in cells or a name in the size table. See [the hall](../examples/hall.mjs). |
+| Ink | [`pt(x, y)`](../src/ink/pen.mjs#L32) | Convert cell coordinates to pixels on the warped sheet. |
+| Ink | [`f(n)`](../src/ink/pen.mjs#L30) | Round to one decimal. |
+| Ink | [`rectPoints(x, y, w, h, turn?)`](../src/ink/pen.mjs#L77) | Four rectangle corners rotated about the center. |
+| Ink | [`ringPoints(cx, cy, rx, ry?, options?)`](../src/ink/pen.mjs#L82) | Ellipse or arc vertices. Set the count `n`, angles `from` and `to` in radians, `rough` and `seed`. |
+| Ink | [`polar(cx, cy, r, a)`](../src/ink/pen.mjs#L130) | Offset point at radius `r` and angle `a` in radians. |
+| Ink | [`deg(d)`](../src/ink/pen.mjs#L131) | Convert degrees to radians. |
+| Ink | [`soften(points, free, rounds?)`](../src/ink/pen.mjs#L135) | Smooth selected corners of a loop. A flag in `free` controls each point. |
+| Ink | [`hash(x, y, s?)`](../src/ink/pen.mjs#L15) | Repeatable value at an integer lattice point, with optional seed. |
+| Ink | [`noise(x, y, s?)`](../src/ink/pen.mjs#L22) | Smooth noise interpolated across lattice points. |
+| Ink | [`withSheet(draw)`](../src/ink/pen.mjs#L42) | Run a drawing callback with a fresh count of clip IDs. `sheet` does this automatically. |
+| Ink | [`nextClip()`](../src/ink/pen.mjs#L43) | Get a distinct sequence number for a clip ID inside a sheet. |
+| Ink | [`fontFaces(fonts?)`](../src/ink/pen.mjs#L165) | Embed bundled typefaces in SVG definitions for custom lettering. Defaults to `fell`, `sc` and `title`. |
+| Ink | [`fontFile(font, italic?)`](../src/ink/pen.mjs#L164) | Bytes of a bundled WOFF2 font. |
+| Ink | [`letters(words, { font, italic }?)`](../src/ink/letters.mjs#L57) | Split words into `{ letter, width }` with widths in ems. Counts an entity such as `&amp;` as one letter. |
+| Ink | [`measure(words, { size, spacing, font, italic }?)`](../src/ink/letters.mjs#L68) | Width in cells of words set with `text`. |
+
+## Contributing a drawing
+
+1. **Reuse** a drawing when its shape and options fit. A shrub can use a small
+   `tree` with a different hue. Look in every style before creating another prop.
+2. **Extend** an existing primitive for a variation on the same object. The
+   `open` option on `chest` is one example. Preserve the default appearance
+   and existing call sites.
+3. **Add a shared primitive** for a distinct object that other maps could use.
+   Choose the style and module by purpose. Export new drawings through
+   `src/paint.mjs`, `src/ink.mjs` or `src/atlas/chart.mjs`. Keep
+   style-specific units and anchoring explicit.
+4. **Keep one-off artwork local** to an adventure. A particular dungeon's title,
+   clues or arrangement of symbols can live in its map module. Move a drawing
+   into the library when other adventures can use it independently.
+
+When the library changes, update the relevant table, link the implementation
+and add a labeled example to [samples.mjs](../examples/samples.mjs).
+Use a fixed seed for randomized examples. For a helper that produces data
+only, document its result and list it among the helpers in
+[the graphics tests](../test/graphics.test.mjs).
+
+After [setting up Chromium](../README.md#development), run these
+commands at the repository root.
+
+```sh
+npm run gallery
+npm test
+```
+
+Inspect the changed pictures in [gallery/](gallery/) and commit them with
+the reference so readers can browse on GitHub. The gallery command renders
+the documentation images and refreshes the source line links in this file.
+It works without local game builds.

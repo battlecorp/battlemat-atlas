@@ -1,0 +1,96 @@
+import assert from 'node:assert/strict'
+import { readFileSync, readdirSync } from 'node:fs'
+import test from 'node:test'
+import { reference, refreshLinks } from '../bin/links.mjs'
+import { samples } from '../examples/samples.mjs'
+import * as charts from '../examples/charts.mjs'
+import { chart, coast, river, sea } from '@battlecorp/battlemat-atlas/atlas'
+import { floorPlan } from '@battlecorp/battlemat-atlas/ink'
+import * as paint from '@battlecorp/battlemat-atlas/paint'
+import { rng } from '@battlecorp/battlemat-atlas/core'
+
+const markdown = readFileSync(reference, 'utf8')
+const gallery = samples()
+
+// These return data, SVG definitions or a wrapper rather than individual marks.
+const helpers = {
+  paint: ['along', 'cast', 'f', 'floorPlan', 'inPx', 'pick', 'px', 'svg'],
+  ink: ['deg', 'ellipseCells', 'f', 'finish', 'floorPlan', 'fontFaces', 'fontFile', 'hash', 'letters',
+    'link', 'measure', 'nextClip', 'noise', 'outlines', 'paperDefs', 'polar', 'pt', 'rectCells', 'rectPoints',
+    'ringPoints', 'soften', 'standing', 'withSheet'],
+  atlas: ['atop', 'bounds', 'chart', 'clashes', 'coast', 'course', 'crossing', 'field', 'fieldOf', 'inside',
+    'isolines', 'meeting', 'mix', 'named', 'nearest', 'part', 'ragged', 'reading', 'rounded', 'scatter', 'seedAt',
+    'settled', 'smooth', 'soundings', 'spurs', 'stand', 'standing', 'strewn', 'together', 'trace'],
+}
+// Each style exposes all its drawing modules through a single package entry point.
+const lib = new URL('../src/', import.meta.url)
+const modules = style => readdirSync(new URL(`${style}/`, lib)).filter(file => file.endsWith('.mjs'))
+const styles = readdirSync(lib, { withFileTypes: true }).filter(entry => entry.isDirectory() && entry.name !== 'core').map(entry => entry.name).filter(style => modules(style).length)
+
+test('the reference covers the drawing API and shows each drawable in the gallery', async () => {
+  const shown = new Set(Object.values(gallery).flat().map(item => `${item.style}.${item.name}`))
+  for (const style of styles) {
+    const api = style === 'ink' ? floorPlan(8, 8) : {}
+    const exports = await import(`@battlecorp/battlemat-atlas/${style}`)
+    for (const file of modules(style)) {
+      const source = await import(new URL(`${style}/${file}`, lib))
+      for (const [name, value] of Object.entries(source)) {
+        assert.equal(exports[name], value, `Missing export ${style}.${name}`)
+      }
+    }
+    Object.assign(api, exports)
+    for (const [name, value] of Object.entries(api)) {
+      if (typeof value !== 'function') continue
+      const signature = new RegExp('\\[`' + name + '\\([^`]*\\)`\\]\\(\\.\\./src/' + style + '/')
+      assert.match(markdown, signature, `Document ${style}.${name} in docs/graphics.md`)
+      if (!helpers[style].includes(name)) assert.ok(shown.has(`${style}.${name}`), `Add a gallery example for ${style}.${name}`)
+    }
+  }
+})
+
+test('gallery examples draw SVG and the reference links to the pictures and source', () => {
+  assert.ok(refreshLinks(markdown) === markdown, 'Run npm run gallery to refresh source links')
+  const wholes = Object.entries(charts).map(([name, map]) => [`chart-${name}`, [{ name, svg: chart(map()) }]])
+  for (const [section, items] of [...Object.entries(gallery), ...wholes]) {
+    const file = `gallery/${section}.jpg`
+    assert.ok(markdown.includes(`](${file})`), `Missing reference to ${file}`)
+    const bytes = readFileSync(new URL(file, reference))
+    assert.equal(bytes.readUInt16BE(0), 0xffd8, file)
+    assert.equal(bytes.readUInt16BE(bytes.length - 2), 0xffd9, file)
+    for (const { name, svg, body } of items) {
+      assert.match(svg ?? body, /<\w/, name)
+      assert.doesNotMatch(svg ?? body, /\b(?:NaN|undefined|Infinity)\b/, name)
+    }
+  }
+})
+
+// A browser takes an id to mean the first thing in the picture that has it.
+test('two of a kind in one picture are each cut to their own outline', () => {
+  const r = rng(5), pond = x => [[x, 1], [x + 2, 1.2], [x + 1, 3]]
+  const isle = x => [sea([coast([[x, 2], [x + 3, 2], [x + 3, 5], [x, 5]])]), river([[x + 1, 3], [x + 2, 6]])]
+  const pairs = {
+    cliff: [2, 6].map(x => paint.cliff([[x, 0], [x + 1, 5]], 9, 5, r)),
+    water: [1, 5].map(x => paint.water(pond(x), r)),
+    stands: [4, 5].map(rx => paint.stands({ cols: 14, rows: 10, cx: 7, cy: 5, rx, ry: 3, r })),
+    chart: [2, 6].map(x => chart({ cols: 12, rows: 8, parts: isle(x) })),
+  }
+  for (const [name, pair] of Object.entries(pairs)) {
+    const first = new Map()
+    for (const [, kind, id, outline] of pair.join('').matchAll(/<(clipPath|mask) id="([^"]+)"[^>]*>(.*?)<\/\1>/gs)) {
+      assert.ok((first.get(id) ?? outline) === outline, `the second ${name} is cut to the ${kind} of the first, #${id}`)
+      first.set(id, outline)
+    }
+    assert.ok(first.size > 1, name)
+  }
+})
+
+test('Paint and Ink have no id in common, so that a picture can hold both', () => {
+  const ids = { paint: new Set(), ink: new Set() }
+  const maps = Object.values(charts).map(map => ({ style: 'atlas', svg: chart(map()) }))
+  // An atlas is drawn on ink's paper.
+  for (const { style, svg, body } of [...Object.values(gallery).flat(), ...maps, { style: 'paint', svg: paint.svg(1, 1, '') }]) {
+    for (const [, id] of (svg ?? body).matchAll(/ id="([^"]+)"/g)) ids[style === 'paint' ? style : 'ink'].add(id)
+  }
+  assert.ok(ids.paint.size > 9 && ids.ink.size > 9)
+  assert.deepEqual([...ids.paint].filter(id => ids.ink.has(id)), [])
+})

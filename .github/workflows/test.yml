@@ -1,0 +1,42 @@
+name: Test and render
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        node: [22, 24, 26]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - run: npm test
+
+  package:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Draw all three styles from an isolated installation
+        run: |
+          dir=$(mktemp -d)
+          archive=$(npm pack --silent --pack-destination "$dir")
+          cp examples/{grove,hall,wendmark}.mjs "$dir/"
+          cd "$dir"
+          npm init -y
+          npm install --offline --ignore-scripts "./$archive"
+          for map in grove hall wendmark; do
+            node "$map.mjs" > "$map.svg"
+            grep -q '^<svg ' "$map.svg"
+          done
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium --only-shell
+      - run: npm run gallery

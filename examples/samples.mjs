@@ -1,0 +1,223 @@
+// Each caption names the function that drew the sample. Render fragments in
+// isolation so that filters, gradients and clip IDs stay local to a drawing.
+import { atlas, ink, paint, rng } from '@battlecorp/battlemat-atlas'
+
+const { floorPlan, outlines, wallPieces } = ink
+const p = (name, ...args) => ({ style: 'paint', name, body: paint[name](...args) })
+const i = (name, ...args) => ({ style: 'ink', name, body: ink[name](...args) })
+// A part of a map of lands is drawn as it would stand alone. Those that belong
+// on the water have it round them.
+const a = (name, ...args) => part(name, atlas[name](...args))
+const part = (name, ...parts) => ({ style: 'atlas', name, body: parts.join('') })
+const afloat = sample => ({ ...sample, afloat: true })
+const variant = (sample, detail) => ({ ...sample, detail })
+const map = (name, svg, style = 'paint') => ({ name, svg, style })
+
+// Small, real floor plans show the difference between a wall, an open span
+// and the various doors. The optional crop is in cells.
+function planSample(name, build, crop) {
+  const draft = floorPlan(14, 10)
+  build(draft)
+  const plan = draft.finish()
+  const shapes = outlines(plan)
+  function margins() {
+    if (name !== 'wallPieces') return ''
+    return wallPieces(plan, shapes).map(({ start, end, kind }) =>
+      ink.line([[start.x, start.y], [end.x, end.y]], { ink: kind === 'door' ? '#387a66' : '#ba3a22', w: 5, waver: 0 })
+    ).join('')
+  }
+  const svg = ink.sheet({ plan, shapes, labels: { grotto: [5, 5] }, margins })
+  return { ...map(name, svg, 'ink'), crop: crop?.map(n => n * ink.CELL) }
+}
+
+function doorway(kind, length = 2) {
+  return planSample(kind, d => {
+    d.room('north', 1, 'North', 'A', [[2, 2, 10, 3]])
+    d.room('south', 2, 'South', 'A', [[2, 5, 10, 3]])
+    d[kind]('h', 6, 5, length)
+  }, [6 + length / 2 - 2.5, 3.5, 5, 3])
+}
+
+function ravine(d, bridge) {
+  d.room('west', 1, 'West', 'A', [[2, 2, 3, 6]])
+  d.room('east', 2, 'East', 'A', [[9, 2, 3, 6]])
+  if (bridge) {
+    d.bridge('crossing', 3, 'Bridge', 'A', [5, 4, 4, 2])
+    d.arch('v', 5, 4, 2)
+    d.arch('v', 9, 4, 2)
+  }
+  d.chasm('rift', 'Rift', 'A', { 2: [5, 8], 3: [5, 8], 4: [5, 8], 5: [5, 8], 6: [5, 8], 7: [5, 8] })
+}
+
+function hall(d, options) {
+  d.room('hall', 1, 'Hall', 'A', [[2, 2, 10, 6]], options)
+}
+
+export function samples() {
+  // Reset the random stream for each specimen so that inserting an example
+  // doesn't change the appearance of everything that follows.
+  const r = () => rng(17)
+  const bank = [[0, 1], [0.7, 0], [2.1, 0.2], [3.3, 1], [2.2, 1.6], [0.6, 1.8]]
+  const path = [[0, 1.7], [1.3, 1.2], [2, 1.4], [3.9, 0.2]]
+  const paper = ink.paper(360, 216)
+  return ink.withSheet(() => ({
+    maps: [
+      ...['grass', 'earth', 'sand', 'crag'].map(ground =>
+        variant(map('fieldMap', paint.fieldMap({ cols: 6, rows: 4, ground })), ground)),
+      map('stoneMap', paint.stoneMap({ plan: paint.floorPlan(10, 7, [[1, 1, 5, 5], [6, 2, 3, 3]]), lights: [[2, 2, 3]] })),
+      map('boardsMap', paint.boardsMap({ cols: 10, rows: 7, room: [1, 1, 8, 5], windows: [[2, 1, 2, false]] })),
+      planSample('sheet', d => {
+        d.room('a', 1, 'Hall', 'A', [[2, 2, 5, 6]])
+        d.round('b', 2, 'Well', 'A', 10, 5, 3)
+        d.door('v', 7, 4, 2)
+      }),
+      map('paper', `<svg viewBox="0 0 360 216"><defs>${ink.paperDefs()}</defs>${paper.under}${paper.over}</svg>`, 'ink'),
+    ],
+    terrain: [
+      variant(p('tree', 0, 0, 1.45, r()), 'broadleaf'), variant(p('tree', 0, 0, 1.45, r(), { hue: 27 }), 'hue 27'),
+      p('pine', 0, 0, 1.4, r()), p('stump', 0, 0),
+      p('logSeat', 0, 0, -17, 1.6), p('reeds', 0, 0, r(), 10), p('flowers', 0, 0, 0.34, r(), '#ffd557'),
+      p('flowerPatch', 0, 0, 22, rng(3), '#f8d6fa'),
+      p('boulder', 0, 0, 1, r()), p('rubble', 0, 0, r(), 12, 0.5), p('snow', 0, 0, 1.2, 0.7, r()),
+      map('cliff', paint.svg(7, 5, paint.cliff([[2, 0], [3, 2], [2, 5]], 7, 5, r()))),
+      map('road', paint.svg(4, 2.5, paint.road(path, 0.9, r()))), p('stream', path, 0.42),
+      p('water', bank, r(), { pads: 7, rushes: 3, rocks: 2 }), i('water', bank, 7, { density: 1.8 }),
+      i('pool', 0, 0, 1.6, 1), i('rubble', 0, 0, 0.9, 22, 9, { dark: true }),
+      i('mushroom', 0, 0, 0.6), i('mushrooms', 0, 0, 1, 0.65, 10),
+      i('dripstone', 0, 0, 1, 13), i('crystal', 0, 0, 0.5), p('nest', 0, 0, 1.45, r()), p('feather', 0, 0, 48),
+    ],
+    walls: [
+      p('masonry', 0, 0, 3, 1.6, r()), p('rampart', 0, 0, 4, 1.8, r()), p('tower', 0, 0, 3.5, 3.5, r()), p('pennant', 0, 0),
+      p('cobbles', 0, 0, 2.6, 1.5, r()), p('stairs', 0, 0, 3, 2, 'e'),
+      variant(p('door', 0, 0, false), 'single'), variant(p('door', 0, 0, false, 2), 'double'),
+      p('secretDoor', 0, 0), p('ironDoor', 0, 0, 0, -25),
+      variant(doorway('door', 1), 'single'), variant(doorway('door'), 'double'),
+      doorway('arch'), doorway('gate'), doorway('secret'), doorway('vault'),
+    ],
+    plans: [
+      planSample('room', d => d.room('a', 1, 'Hall', 'A', [[2, 2, 6, 6], [8, 5, 4, 3]])),
+      planSample('round', d => d.round('a', 1, 'Well', 'A', 7, 5, 3)),
+      planSample('corridor', d => d.corridor('a', [[2, 2, 2, 6], [4, 6, 6, 2], [10, 2, 2, 6]])),
+      planSample('cave', d => d.cave('grotto', 1, 'Grotto', 'A', [{ e: [5, 5, 3, 3] }, { e: [9, 6, 3, 2] }])),
+      planSample('chasm', d => ravine(d, false)), planSample('bridge', d => ravine(d, true)),
+      planSample('stairs', d => hall(d, { stairs: [[4, 3, 6, 4, 'E']] })),
+      planSample('chute', d => hall(d, { chute: [[5, 2, 4, 6]] })),
+      planSample('wallPieces', d => {
+        d.room('a', 1, 'Hall', 'A', [[2, 2, 5, 6]])
+        d.room('b', 2, 'Cell', 'A', [[7, 2, 5, 6]])
+        d.door('v', 7, 4, 2)
+      }),
+      i('grate', 0, 0, 2.4, 1.5), i('dais', 0, 0, 2.6, 1.6, 3), i('chain', [0, 0], [2.5, -0.7]),
+    ],
+    furniture: [
+      p('table', 0, 0, 2.4, 1.3), p('roundTable', 0, 0), p('bench', 0, 0, 2.1, 0.65), p('stool', 0, 0),
+      p('chair', 0, 0, 24), p('bookshelf', 0, 0, 2.2, 0.7, r()), p('shelf', 0, 0, 2.3, 0.7, r()), p('rug', 0, 0, 4, 2.5),
+      i('table', 0, 0, 2.4, 1.3), i('bench', 0, 0, 2, 0.6), i('desk', 0, 0), i('bed', 0, 0, 2, 1),
+      i('shelf', 0, 0, 2.3, 0.65), i('pillar', 0, 0), i('post', 0, 0), p('pillar', 0, 0),
+    ],
+    supplies: [
+      p('crate', 0, 0, 0.8, -12), p('barrel', 0, 0), p('keg', 0, 0, 10), p('sack', 0, 0, -18),
+      i('crate', 0, 0, 0.7, -8), i('barrel', 0, 0), i('sack', 0, 0), i('chest', 0, 0),
+      p('chest', 0, 0), variant(p('chest', 0, 0, 0, { open: true }), 'open'), p('haybale', 0, 0, -15, r()), i('straw', 0, 0),
+      p('cart', 0, 0, 65, r()), p('trough', 0, 0, 2.2, 1), p('bucket', 0, 0), p('well', 0, 0, r()),
+      p('signpost', 0, 0), i('placard', 0, 0), i('tent', 0, 0, 2.1, 1.3), i('boat', 0, 0, -16),
+    ],
+    training: [
+      p('sword', 0, 0, 55), p('spear', 0, 0, 65), p('shield', 0, 0), p('helmet', 0, 0, 18),
+      p('weaponRack', 0, 0, 2.6, r()), p('dummy', 0, 0, 15, r()), p('archeryTarget', 0, 0, r()),
+      p('ropeRing', 0, 0, 1.5, r()),
+      map('stands', paint.fieldMap({ cols: 20, rows: 13, ground: 'sand', body: paint.stands({
+        cols: 20, rows: 13, cx: 10, cy: 6.5, rx: 7, ry: 4, r: r(), gates: [[0, 6, 3, 1], [17, 6, 3, 1]],
+      }) })),
+    ],
+    hearth: [
+      p('campfire', 0, 0, r()), variant(p('campfire', 0, 0, r(), { lit: true }), 'lit'),
+      p('brazier', 0, 0), p('fireplace', 0, 0, 1.7, 2.8, r()),
+      i('fire', 0, 0), p('glow', 0, 0), p('candle', 0, 0), p('cat', 0, 0, -15),
+      p('mug', 0, 0), p('dish', 0, 0), p('bottle', 0, 0), p('urn', 0, 0),
+    ],
+    dungeon: [
+      p('altar', 0, 0, 2, 1), p('statue', 0, 0), p('sarcophagus', 0, 0, 2, 1, { ajar: 12 }), p('pedestal', 0, 0),
+      i('altar', 0, 0, 1.8, 1), i('statue', 0, 0), i('coffin', 0, 0, 1, 2, 90), i('niches', 0, 3, 0),
+      p('cobweb', 0, 0, 1, 1), p('cocoon', 0, 0, 52), p('skull', 0, 0), p('bones', 0, 0, r(), 6),
+      i('web', 0, 0, 1), i('cocoon', 0, 0, 28), i('skullMark', 0, 0), i('bones', 0, 0, 7),
+      i('bone', 0, 0, 0.55, 19), i('coins', 0, 0, 0.9, 0.56, 48), p('coins', 0, 0, 0.5, r()), p('gem', 0, 0),
+      i('hoard', 0, 0, 1.25, 0.82), i('scales', 0, 0), i('papers', 0, 0, 8), i('skull', 0, 0, 1.5),
+    ],
+    marks: [
+      p('plate', 0, 0), p('outline', 0, 0, 2, 1.2), p('label', 0, 0, 'GATE'), p('banner', 'Greenhorn Keep', 9),
+      i('compass', 0, 0), i('notes', [{ x: 0, y: 0, words: 'To the abbey' }]), i('text', 0, 0, 'Caverns', { font: 'title' }),
+      p('dot', 0, 0, 16, 'fill="#f8dfa6" stroke="#432c24" stroke-width="2"'),
+      p('at', 0, 0, 30, paint.sword(0, 0)),
+      { style: 'paint', name: 'curve', body: `<path d="${paint.curve(paint.inPx(path))}" stroke="#fff2cc" stroke-width="6" fill="none"/>` },
+      { style: 'ink', name: 'path', body: `<path d="${ink.path(path)}" stroke="${ink.INK}" stroke-width="3" fill="none"/>` },
+      i('line', path, { dash: '9 6' }), i('poly', bank, { fill: ink.FLOOR }), i('rect', 0, 0, 2, 1, { turn: 12 }),
+      i('circle', 0, 0, 0.8, { rough: 0.1 }), i('arc', 0, 0, 0.9, Math.PI, ink.TAU),
+      i('blot', 0, 0, 0.3, { squash: 0.55, turn: 24 }), i('group', ink.crate(0, 0) + ink.barrel(1.1, 0.3)),
+      { style: 'ink', name: 'quill', body: `<path d="${ink.quill(path, [0.6, 9, 2, 0.4])}" fill="${ink.INK}"/>` },
+      { style: 'ink', name: 'flick', body: `<path d="${[0, 1, 2, 3, 4].map(n => ink.flick([n * 0.5, 0], [n * 0.5 + 0.3, 0.9], 6, (n - 2) * 0.12)).join('')}" fill="${ink.INK}"/>` },
+    ],
+    ...lands(),
+  }))
+}
+
+// Everything for maps of lands. Small areas and lines stand in for a country's.
+function lands() {
+  const spine = [[0, 1.4], [2.4, 0.4], [5.4, 1]], bough = [[2.4, 0.4], [3.4, 2.6]]
+  const patch = atlas.smooth([[0, 0.6], [1.6, 0], [3.6, 0.3], [4, 1.6], [2.4, 2.5], [0.5, 2]], { closed: true })
+  const shore = atlas.coast([[0, 0.8], [2, 0], [4.4, 0.9], [4.2, 2.6], [1.8, 3], [0.6, 2.2]]), isle = atlas.coast([[5.4, 1.8], [6.2, 1.6], [6, 2.6]], { rough: 0.7 })
+  const stream = atlas.river([[0, 0], [1.6, 0.9], [3.2, 0.7], [5, 1.7]], { width: [1.4, 9] }), beck = atlas.river([[2.4, 2.4], [2.9, 1.6], [3.4, 0.9]], { into: stream, width: [1.2, 3] })
+  const run = [[0, 0.7], [1.4, 0.1], [2.8, 0.6], [4.2, 0]], across = [[2, -0.6], [2.3, 0.6], [2.1, 2]]
+  const over = (kind, symbol) => { const way = atlas.road(across, { kind }); return [stream, way, symbol(...atlas.crossing(way.course, stream.course))] }
+  const small = atlas.fieldOf(5, 3, 0)
+  // A symbol of one's own, drawn with the pens of `sketch`.
+  const cairn = (x, y, size) => {
+    const pen = atlas.sketch(x, y, size)
+    return atlas.stand(x, y, size, size, pen.face([[-0.5, 0], [-0.36, 0.3], [0.4, 0.3], [0.5, 0]]) + pen.face([[-0.34, 0.3], [-0.24, 0.56], [0.26, 0.56], [0.34, 0.3]]) +
+      pen.face([[-0.2, 0.56], [-0.08, 0.84], [0.14, 0.82], [0.2, 0.56]]) + pen.shade([0.24, 0.28], [0.46, 0.02], [0.02, 0.24], [0.2, 0], 5) + pen.shade([0.18, 0.54], [0.32, 0.32], [0.02, 0.5], [0.12, 0.32], 4))
+  }
+  return {
+    'atlas-relief': [
+      variant(a('mountain', 0, 0, 2.2, 2), 'hatch'), variant(a('mountain', 0, 0, 2.2, 2, { shade: 'solid' }), 'solid'), variant(a('mountain', 0, 0, 2.2, 2, { shade: 'bare' }), 'bare'),
+      a('range', spine), variant(a('range', [spine, bough], { height: 1.4, shade: 'solid', seed: 2 }), 'two spines'), variant(a('range', atlas.spurs(0, 0, 2.2, { seed: 5 }), { height: 1.5, breadth: 1.4 }), 'spurs'),
+      a('volcano', 0, 0), a('hill', 0, 0), a('hills', patch, { seed: 4 }),
+      a('contours', [spine, bough], { breadth: 3.4, height: 6 }), a('hachures', atlas.spurs(0, 0, 2.2, { seed: 19 }), { breadth: 1.7 }), a('scarp', run),
+    ],
+    'atlas-growth': [
+      ...['oak', 'beech', 'fir', 'poplar', 'willow', 'palm', 'dead'].map(kind => variant(a('tree', 0, 0, 1, { kind }), kind)), a('tuft', 0, 0, 0.4),
+      a('forest', patch), variant(a('forest', patch, { kind: ['fir', 'oak'], seed: 2 }), 'two kinds'), variant(a('forest', patch, { kind: 'beech', tint: 'verdigris' }), 'tint'), a('fields', [[0, 0.2], [4, 0], [4.4, 2.2], [0.3, 2.6]]),
+      a('grass', patch, { gap: 0.6 }), a('marsh', patch), a('dunes', patch, { size: 0.8 }), a('waste', patch),
+    ],
+    'atlas-waters': [
+      afloat(a('sea', [shore, isle])), variant(afloat(a('sea', [shore, isle], { tint: 'woad', lines: 3 })), 'tint'), afloat(a('waves', [[0, 0], [4.4, 0], [4.4, 2.6], [0, 2.6]], { gap: 1.1 })),
+      a('lake', shore), a('river', [[0, 0], [1.6, 0.9], [3.2, 0.7], [5, 1.7]], { width: [1.4, 9] }), variant(part('river', stream, beck), 'into'),
+    ],
+    'atlas-ways': [
+      ...['road', 'track', 'path'].map(kind => variant(a('road', run, { kind }), kind)), part('bridge', ...over('road', atlas.bridge)),
+      ...['chain', 'dashes', 'dots', 'double'].map(kind => variant(a('border', run, { kind }), kind)),
+      part('ford', ...over('path', atlas.ford)), a('rampart', run), a('wash', patch, 'madder'), variant(a('wash', patch, 'woad', { band: 0.35 }), 'band'),
+    ],
+    'atlas-places': [
+      a('dot', 0, 0), variant(a('dot', 0, 0, 0.08, { ring: true }), 'ring'), a('house', 0, 0), a('village', 0, 0), a('town', 0, 0), a('city', 0, 0), a('keep', 0, 0), a('tower', 0, 0),
+      variant(a('tower', 0, 0, 1.1, { roof: true }), 'roof'), a('ruin', 0, 0), a('stones', 0, 0), a('barrow', 0, 0), a('cave', 0, 0), variant(a('cave', 0, 0, 0.8, { mine: true }), 'mine'), a('camp', 0, 0), a('beacon', 0, 0, 0.8, { fire: atlas.RED }),
+      a('mill', 0, 0), a('place', atlas.village, 0, 0, 'Withy End'), variant(a('place', atlas.keep, 0, 0, 'Harrowgate', { side: 's' }), 'side'), part('sketch', cairn(0, 0, 1)),
+    ],
+    'atlas-lettering': [
+      ...[['realm', 'Hallowfold'], ['region', 'Westmark'], ['wood', 'Thornwold'], ['sea', 'The Grey Sea'], ['city', 'Saltmouth'], ['town', 'Ferrow'], ['note', 'nothing grows here'], ['title', 'Harrowmark']].map(([kind, words]) => variant(a('label', words, [0, 0], { kind }), kind)),
+      variant(a('label', 'The Harrows', spine, { kind: 'range' }), 'range'), variant(part('label', stream, atlas.label('Hallow', stream.course, { kind: 'water' })), 'water'),
+      variant(part('label', stream, atlas.label('Hallow', stream.course, { kind: 'water', spread: 0.8 })), 'spread'), variant(part('label', stream, atlas.label('Hallow', stream.course, { kind: 'water', lift: -1.1, at: 0.6 })), 'lift'),
+      variant(a('label', 'The Old Dyke', [0, 0], { turn: -24 }), 'turn'), variant(a('label', 'The Sodden\nMiles', [0, 0], { kind: 'wood' }), 'two rows'),
+      a('runes', 'mind the third stone', [0, 0]), variant(a('runes', 'here the old road ends', atlas.smooth([[0, 1.6], [1.2, 0.3], [3, 0], [4.8, 0.3], [6, 1.6]]), { ink: atlas.RED }), 'on a line'),
+    ],
+    'atlas-margins': [
+      ...['plain', 'ruled', 'scaled'].map(kind => variant(a('frame', small, { kind, every: 0.5 }), kind)), variant(a('frame', small, { kind: 'runes', words: 'here be dragons' }), 'runes'),
+      ...['ruled', 'notched', 'scroll'].map(kind => variant(a('panel', 0, 0, 5, 2.4, { kind }), kind)), a('cartouche', 0, 0, ['Harrowmark', 'and the lands about it']),
+      ...[16, 8, 4].map(points => variant(a('rose', 0, 0, 1.6, { points, ring: points > 4 }), `${points} points`)), variant(a('rose', 0, 0, 1.6, { ring: false, runic: true, north: 30 }), 'runic'),
+      a('scaleBar', 0, 0, { every: 1 }), a('squares', [0, 0, 6, 4]), a('pointer', 0, 0, -8, { words: 'To the sea' }), a('hand', 0, 0, -12),
+    ],
+    'atlas-beasts': [
+      afloat(a('ship', 0, 0)), afloat(a('serpent', 0, 0)), afloat(a('whale', 0, 0)), a('dragon', 0, 0), variant(a('dragon', 0, 0, 3, { flip: true, fire: false, ink: ink.INK }), 'flip'), a('birds', 0, 0),
+      a('spider', 0, 0), a('web', 0, 0), variant(a('web', 0, 0, 1.4, { from: 0, to: 90 }), 'corner'),
+    ],
+  }
+}
