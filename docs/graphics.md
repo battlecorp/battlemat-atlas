@@ -8,6 +8,11 @@ to see the exact arguments. Each picture is scaled to fit its space.
 | --- | --- | --- |
 | [Ground, floors and paper](#ground-floors-and-paper) | Grass, earth, sand, crag, boards, stone | Dungeon sheet, aged paper |
 | [Trees, rocks and water](#trees-rocks-and-water) | Broadleaf, pine, stump, reeds, road, stream | Rubble, pool, fungi, dripstone |
+| [Wild country](#wild-country) | Woodland, tundra, jungle, swamp, savanna, volcano, clearings | — |
+| [Trees of every kind](#trees-of-every-kind) | Oak, birch, willow, palm, mangrove, acacia, dead and fallen trees | — |
+| [Moving water](#moving-water) | Rapids, waterfall, shallows, stepping stones, footbridge, lava | — |
+| [Broken rock](#broken-rock) | Rock shelf, ravine, fissure, scree, cave mouth | — |
+| [Ground cover](#ground-cover) | Leaf litter, moss, brambles, mud, tracks | — |
 | [Walls and doors](#walls-and-doors) | Rampart, tower, wooden, secret and iron doors | Arch, door, gate, secret and vault doors |
 | [Rooms, passages and crossings](#rooms-passages-and-crossings) | Rectangular floor plans | Round rooms, caves, chasms, bridges |
 | [Furniture](#furniture) | Round table, stool, chair, bookcase, rug | Desk, bed, bench, post |
@@ -88,14 +93,14 @@ const furniture = () => ({
 
 ## Ground, floors and paper
 
-![Four outdoor surfaces, stone and board floors, a dungeon sheet and aged paper](gallery/maps.jpg)
+![Nine outdoor surfaces, stone and board floors, a dungeon sheet and aged paper](gallery/maps.jpg)
 
 | Style | Function | Use and variations |
 | --- | --- | --- |
-| Paint | [`fieldMap({ cols, rows, ground?, seed?, body?, plates?, title?, vignette? })`](../src/paint/maps.mjs#L178) | Open country. Choose `grass` (default), `earth`, `sand` or `crag`. Put SVG in `body`. Set `vignette: false` for even edges. |
-| Paint | [`floorPlan(cols, rows, rooms)`](../src/paint/maps.mjs#L24) | Union of floor rectangles. Returns `isFloor(x, y)` and merged boundary segments in `edges` for the stone map and mat walls. |
-| Paint | [`stoneMap({ plan, seed?, under?, over?, doors?, plates?, lights?, title? })`](../src/paint/maps.mjs#L51) | Flagstones, solid rock, cracks, moss and walls. Layer rugs in `under`, furniture in `over` and door artwork in `doors`. |
-| Paint | [`boardsMap({ cols, rows, room, seed?, under?, over?, doors?, windows?, plates?, lights?, title? })`](../src/paint/maps.mjs#L206) | Timber room. Each window is `[x, y, length, vertical]` and casts daylight. |
+| Paint | [`fieldMap({ cols, rows, ground?, seed?, body?, plates?, title?, vignette? })`](../src/paint/maps.mjs#L148) | Open country. Choose a `ground`: `grass` (default), `earth`, `sand`, `crag`, `tundra`, `jungle`, `swamp`, `savanna` or `volcanic`. Pass an object like one in `GROUNDS` for a ground of your own. Put SVG in `body`. Set `vignette: false` for even edges. |
+| Paint | [`floorPlan(cols, rows, rooms)`](../src/paint/maps.mjs#L31) | Union of floor rectangles. Returns `isFloor(x, y)` and merged boundary segments in `edges` for the stone map and mat walls. |
+| Paint | [`stoneMap({ plan, seed?, under?, over?, doors?, plates?, lights?, title? })`](../src/paint/maps.mjs#L58) | Flagstones, solid rock, cracks, moss and walls. Layer rugs in `under`, furniture in `over` and door artwork in `doors`. |
+| Paint | [`boardsMap({ cols, rows, room, seed?, under?, over?, doors?, windows?, plates?, lights?, title? })`](../src/paint/maps.mjs#L177) | Timber room. Each window is `[x, y, length, vertical]` and casts daylight. |
 | Ink | [`sheet({ plan, shapes, furniture?, clearings?, labels?, margins? })`](../src/ink/sheet.mjs#L263) | Complete ink map with hatching, wear, grid, doors, numbering and frame. `furniture()` returns `{ under, over }`. `margins()` returns SVG. |
 | Ink | [`paper(width, height, seed?)`](../src/ink/sheet.mjs#L26) | Backing and overlays in **pixels**. Sandwich the artwork between `under` and `over`. |
 | Ink | [`paperDefs(seed?)`](../src/ink/sheet.mjs#L17) | Grain, mottling, bleaching and edge filters for the SVG `<defs>`. Use the same seed as `paper`. |
@@ -111,31 +116,134 @@ Place numbers with `labels: { roomId: [x, y] }`, especially for numbered caves.
 
 | Style | Function | Use and variations |
 | --- | --- | --- |
-| Paint | [`tree(x, y, radius, r, { hue }?)`](../src/paint/terrain.mjs#L7) | Broadleaf canopy seen from above. Set `hue` for autumn foliage or reduce the radius for bushes. |
-| Paint | [`pine(x, y, radius, r)`](../src/paint/terrain.mjs#L40) | Conifer with tiers of pointed branches. |
-| Paint | [`stump(x, y, size?)`](../src/paint/terrain.mjs#L65) | Cut trunk with growth rings. |
-| Paint | [`logSeat(x, y, turn?, length?)`](../src/paint/terrain.mjs#L77) | Felled log for seating. |
-| Paint | [`reeds(x, y, r, n?)`](../src/paint/terrain.mjs#L87) | Cluster of rushes. `n` controls stem count. |
-| Paint | [`flowers(x, y, spread, r, color?)`](../src/paint/terrain.mjs#L63) | Small flower patch with fixed or randomly chosen petals. |
-| Paint | [`flowerPatch(x, y, spread, r, color?)`](../src/paint/terrain.mjs#L55) | Same flowers with position and spread in **pixels**. |
-| Paint | [`boulder(x, y, size, r, { hue, sat, light }?)`](../src/paint/terrain.mjs#L100) | Faceted rock. Adjust the stone's color, saturation and lightness. |
-| Paint | [`rubble(x, y, r, n?, spread?)`](../src/paint/terrain.mjs#L122) | Scattered loose stones. Choose the count and extent. |
+| Paint | [`tree(x, y, radius, r, { hue, kind }?)`](../src/paint/terrain.mjs#L10) | Broadleaf canopy seen from above. Set `hue` for autumn foliage or reduce the radius for bushes. See [other kinds](#trees-of-every-kind). |
+| Paint | [`pine(x, y, radius, r)`](../src/paint/terrain.mjs#L46) | Conifer with tiers of pointed branches. |
+| Paint | [`stump(x, y, size?)`](../src/paint/terrain.mjs#L71) | Cut trunk with growth rings. |
+| Paint | [`logSeat(x, y, turn?, length?)`](../src/paint/terrain.mjs#L83) | Felled log for seating. |
+| Paint | [`reeds(x, y, r, n?)`](../src/paint/terrain.mjs#L93) | Cluster of rushes. `n` controls stem count. |
+| Paint | [`flowers(x, y, spread, r, color?)`](../src/paint/terrain.mjs#L69) | Small flower patch with fixed or randomly chosen petals. |
+| Paint | [`flowerPatch(x, y, spread, r, color?)`](../src/paint/terrain.mjs#L61) | Same flowers with position and spread in **pixels**. |
+| Paint | [`boulder(x, y, size, r, { hue, sat, light }?)`](../src/paint/terrain.mjs#L106) | Faceted rock. Adjust the stone's color, saturation and lightness. |
+| Paint | [`rubble(x, y, r, n?, spread?)`](../src/paint/terrain.mjs#L128) | Scattered loose stones. Choose the count and extent. |
 | Ink | [`rubble(x, y, radius, n, seed?, { dark }?)`](../src/ink/props.mjs#L45) | Heap of stone. Use `dark: true` for coal or slag. |
-| Paint | [`snow(x, y, w, h, r)`](../src/paint/terrain.mjs#L253) | Irregular snow patch centered at `x, y`. Width and height arguments are approximate radii. |
-| Paint | [`cliff(edge, cols, rows, r)`](../src/paint/terrain.mjs#L261) | Trace points from top to bottom. The drop, distant river and clouds are to the right. |
-| Paint | [`road(points, width, r, { fill, edge, ruts, verge }?)`](../src/paint/terrain.mjs#L298) | Dirt road with wheel tracks, stones and grass. Disable ruts or verge independently. |
-| Paint | [`stream(points, width?, { bank }?)`](../src/paint/terrain.mjs#L356) | Winding brook with a colored bank. |
-| Paint | [`water(points, r, { bank, rushes, pads, rocks }?)`](../src/paint/terrain.mjs#L325) | Closed pond. Set counts for rushes, lily pads and rocks. |
+| Paint | [`snow(x, y, w, h, r)`](../src/paint/terrain.mjs#L259) | Irregular snow patch centered at `x, y`. Width and height arguments are approximate radii. |
+| Paint | [`cliff(edge, cols, rows, r)`](../src/paint/terrain.mjs#L267) | Trace points from top to bottom. The drop, distant river and clouds are to the right. |
+| Paint | [`road(points, width, r, { fill, edge, ruts, verge }?)`](../src/paint/terrain.mjs#L304) | Dirt road with wheel tracks, stones and grass. Disable ruts or verge independently. |
+| Paint | [`stream(points, width?, { bank }?)`](../src/paint/terrain.mjs#L363) | Winding brook with a colored bank. |
+| Paint | [`water(points, r, { bank, rushes, pads, rocks, murk }?)`](../src/paint/terrain.mjs#L332) | Closed pond. Set counts for rushes, lily pads and rocks. Raise `murk` toward 1 for a bog. |
 | Ink | [`water(points, seed?, { density, shore }?)`](../src/ink/props.mjs#L89) | Closed shoreline with waves. Set wave density or hide the shore. |
 | Ink | [`pool(cx, cy, rx, ry?, seed?, { rough, density, shore }?)`](../src/ink/props.mjs#L103) | Round or elliptical pool. Increase `rough` for an uneven bank. |
 | Ink | [`mushroom(x, y, r)`](../src/ink/props.mjs#L124) | One cap. Radii over 0.3 show gills. |
 | Ink | [`mushrooms(cx, cy, rx, ry, n, seed?)`](../src/ink/props.mjs#L129) | Scatter `n` caps in an ellipse. |
 | Ink | [`dripstone(cx, cy, radius, n, seed?)`](../src/ink/props.mjs#L136) | Cluster of cave formations marked by rings and dots. |
 | Ink | [`crystal(x, y, s?, turn?)`](../src/ink/props.mjs#L142) | Diamond split by a facet. `s` sets half the height. The current drawing stays upright even when `turn` is supplied. |
-| Paint | [`nest(x, y, radius, r)`](../src/paint/terrain.mjs#L227) | Woven nest with three speckled eggs. |
-| Paint | [`feather(x, y, turn?, color?)`](../src/paint/terrain.mjs#L248) | Single feather with a dark shaft. |
+| Paint | [`nest(x, y, radius, r)`](../src/paint/terrain.mjs#L233) | Woven nest with three speckled eggs. |
+| Paint | [`feather(x, y, turn?, color?)`](../src/paint/terrain.mjs#L254) | Single feather with a dark shaft. |
 
 Use a smaller `tree` for shrubs. Mix `tree` and `pine` to vary the canopy.
+
+## Wild country
+
+![A river falls into a pool below a rock shelf, runs over rapids and passes under a footbridge, with a cave, scree and a ravine](gallery/wild-gorge.jpg)
+
+Give a piece of ground and a kind of country, and `woodsOf` works out what grows and
+lies on it. It returns a layout, which is plain data. `scene` draws it.
+
+```js
+import { woodsOf } from '@battlecorp/battlemat-atlas/core'
+import { fieldMap, road, scene } from '@battlecorp/battlemat-atlas/paint'
+
+const trail = { line: [[-1, 6], [5, 5], [15, 3]], width: 1.2 }
+const wood = woodsOf([[-1, -1], [15, -1], [15, 10], [-1, 10]], { biome: 'woodland', paths: [trail], seed: 3 })
+const art = scene(wood)
+const svg = fieldMap({ cols: 14, rows: 9, ground: wood.ground, body: art.ground + road(trail.line, 1.1, r) + art.low + art.high })
+```
+
+- **What you place stays put.** Growth keeps off everything in `keep`, `paths` and `clear`.
+- **Changes stay local.** Each thing gets its place and seed from the ground it stands on.
+  Clear one corner, and the rest of the wood does not move.
+- **More adds, and never reshuffles.** The trees at `density: 0.4` still stand at `0.8`.
+- **The layout is yours to edit.** Filter or change `wood.things` before you draw them.
+
+| Tundra | Jungle |
+| --- | --- |
+| ![Heath, boulders and old snow, with wolf tracks and a stream](gallery/wild-tundra.jpg) | ![Palms and broad trees over a pool below a waterfall](gallery/wild-jungle.jpg) |
+
+| Swamp | Savanna |
+| --- | --- |
+| ![Boardwalks over mud and dark pools between mangroves and dead trees](gallery/wild-swamp.jpg) | ![Acacias around a waterhole with trodden mud and hoof tracks](gallery/wild-savanna.jpg) |
+
+| Volcano |
+| --- |
+| ![Lava streams between charred trees, with stepping stones across](gallery/wild-volcano.jpg) |
+
+[The source of these maps](../examples/wilds.mjs) shows how to set your own features among the growth.
+
+The ground cover changes a place without moving it. This is one clearing drawn six times:
+
+![The same clearing with leaf litter, moss, roots, brambles, mud and tracks](gallery/wild-clearing.jpg)
+
+| Style | Function | Use and variations |
+| --- | --- | --- |
+| Core | [`woodsOf(area, { biome, density, age, keep, paths, clear, seed }?)`](../src/core/wilds.mjs#L35) | Layout of wild growth. `biome` is a name in `BIOMES`: `woodland`, `pinewood`, `tundra`, `jungle`, `swamp`, `savanna` or `volcanic`. `density` and `age` run from 0 to 1. Old trees are larger, and some have died or fallen. Returns `{ biome, ground, things }`. |
+| Core | [`clearingOf(area, { glade, cover, … }?)`](../src/core/wilds.mjs#L67) | Layout of a wood with a clearing in it. `glade` is its outline. `cover` lists what lies there: `leaves`, `moss`, `roots`, `brambles`, `mud`, `tracks`. Takes the options of `woodsOf` too. |
+| Core | [`blob(x, y, rx, ry?, { seed, rough, sides }?)`](../src/core/wilds.mjs#L30) | Outline with a wandering edge, for ponds, patches and glades. |
+| Core | [`site(area, { keep, paths, clear, seed }?)`](../src/core/compose.mjs#L23) | Ground to arrange things on yourself. `free(place, room)` tests a place, `take(...things)` fills it, and `strew(gap, make, options)` finds places for many things. |
+| Core | [`chosen(weights, luck)`](../src/core/compose.mjs#L51) | Pick a name from a table of weights such as `{ oak: 3, birch: 1 }`. |
+| Paint | [`scene(...layouts)`](../src/paint/scenes.mjs#L39) | Draw layouts. Use the result as a string, or place its `ground`, `low` and `high` layers among your own drawings. Add things of your own as `{ svg, layer, x, y }`. `THINGS` lists the kinds it can draw. |
+
+### Trees of every kind
+
+![Oak, birch, willow, fir, palm, mangrove, acacia and dead tree, with a fallen tree, roots and a fern](gallery/wild-trees.jpg)
+
+| Style | Function | Use and variations |
+| --- | --- | --- |
+| Paint | [`tree(x, y, radius, r, { kind, hue }?)`](../src/paint/terrain.mjs#L10) | Set `kind` to `broadleaf` (default), `oak`, `birch`, `willow`, `fir`, `palm`, `mangrove`, `acacia` or `dead`. `hue` recolors the leaves. A dead tree with a `hue` is charred. |
+| Paint | [`fallenTree(x, y, turn, length, r, { hue, moss }?)`](../src/paint/woods.mjs#L136) | Trunk with torn roots at one end and broken boughs at the other. Set `hue` if it still has its leaves. |
+| Paint | [`roots(x, y, radius, r, { count, color }?)`](../src/paint/woods.mjs#L129) | Roots spreading from a trunk. Draw them before the tree. |
+| Paint | [`fern(x, y, radius, r, { hue, light }?)`](../src/paint/woods.mjs#L151) | Fern, or any low plant with fronds. |
+
+### Moving water
+
+![Rapids, a waterfall, shallows, stepping stones, plank and rope bridges, and lava](gallery/wild-waters.jpg)
+
+Draw a `stream` or some `water` first, and lay these over it.
+
+| Style | Function | Use and variations |
+| --- | --- | --- |
+| Paint | [`rapids(points, width, r, { white, rocks }?)`](../src/paint/rapids.mjs#L16) | White water along part of a stream, the way it runs. Use the stream's width. `rocks` is how many stand in each cell of its length. |
+| Paint | [`waterfall(x, y, turn, width, r, { height, mist, rocks }?)`](../src/paint/rapids.mjs#L49) | Water going over an edge at `x, y`. It falls down the page at turn 0. `height` is its length on the page. |
+| Paint | [`shallows(points, r, { bed, bank }?)`](../src/paint/rapids.mjs#L75) | Water you can wade, as an area. Lay it over a stream for a ford, or give it a `bank` to stand alone. |
+| Paint | [`steppingStones(points, r, { size, gap, light, wet }?)`](../src/paint/rapids.mjs#L96) | Flat stones along a line, `gap` cells apart. |
+| Paint | [`footbridge(from, to, r, { width, ropes, missing }?)`](../src/paint/rapids.mjs#L107) | Plank bridge between two points. Set `ropes: true` for a rope bridge. `missing` is the share of planks that are gone. |
+| Paint | [`lava(points, width, r, { pool, crust }?)`](../src/paint/cover.mjs#L97) | Molten rock along a line, or over an area with `pool: true`. `crust` is how much of it has cooled. |
+
+### Broken rock
+
+![Rock shelves, ravines dry and with a torrent, a fissure with and without fire, scree and a cave mouth](gallery/wild-rocks.jpg)
+
+| Style | Function | Use and variations |
+| --- | --- | --- |
+| Paint | [`ledge(points, r, { side, drop, rough, hue, sat, light, stones, seed }?)`](../src/paint/rocks.mjs#L40) | Rock shelf along a line. The ground drops to the right of its direction, or to the left with `side: -1`. `drop` is the width of the face in cells. Above 0.7 it falls in two steps. |
+| Paint | [`ravine(points, width, r, { floor, rough, hue, sat, light, seed }?)`](../src/paint/rocks.mjs#L58) | Cleft along a line. Add a third number to a point, from 0 to 1, to narrow it there. Set `floor: 'water'` for a torrent. |
+| Paint | [`fissure(points, width, r, { glow, branches, seed }?)`](../src/paint/rocks.mjs#L78) | Crack that closes at both ends. Set `glow` to a color for fire below. |
+| Paint | [`scree(area, r, { fall, size, density, hue, sat, light }?)`](../src/paint/rocks.mjs#L93) | Slope of loose stones. `fall` is the way down in degrees, with 90 toward the bottom of the page. |
+| Paint | [`caveMouth(x, y, turn, width, r, { depth, hue, sat, light }?)`](../src/paint/rocks.mjs#L113) | Opening in a mass of rock. It faces down the page at turn 0. |
+
+### Ground cover
+
+![Leaf litter, moss, brambles, dry and wet mud, a verge, and tracks of boots, hooves, paws, claws and wheels](gallery/wild-cover.jpg)
+
+Each of these takes an area, except for `verge` and `tracks`, which follow a line.
+
+| Style | Function | Use and variations |
+| --- | --- | --- |
+| Paint | [`leaves(area, r, { density, hues, size }?)`](../src/paint/cover.mjs#L21) | Fallen leaves. `hues` gives the two ends of their color range. |
+| Paint | [`moss(area, r, { density, hue }?)`](../src/paint/cover.mjs#L36) | Cushions of moss that run together. |
+| Paint | [`brambles(area, r, { density, berries, hue }?)`](../src/paint/cover.mjs#L45) | Arching thorny canes, with or without berries. |
+| Paint | [`mud(area, r, { wet, color }?)`](../src/paint/cover.mjs#L60) | Bare mud. `wet` runs from 0, dried and cracked, to 1, with standing water. |
+| Paint | [`tracks(points, r, { kind, stride, color, opacity, scale }?)`](../src/paint/cover.mjs#L83) | Prints along a line in the direction of travel: `boots`, `hooves`, `paws`, `claws` or `wheels`. |
+| Paint | [`verge(points, r, { gap, stones, hue }?)`](../src/paint/cover.mjs#L109) | Grass and stones along the edge of water or a wood. |
 
 ## Walls and doors
 
@@ -146,11 +254,11 @@ wall segment across the opening on the mat.
 
 | Style | Function | Use and variations |
 | --- | --- | --- |
-| Paint | [`masonry(x, y, w, h, r, options?)`](../src/paint/terrain.mjs#L154) | Dressed stone wall or chimney. Options include `course`, `vertical`, `hue`, `sat` and `light`. |
-| Paint | [`rampart(x, y, w, h, r, { merlons, lip, shadow, light }?)`](../src/paint/terrain.mjs#L163) | Castle wall with a walkway. Combine `n`, `s`, `e`, `w` in `merlons` to choose crenellated sides. |
-| Paint | [`tower(x, y, w, h, r, { flag, flagTurn, flagAt, hatch }?)`](../src/paint/terrain.mjs#L201) | Battlements on all sides. Set flag color, angle and fractional height, or omit flag and hatch with `false`. |
-| Paint | [`pennant(x, y, color?, turn?, length?)`](../src/paint/terrain.mjs#L190) | Forked flag streaming from a pole. |
-| Paint | [`cobbles(x, y, w, h, r, { size, hue, light }?)`](../src/paint/terrain.mjs#L213) | Cobblestone paving with staggered rows. |
+| Paint | [`masonry(x, y, w, h, r, options?)`](../src/paint/terrain.mjs#L160) | Dressed stone wall or chimney. Options include `course`, `vertical`, `hue`, `sat` and `light`. |
+| Paint | [`rampart(x, y, w, h, r, { merlons, lip, shadow, light }?)`](../src/paint/terrain.mjs#L169) | Castle wall with a walkway. Combine `n`, `s`, `e`, `w` in `merlons` to choose crenellated sides. |
+| Paint | [`tower(x, y, w, h, r, { flag, flagTurn, flagAt, hatch }?)`](../src/paint/terrain.mjs#L207) | Battlements on all sides. Set flag color, angle and fractional height, or omit flag and hatch with `false`. |
+| Paint | [`pennant(x, y, color?, turn?, length?)`](../src/paint/terrain.mjs#L196) | Forked flag streaming from a pole. |
+| Paint | [`cobbles(x, y, w, h, r, { size, hue, light }?)`](../src/paint/terrain.mjs#L219) | Cobblestone paving with staggered rows. |
 | Paint | [`stairs(x, y, w, h, up?, { hue, sat }?)`](../src/paint/props.mjs#L149) | Steps get lighter going **up**. Use `n`, `s`, `e` or `w`. |
 | Paint | [`door(x, y, vertical, length?)`](../src/paint/props.mjs#L114) | Wooden door starting at a wall endpoint. Runs down if vertical, right otherwise. Lengths above one cell give two leaves. |
 | Paint | [`secretDoor(x, y)`](../src/paint/props.mjs#L129) | One-cell stone slab along a horizontal wall. |
@@ -269,7 +377,7 @@ left. Ink barrels center directly on `x, y`.
 | Paint | [`dummy(x, y, turn, r)`](../src/paint/props.mjs#L349) | Straw training dummy with a shield. Pass cell coordinates. |
 | Paint | [`archeryTarget(x, y, r)`](../src/paint/props.mjs#L365) | Target on straw with embedded arrows. Pass cell coordinates. |
 | Paint | [`ropeRing(x, y, radius, r)`](../src/paint/props.mjs#L383) | Sparring circle with posts, rope and raked sand. |
-| Paint | [`stands({ cols, rows, cx, cy, rx, ry, r, gates?, box?, keepClear? })`](../src/paint/terrain.mjs#L368) | Oval arena with benches, aisles and spectators. Use rectangles for the gates, box seat and crowd exclusions. |
+| Paint | [`stands({ cols, rows, cx, cy, rx, ry, r, gates?, box?, keepClear? })`](../src/paint/terrain.mjs#L375) | Oval arena with benches, aisles and spectators. Use rectangles for the gates, box seat and crowd exclusions. |
 
 ## Fire and tavern details
 

@@ -65,7 +65,7 @@ export function samples() {
   const paper = ink.paper(360, 216)
   return ink.withSheet(() => ({
     maps: [
-      ...['grass', 'earth', 'sand', 'crag'].map(ground =>
+      ...Object.keys(paint.GROUNDS).map(ground =>
         variant(map('fieldMap', paint.fieldMap({ cols: 6, rows: 4, ground })), ground)),
       map('stoneMap', paint.stoneMap({ plan: paint.floorPlan(10, 7, [[1, 1, 5, 5], [6, 2, 3, 3]]), lights: [[2, 2, 3]] })),
       map('boardsMap', paint.boardsMap({ cols: 10, rows: 7, room: [1, 1, 8, 5], windows: [[2, 1, 2, false]] })),
@@ -160,9 +160,43 @@ export function samples() {
       { style: 'ink', name: 'quill', body: `<path d="${ink.quill(path, [0.6, 9, 2, 0.4])}" fill="${ink.INK}"/>` },
       { style: 'ink', name: 'flick', body: `<path d="${[0, 1, 2, 3, 4].map(n => ink.flick([n * 0.5, 0], [n * 0.5 + 0.3, 0.9], 6, (n - 2) * 0.12)).join('')}" fill="${ink.INK}"/>` },
     ],
+    ...wilds(),
     ...lands(),
     ...towns(),
   }))
+}
+
+// Wild country in Paint. One clearing is drawn six times, to show what lying on it
+// changes and what it leaves alone.
+function wilds() {
+  const { blob, box, clearingOf } = core, r = () => rng(17)
+  const run = [[0, 1.4], [1.4, 0.9], [2.8, 1.3], [4.4, 0.6]], patch = blob(0, 0, 2, 1.3, { seed: 2 }), brook = paint.stream(run, 0.9)
+  const field = (name, body, ground, cols = 7, rows = 4.6) => map(name, paint.fieldMap({ cols, rows, ground, body, vignette: false })), moved = points => points.map(([x, y]) => [x + 1.3, y + 1.3])
+  return {
+    'wild-trees': [
+      ...['oak', 'birch', 'willow', 'fir', 'palm', 'mangrove', 'acacia', 'dead'].map(kind => variant(p('tree', 0, 0, 1.4, r(), { kind }), kind)),
+      variant(p('tree', 0, 0, 1.4, r(), { kind: 'birch', hue: 44 }), 'birch, hue 44'), p('fallenTree', 0, 0, -14, 4, r()), p('roots', 0, 0, 1.3, r()), p('fern', 0, 0, 0.6, r()),
+    ],
+    'wild-waters': [
+      field('rapids', paint.stream(moved(run), 1.1) + paint.rapids(moved(run), 1.1, r())), p('waterfall', 0, 0, 0, 1.8, r()), field('shallows', paint.water(moved(blob(2.2, 0.9, 2.6, 1.6)), r()) + paint.shallows(moved(blob(3, 1.2, 1.3, 0.9)), r())),
+      { style: 'paint', name: 'steppingStones', body: brook + paint.steppingStones([[2, -0.4], [2.3, 2.4]], r()) }, { style: 'paint', name: 'footbridge', body: brook + paint.footbridge([2, -0.2], [2.3, 2.2], r()) },
+      variant(p('footbridge', [0, 0], [4, 0.4], r(), { ropes: true, missing: 0.08 }), 'ropes'), field('lava', paint.lava(moved(run), 0.9, r()), 'volcanic'), variant(field('lava', paint.lava(moved(blob(2.2, 0.9, 1.9, 1.1)), 1, r(), { pool: true }), 'volcanic'), 'pool'),
+    ],
+    'wild-rocks': [
+      field('ledge', paint.ledge([[-0.4, 1.6], [2, 1.2], [4.6, 2], [7.4, 1.4]], r()), 'crag'), variant(field('ledge', paint.ledge([[-0.4, 3], [2, 3.4], [4.6, 2.8], [7.4, 3.2]], r(), { side: -1, drop: 1.1 }), 'crag'), 'side -1, drop 1.1'),
+      field('ravine', paint.ravine([[-0.5, 1.6], [2.4, 2.2], [5, 1.8], [6.4, 2.8, 0]], 1.9, r()), 'crag'), variant(field('ravine', paint.ravine([[-0.5, 1.8], [2.4, 2.4], [5, 2], [7.5, 2.8]], 2.1, r(), { floor: 'water' }), 'crag'), 'water'),
+      field('fissure', paint.fissure([[1, 0.8], [2.8, 2.2], [4.4, 1.8], [6, 3.6]], 0.26, r()), 'crag'), variant(field('fissure', paint.fissure([[1, 0.8], [2.8, 2.2], [4.4, 1.8], [6, 3.6]], 0.26, r(), { glow: '#ff7a1a' }), 'volcanic'), 'glow'),
+      p('scree', blob(0, 0, 2.2, 1.4), r()), p('caveMouth', 0, 0, 0, 1.4, r()),
+    ],
+    'wild-cover': [
+      p('leaves', patch, r()), p('moss', patch, r()), p('brambles', patch, r()), ...[['dry', 0], ['wet', 0.9]].map(([detail, wet]) => variant(p('mud', patch, r(), { wet }), detail)), p('verge', run, r(), { gap: 0.3 }),
+      ...['boots', 'hooves', 'paws', 'claws', 'wheels'].map(kind => variant(field('tracks', paint.tracks([[0, 2], [2, 1.2], [4.6, 2]], r(), { kind }), 'sand', 4.6, 3), kind)),
+    ],
+    'wild-clearing': ['leaves', 'moss', 'roots', 'brambles', 'mud', 'tracks'].map(cover => {
+      const wood = clearingOf(box(5, 3.5, 12, 9), { cover: [cover], seed: 5 })
+      return variant(map('scene', paint.fieldMap({ cols: 10, rows: 7, ground: wood.ground, body: String(paint.scene(wood)) })), cover)
+    }),
+  }
 }
 
 // Everything for maps of towns. The blocks and streets are small ones, to show

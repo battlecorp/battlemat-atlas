@@ -1,0 +1,56 @@
+// Where things stand on a piece of ground, worked out as data for any style to draw.
+//
+// What is left to chance comes from the place itself. A thing gives way only to what
+// was put down before it and to its near neighbours, so that a change in one corner
+// leaves the rest of the ground as it was.
+import { inside, bounds, scatter } from './geometry.mjs'
+import { groundOf, offEdge, meets, between } from './polygon.mjs'
+import { rng, seedAt } from './random.mjs'
+
+// A piece of ground to put things on. keep is what stands there already, paths are
+// ways { line, width } that stay open, and clear is ground to leave bare: each may be
+// anything that `groundOf` takes. They are all treated alike, and nothing is put on them.
+//
+//   free(place, room)    whether a place [x, y], or an outline, is on the ground and at
+//                        least `room` from whatever has been put down
+//   take(...things)      puts things down, so that nothing else is put on them
+//   strew(gap, make)     finds places about `gap` apart. make(luck, x, y) says what is to
+//                        stand at each, as { r, ... } with r the room it wants, or gives
+//                        null for nothing. share is how many of the places are used, from 0
+//                        to 1, or a function of x and y. As it grows, more things come and
+//                        none goes. lap is how far two of them may overlap, as a part of
+//                        their size, and salt sets one strewing apart from the next
+export function site(area, { keep = [], paths = [], clear = [], seed = 1 } = {}) {
+  const taken = [], near = ([l, t, r, b], [m, n, s, u], room) => l < s + room && r > m - room && t < u + room && b > n - room
+  const take = (...things) => { const all = opened(things); for (const thing of all) for (const one of groundOf(thing)) taken.push([one, bounds(one)]); return all }
+  const free = (place, room = 0) => {
+    if (typeof place[0] === 'number') return inside(area, ...place) && !taken.some(([one, box]) => near([...place, ...place], box, room) && (inside(one, ...place) || offEdge(one, place) < room))
+    const mine = bounds(place)
+    return place.every((p) => inside(area, ...p)) && !taken.some(([one, box]) => near(mine, box, room) && (meets(one, place) || (room > 0 && between(one, place) < room)))
+  }
+  const strew = (gap, make, { share = 1, lap = 0, salt = 0, stray = 0.75 } = {}) => {
+    const found = []
+    for (const [x, y] of scatter(area, gap, { seed: seed * 31 + salt, stray })) {
+      // A place that is used at a low share comes before those that are not, and so it is
+      // never put out by them.
+      const luck = rng(seedAt(x, y, seed * 31 + salt)), rank = luck()
+      if (rank >= (typeof share === 'function' ? share(x, y) : share)) continue
+      const thing = make(luck, x, y)
+      if (thing && free([x, y], thing.r * (1 - lap))) found.push([rank, { x, y, ...thing, seed: seedAt(x, y, seed + salt) }])
+    }
+    return found.filter(([rank, a]) => !found.some(([before, b]) => before < rank && Math.hypot(a.x - b.x, a.y - b.y) < (a.r + b.r) * (1 - lap))).map(([, thing]) => thing)
+  }
+  take(...keep, ...paths, ...clear)
+  return { area, seed, free, take, strew }
+}
+
+// Lists of things opened up. An area is a list too, of points, and stays as it is.
+const opened = (things) => things.flatMap((one) => (Array.isArray(one) && typeof one[0]?.[0] !== 'number' ? opened(one) : [one]))
+
+// One of the names in a table of weights, { oak: 3, birch: 1 }, by a number from 0 to 1.
+export function chosen(weights, luck) {
+  const all = Object.entries(weights)
+  let left = luck * all.reduce((sum, [, weight]) => sum + weight, 0)
+  for (const [name, weight] of all) if ((left -= weight) < 0) return name
+  return all.at(-1)?.[0]
+}

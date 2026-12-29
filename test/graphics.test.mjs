@@ -99,7 +99,7 @@ test('two of a kind in one picture are each cut to their own outline', () => {
 test('Paint and Ink have no id in common, so that a picture can hold both', () => {
   const ids = { paint: new Set(), ink: new Set() }
   // An atlas and a plan of a town are drawn on ink's paper.
-  const sheets = maps.filter(([name]) => /^(chart|town)-/.test(name)).map(([, svg]) => ({ style: 'atlas', svg }))
+  const sheets = maps.map(([name, svg]) => ({ style: /^(chart|town)-/.test(name) ? 'atlas' : 'paint', svg }))
   for (const { style, svg, body } of [...Object.values(gallery).flat(), ...sheets, { style: 'paint', svg: paint.svg(1, 1, '') }]) {
     for (const [, id] of (svg ?? body).matchAll(/ id="([^"]+)"/g)) ids[style === 'paint' ? style : 'ink'].add(id)
   }

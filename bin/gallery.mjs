@@ -14,7 +14,7 @@ import { reference, refreshLinks } from './links.mjs'
 
 const output = new URL('../docs/gallery/', import.meta.url)
 // Sections whose drawings need more room, and get three to a row.
-const broad = ['atlas-relief', 'atlas-waters', 'atlas-beasts', 'town-blocks']
+const broad = ['atlas-relief', 'atlas-waters', 'atlas-beasts', 'town-blocks', 'wild-clearing']
 const asked = process.argv.slice(2), wanted = name => !asked.length || asked.some(start => name.startsWith(start))
 const markdown = await readFile(reference, 'utf8')
 const updated = refreshLinks(markdown)
@@ -68,7 +68,7 @@ try {
         shadow.innerHTML = svg
         const image = shadow.firstElementChild
         image.style.cssText = 'width:100%;height:100%;display:block'
-        if (name === 'fieldMap') image.setAttribute('preserveAspectRatio', 'xMidYMid slice')
+        if (/<rect[^>]* filter="url\(#ground\)"/.test(svg)) image.setAttribute('preserveAspectRatio', 'xMidYMid slice')
         if (crop) image.setAttribute('viewBox', crop.join(' '))
         if (!body) continue
         await document.fonts.ready

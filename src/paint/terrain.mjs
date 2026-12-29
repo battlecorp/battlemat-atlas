@@ -1,10 +1,14 @@
 import { CELL, px, f, TAU, pick, dot, at, cast, curve, inPx, along, whole } from './drawing.mjs'
 import { idOf } from '../core/random.mjs'
+import { TREES } from './woods.mjs'
 
 // ---- Green things ---------------------------------------------------------
 
-// A broadleaf tree from above: a ring of leafy clumps round a few in the middle.
-export const tree = (x, y, radius, r, { hue } = {}) => {
+// A tree from above. kind is broadleaf, oak, birch, willow, fir, palm, mangrove,
+// acacia or dead (see woods.mjs). A broadleaf is a ring of leafy clumps round a
+// few in the middle.
+export const tree = (x, y, radius, r, { hue, kind = 'broadleaf' } = {}) => {
+  if (kind !== 'broadleaf') return kind === 'fir' ? pine(x, y, radius, r) : grown(kind)(px(x), px(y), px(radius), r, hue)
   const cx = px(x), cy = px(y), R = px(radius), h = hue ?? 86 + r() * 36
   const clumps = [], ring = Math.max(6, Math.round(7 + radius * 3))
   for (let i = 0; i < ring; i++) {
@@ -35,6 +39,8 @@ export const tree = (x, y, radius, r, { hue } = {}) => {
     ${leaves}${dabs}
   </g>`
 }
+
+const grown = (kind) => { if (!TREES[kind]) throw new Error(`there is no such tree as ${kind}: choose from broadleaf, fir, ${Object.keys(TREES).join(', ')}`); return (...set) => `<g>${TREES[kind](...set)}</g>` }
 
 // A pine from above: three tiers of spiky boughs.
 export const pine = (x, y, radius, r) => {
@@ -321,8 +327,9 @@ export const road = (points, width, r, { fill = '#a58a62', edge = '#6f5a3c', rut
   </g>`
 }
 
-// A pond or pool with a smooth bank through `points` (in cells).
-export const water = (points, r, { bank = '#b9ad86', rushes = 0, pads = 0, rocks = 0 } = {}) => {
+// A pond or pool with a smooth bank through `points` (in cells). murk is how much of
+// the bog there is in it, from 0 to 1.
+export const water = (points, r, { bank = '#b9ad86', rushes = 0, pads = 0, rocks = 0, murk = 0 } = {}) => {
   const pts = inPx(points), d = curve(pts, true), n = pts.length, id = idOf('pond', d)
   const cx = pts.reduce((sum, p) => sum + p[0], 0) / n, cy = pts.reduce((sum, p) => sum + p[1], 0) / n
   const inner = (k) => curve(pts.map(([x, y]) => [cx + (x - cx) * k + 3, cy + (y - cy) * k + 5]), true)
@@ -343,7 +350,7 @@ export const water = (points, r, { bank = '#b9ad86', rushes = 0, pads = 0, rocks
       <path d="${inner(0.84)}" fill="#26707e"/>
       <path d="${inner(0.62)}" fill="#1c586a" filter="url(#soft)"/>
       <path d="${inner(0.36)}" fill="#123f52" filter="url(#softer)"/>
-      <rect width="100%" height="100%" filter="url(#glints)" opacity=".5"/>
+      ${murk ? `<path d="${d}" fill="#3c421c" opacity="${murk}"/>` : ''}<rect width="100%" height="100%" filter="url(#glints)" opacity="${murk ? f(0.5 - murk * 0.4) : '.5'}"/>
       ${ripples}
       <path d="${d}" fill="none" stroke="#0b2f38" stroke-width="30" opacity=".45" filter="url(#soft)"/>
       <path d="${d}" transform="translate(4 5)" fill="none" stroke="#e8f6f2" stroke-width="2.5" opacity=".3"/>

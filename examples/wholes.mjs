@@ -1,12 +1,15 @@
 // Every whole map in the illustrated reference, by the name of its picture.
 import { chart } from '@battlecorp/battlemat-atlas/atlas'
+import { fieldMap } from '@battlecorp/battlemat-atlas/paint'
 import { townMap } from '@battlecorp/battlemat-atlas/town'
 import * as charts from './charts.mjs'
 import * as towns from './towns.mjs'
+import * as wilds from './wilds.mjs'
 
 const each = (start, maps, draw) => Object.fromEntries(Object.entries(maps).map(([name, map]) => [`${start}-${name}`, () => draw(map())]))
 
 export const wholes = {
   ...each('chart', charts, chart),
   ...each('town', towns, townMap),
+  ...each('wild', wilds, fieldMap),
 }
