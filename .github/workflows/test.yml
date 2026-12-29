@@ -25,15 +25,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - name: Draw all three styles from an isolated installation
+      - name: Draw every style from an isolated installation
         run: |
           dir=$(mktemp -d)
           archive=$(npm pack --silent --pack-destination "$dir")
-          cp examples/{grove,hall,wendmark}.mjs "$dir/"
+          cp examples/{grove,hall,wendmark,oldtown}.mjs "$dir/"
           cd "$dir"
           npm init -y
           npm install --offline --ignore-scripts "./$archive"
-          for map in grove hall wendmark; do
+          for map in grove hall wendmark oldtown; do
             node "$map.mjs" > "$map.svg"
             grep -q '^<svg ' "$map.svg"
           done

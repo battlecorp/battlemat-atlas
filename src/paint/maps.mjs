@@ -8,8 +8,10 @@
 // the same each time it is drawn. A stone map's floor plan also gives its mat
 // the walls that line of sight is worked out from (see floorPlan).
 import { rng } from '../core/random.mjs'
-import { CELL, px, svg, f, TAU, dot, plate, banner } from './drawing.mjs'
-import { flowerPatch, rubble } from './terrain.mjs'
+import { lightOver, daylight } from '../core/light.mjs'
+import { CELL, px, svg, f, dot, plate, banner } from './drawing.mjs'
+import { rubble } from './terrain.mjs'
+import { GROUNDS } from './grounds.mjs'
 import { brazier, glow, cobweb } from './props.mjs'
 
 export { CELL, FONT, DEFS, plate, label, banner, outline } from './drawing.mjs'
@@ -17,7 +19,19 @@ export {
   tree, pine, flowers, stump, logSeat, reeds, boulder, rubble, masonry, rampart, pennant, tower,
   cobbles, nest, feather, snow, cliff, road, water, stream, stands,
 } from './terrain.mjs'
+export { GROUNDS } from './grounds.mjs'
+export * from './woods.mjs'
+export * from './rapids.mjs'
+export * from './rocks.mjs'
+export * from './relief.mjs'
+export * from './cover.mjs'
 export * from './props.mjs'
+export * from './camps.mjs'
+export * from './ruins.mjs'
+export * from './rooms.mjs'
+export * from './ships.mjs'
+export * from './sea.mjs'
+export * from './scenes.mjs'
 
 // Rooms, as [x, y, width, height], make a floor; every cell edge between
 // floor and rock is a wall, and edges in a line are joined into one.
@@ -47,8 +61,9 @@ export function floorPlan(cols, rows, rooms) {
 
 // A dungeon of flagstones cut into rock. `under` is drawn on the floor
 // (rugs), `over` on top of it (furniture). A light is [x, y, radius]; a
-// fourth value of false leaves out its brazier (a candle, a hearth).
-export function stoneMap({ plan, seed = 7, under = '', over = '', doors = '', plates = [], lights = [], title = '' }) {
+// fourth value of false leaves out its brazier (a candle, a hearth). With lighting (see
+// light.mjs in core) it is dark where they do not reach, and its walls are in their way.
+export function stoneMap({ plan, seed = 7, under = '', over = '', doors = '', plates = [], lights = [], lighting, title = '' }) {
   const { cols, rows, rooms, isFloor, edges } = plan
   const r = rng(seed)
   const W = cols * CELL, H = rows * CELL
@@ -124,62 +139,29 @@ export function stoneMap({ plan, seed = 7, under = '', over = '', doors = '', pl
   ${doors}
   ${plates.map(([x, y]) => plate(x, y)).join('')}
   <g style="mix-blend-mode:screen" clip-path="url(#floor)">${lights.map(([x, y, radius]) => glow(x, y, radius)).join('')}</g>
-  ${lights.filter((light) => light[3] !== false).map(([x, y]) => brazier(x, y)).join('')}
+  ${lights.filter((light) => light[3] !== false).map(([x, y]) => brazier(x, y)).join('')}${litBy(lighting, W, H, lights, edges.map(({ start, end }) => ({ line: [[start.x, start.y], [end.x, end.y]] })))}
   <rect width="${W}" height="${H}" fill="url(#vignette)"/>
   ${title ? banner(title, cols) : ''}`)
 }
 
-// Open ground: grass, packed earth, sand or bare rock, with whatever stands on it.
-const GROUNDS = {
-  grass: { base: '#5b7a3a', noise: '0.16 0 0 0 0.20  0.30 0 0 0 0.30  0.10 0 0 0 0.10  0 0 0 0 1', tuft: [88, 122, 40, 26] },
-  earth: { base: '#8a7355', noise: '0.26 0 0 0 0.40  0.22 0 0 0 0.32  0.16 0 0 0 0.20  0 0 0 0 1', tuft: [28, 40, 22, 40] },
-  sand: { base: '#cdb27c', noise: '0.22 0 0 0 0.68  0.20 0 0 0 0.58  0.14 0 0 0 0.38  0 0 0 0 1', tuft: [34, 44, 30, 62] },
-  crag: { base: '#77716a', noise: '0.26 0 0 0 0.34  0.25 0 0 0 0.32  0.26 0 0 0 0.30  0 0 0 0 1', tuft: [30, 40, 6, 44] },
-}
-// The small things that lie about on each kind of ground.
+// What lies over a map with lighting. Its own lights are lights too.
+const litBy = (lighting, width, height, lights = [], stands = []) => (lighting ? lightOver({ ...lighting, lights: [...lights.map(([x, y, radius = 3]) => ({ x, y, radius: radius * 1.35 })), ...(lighting.lights ?? [])] }, { width, height, cell: CELL, stands }) : '')
+
+// The small things that lie about on a ground.
 function litter(ground, W, H, r) {
   const per = (k) => Math.round(((W * H) / (CELL * CELL)) * k), spot = () => [r() * W, r() * H]
-  let soft = '', s = ''
   const pebble = (x, y, size, hue = 32) => `<ellipse cx="${f(x + 1.5)}" cy="${f(y + 2)}" rx="${f(size)}" ry="${f(size * 0.75)}" fill="#000" opacity=".3"/><ellipse cx="${f(x)}" cy="${f(y)}" rx="${f(size)}" ry="${f(size * 0.75)}" fill="hsl(${hue} 8% ${f(46 + r() * 22)}%)" stroke="#221d18" stroke-width="1"/>`
-  if (ground === 'grass') {
-    for (let i = 0; i < per(0.07); i++) { const [x, y] = spot(); soft += `<ellipse cx="${f(x)}" cy="${f(y)}" rx="${f(50 + r() * 90)}" ry="${f(36 + r() * 60)}" fill="${r() < 0.5 ? '#b4d064' : '#14300e'}" opacity="${f(0.1 + r() * 0.12)}"/>` }
-    for (let i = 0; i < per(4.5); i++) { const [x, y] = spot(); s += `<path d="M${f(x)} ${f(y)} l${f((r() - 0.5) * 6)} ${f(-4 - r() * 7)}" stroke="hsl(${f(80 + r() * 36)} ${f(42 + r() * 16)}% ${f(30 + r() * 20)}%)" stroke-width="${f(1.3 + r() * 1.2)}" stroke-linecap="round" opacity=".75"/>` }
-    for (let i = 0; i < per(0.42); i++) {
-      const [x, y] = spot(), tone = `hsl(${f(104 + r() * 16)} 40% ${f(15 + r() * 8)}%)`
-      for (let k = -2; k <= 2; k++) s += `<path d="M${f(x + k * 1.5)} ${f(y)} l${f(k * 2.6 + (r() - 0.5) * 2)} ${f(-7 - r() * 7)}" stroke="${tone}" stroke-width="1.8" stroke-linecap="round" opacity=".8"/>`
-    }
-    for (let i = 0; i < per(0.07); i++) { const [x, y] = spot(); s += flowerPatch(x, y, 14 + r() * 16, r) }
-    for (let i = 0; i < per(0.07); i++) { const [x, y] = spot(); s += pebble(x, y, 2.5 + r() * 3.5) }
-  } else if (ground === 'earth') {
-    for (let i = 0; i < per(0.07); i++) { const [x, y] = spot(); soft += `<ellipse cx="${f(x)}" cy="${f(y)}" rx="${f(50 + r() * 100)}" ry="${f(36 + r() * 60)}" fill="${r() < 0.5 ? '#c4aa80' : '#3a2c1c'}" opacity="${f(0.1 + r() * 0.12)}"/>` }
-    for (let i = 0; i < per(0.5); i++) { const [x, y] = spot(); s += pebble(x, y, 1.6 + r() * 3.2) }
-    for (let i = 0; i < per(1.1); i++) { const [x, y] = spot(), a = r() * TAU, len = 5 + r() * 9; s += `<path d="M${f(x)} ${f(y)} l${f(Math.cos(a) * len)} ${f(Math.sin(a) * len)}" stroke="hsl(${f(44 + r() * 8)} ${f(50 + r() * 20)}% ${f(56 + r() * 16)}%)" stroke-width="1.3" stroke-linecap="round" opacity=".6"/>` }
-    for (let i = 0; i < per(0.2); i++) { const [x, y] = spot(), turn = r() * 360; s += `<path d="M-8 0 q8 -4 16 0" transform="translate(${f(x)} ${f(y)}) rotate(${f(turn)})" fill="none" stroke="#4a3a26" stroke-width="2" stroke-linecap="round" opacity=".35"/>` }
-  } else if (ground === 'sand') {
-    for (let i = 0; i < per(0.05); i++) { const [x, y] = spot(); soft += `<ellipse cx="${f(x)}" cy="${f(y)}" rx="${f(60 + r() * 110)}" ry="${f(40 + r() * 60)}" fill="${r() < 0.5 ? '#ecd9a6' : '#6b5632'}" opacity="${f(0.1 + r() * 0.1)}"/>` }
-    for (let i = 0; i < per(0.9); i++) { const [x, y] = spot(), turn = (r() - 0.5) * 50; s += `<path d="M-10 0 q5 -4 10 0 t10 0" transform="translate(${f(x)} ${f(y)}) rotate(${f(turn)})" fill="none" stroke="#8f7646" stroke-width="1.6" stroke-linecap="round" opacity=".32"/>` }
-    for (let i = 0; i < per(0.12); i++) { const [x, y] = spot(); s += pebble(x, y, 1.6 + r() * 2.6, 36) }
-  } else if (ground === 'crag') {
-    for (let i = 0; i < per(0.07); i++) { const [x, y] = spot(); soft += `<ellipse cx="${f(x)}" cy="${f(y)}" rx="${f(50 + r() * 100)}" ry="${f(36 + r() * 60)}" fill="${r() < 0.5 ? '#c9c4bb' : '#2a2724'}" opacity="${f(0.1 + r() * 0.12)}"/>` }
-    for (let i = 0; i < per(0.2); i++) {
-      let [x, y] = spot(), d = `M${f(x)} ${f(y)}`
-      const heading = r() * TAU
-      for (let k = 0; k < 4 + r() * 6; k++) { x += Math.cos(heading + (r() - 0.5) * 1.3) * (14 + r() * 18); y += Math.sin(heading + (r() - 0.5) * 1.3) * (14 + r() * 18); d += ` L${f(x)} ${f(y)}` }
-      s += `<path d="${d}" transform="translate(-1.5 -1.5)" fill="none" stroke="#d6d0c6" stroke-width="1.2" opacity=".3" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="#2c2926" stroke-width="${f(1.4 + r() * 1.8)}" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/>`
-    }
-    for (let i = 0; i < per(0.9); i++) { const [x, y] = spot(); s += pebble(x, y, 1.5 + r() * 3.4, 30) }
-    for (let i = 0; i < per(0.16); i++) {
-      const [x, y] = spot(), tone = r() < 0.6 ? `hsl(${f(70 + r() * 30)} 34% 44%)` : 'hsl(32 60% 50%)'
-      for (let k = 0; k < 5 + r() * 6; k++) s += dot(x + (r() - 0.5) * 26, y + (r() - 0.5) * 20, 1.6 + r() * 3.6, `fill="${tone}" opacity="${f(0.3 + r() * 0.3)}"`)
-    }
-  }
+  const [soft, s] = ground.litter({ per, spot, pebble, r })
   return `<g filter="url(#softer)">${soft}</g>${s}`
 }
-export function fieldMap({ cols, rows, ground = 'grass', seed = 5, body = '', plates = [], title = '', vignette = true }) {
-  const g = GROUNDS[ground], r = rng(seed)
+// Open ground, with whatever stands on it. ground is the name of one of the GROUNDS,
+// or one of your own in the same form, and lighting is as light.mjs in core has it.
+export function fieldMap({ cols, rows, ground = 'grass', seed = 5, body = '', plates = [], lighting, title = '', vignette = true }) {
+  const g = ground.base ? ground : GROUNDS[ground], r = rng(seed)
+  if (!g) throw new Error(`there is no such ground as ${ground}: choose from ${Object.keys(GROUNDS).join(', ')}`)
   const W = cols * CELL, H = rows * CELL
   let tufts = ''
-  for (let n = 0; n < cols * rows * 2.2; n++) {
+  for (let n = 0; g.tuft && n < cols * rows * 2.2; n++) {
     const x = r() * W, y = r() * H, len = 4 + r() * 7
     const [h0, h1, sat, light] = g.tuft
     tufts += `<path d="M${x.toFixed(0)} ${y.toFixed(0)} l${((r() - 0.5) * 6).toFixed(1)} ${(-len).toFixed(1)}" stroke="hsl(${h0 + r() * (h1 - h0)} ${sat + r() * 14}% ${light + (r() - 0.5) * 16}%)" stroke-width="${(1.5 + r() * 1.5).toFixed(1)}" stroke-linecap="round" opacity=".7"/>`
@@ -193,17 +175,18 @@ export function fieldMap({ cols, rows, ground = 'grass', seed = 5, body = '', pl
   <rect width="${W}" height="${H}" filter="url(#ground)" opacity=".85"/>
   <rect width="${W}" height="${H}" filter="url(#light)" opacity=".16"/>
   ${tufts}
-  ${litter(ground, W, H, r)}
+  ${litter(g, W, H, r)}
   <rect width="${W}" height="${H}" filter="url(#grain)" opacity=".3"/>
-  ${body}
+  ${body}${litBy(lighting, W, H)}
   ${plates.map(([x, y]) => plate(x, y)).join('')}
   ${vignette ? `<rect width="${W}" height="${H}" fill="url(#vignette)"/>` : ''}
   ${title ? banner(title, cols) : ''}`)
 }
 
 // Floorboards in a room with timbered walls: for the tavern. A window is
-// [x, y, length, vertical]: a pane in the wall there, and the daylight it lets in.
-export function boardsMap({ cols, rows, room, seed = 3, under = '', over = '', doors = '', windows = [], plates = [], lights = [], title = '' }) {
+// [x, y, length, vertical]: a pane in the wall there, and the daylight it lets in, of which
+// there is less the darker the ambient light that lighting gives.
+export function boardsMap({ cols, rows, room, seed = 3, under = '', over = '', doors = '', windows = [], plates = [], lights = [], lighting, title = '' }) {
   const r = rng(seed)
   const W = cols * CELL, H = rows * CELL
   const [rx, ry, rw, rh] = room
@@ -246,7 +229,7 @@ export function boardsMap({ cols, rows, room, seed = 3, under = '', over = '', d
     <rect width="${W}" height="${H}" filter="url(#grain)" opacity=".4"/>
     ${under}
     <path d="${wallD}" filter="url(#soft)" fill="none" stroke="#000" stroke-width="44" opacity=".55"/>
-    <g style="mix-blend-mode:screen" filter="url(#soft)">${beams}</g>
+    <g style="mix-blend-mode:screen" filter="url(#soft)"${lighting ? ` opacity="${daylight(lighting.ambient)}"` : ''}>${beams}</g>
   </g>
   ${over}
   <g filter="url(#ink)" fill="none" stroke-linejoin="round">
@@ -257,7 +240,7 @@ export function boardsMap({ cols, rows, room, seed = 3, under = '', over = '', d
   </g>
   ${posts}${panes}${doors}
   ${plates.map(([x, y]) => plate(x, y)).join('')}
-  <g style="mix-blend-mode:screen" clip-path="url(#room)">${lights.map(([x, y, radius]) => glow(x, y, radius)).join('')}</g>
+  <g style="mix-blend-mode:screen" clip-path="url(#room)">${lights.map(([x, y, radius]) => glow(x, y, radius)).join('')}</g>${litBy(lighting, W, H, lights, [{ line: [[rx, ry], [rx + rw, ry], [rx + rw, ry + rh], [rx, ry + rh], [rx, ry]] }])}
   <rect width="${W}" height="${H}" fill="url(#vignette)"/>
   ${title ? banner(title, cols) : ''}`)
 }

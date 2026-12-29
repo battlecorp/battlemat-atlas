@@ -8,7 +8,8 @@
 //   its layers   SVG by where it goes in the drawing, listed in LAYERS below
 //   marks        what stands up off the ground, each { x, y, w, h, svg } with
 //                its foot at x, y. The nearer hide the farther. A mark that is
-//                loose, 'land' or 'sea', keeps to it and gives way to clearings
+//                loose, 'land' or 'sea', keeps to it and gives way to clearings.
+//                Its shade, if it has one, lies on the ground under all of them
 //   clear        the room it wants, which loose marks leave it. A box
 //                { x, y, w, h } or a circle { x, y, r } is kept clear of all of
 //                a mark. An { area } or a { line, r } only of its foot, so that
@@ -26,6 +27,7 @@
 // often as they are wanted.
 import { INK, poly, line, quill, flick } from '../ink/pen.mjs'
 import { nearest, inside, bounds, trace, smooth, mix } from './geometry.mjs'
+import { centre, groundOf, overlap } from '../core/polygon.mjs'
 
 export const LAND = '#f2e8cf', SEA = '#e6d8b8', RED = '#9c2f1b'
 // Pigments for a wash of colour, as thin as they were laid on.
@@ -41,14 +43,22 @@ export const TINTS = { woad: '#6d93ad', verdigris: '#7fa883', ochre: '#d0a04c', 
 //   banks    the sides of rivers, lakes   over    scales, a compass, the frame
 //   water    what is between them
 //   ground   what lies flat on the land: furrows, contours, a lake's ripples
-export const LAYERS = ['shoals', 'sea', 'land', 'shore', 'banks', 'water', 'ground', 'ways', 'marks', 'wash', 'panels', 'names', 'over']
+//   shade    what the marks throw on it, in black, for the ground to show through
+export const LAYERS = ['shoals', 'sea', 'land', 'shore', 'banks', 'water', 'ground', 'ways', 'shade', 'marks', 'wash', 'panels', 'names', 'over']
 const LISTS = ['marks', 'clear', 'lands']
 
 class Part {
   constructor(layers) { Object.assign(this, layers) }
-  toString() { return LAYERS.map((layer) => (layer === 'marks' ? standing(this.marks) : this[layer] ?? '')).join('') }
+  toString() { return LAYERS.map((layer) => (layer === 'marks' ? standing(this.marks) : layer === 'shade' ? shadow(this.shade, this.marks) : this[layer] ?? '')).join('') }
 }
 export const part = (layers) => new Part(layers)
+
+// Shade as it falls, with that of some marks, and no darker where two lots of it
+// meet.
+export function shadow(shade = '', marks = []) {
+  const all = shade + marks.map((mark) => mark.shade ?? '').join('')
+  return all && `<g fill="${INK}" opacity=".3">${all}</g>`
+}
 
 // Several parts as one, in the order given. Lists of parts are opened up, and
 // anything false is left out. Plain SVG is drawn over the rest.
@@ -161,9 +171,11 @@ export function settled({ marks = [], clear = [], lands = [] }) {
 export function clashes(parts, field) {
   const { clear = [], lands = [] } = together(parts), things = new Map(), found = []
   for (const c of clear) if (c.of) things.set(c.of, [...(things.get(c.of) ?? []), c])
-  const middle = (c) => (c.r ? [c.x, c.y] : [c.x + c.w / 2, c.y + c.h / 2]), at = (c) => middle(c).map((n) => Math.round(n * 10) / 10).join(', ')
-  // Letters want a little less than the room they take, and may brush.
+  const middle = (c) => (c.area ? centre(c.area) : c.r ? [c.x, c.y] : [c.x + c.w / 2, c.y + c.h / 2]), at = (c) => middle(c).map((n) => Math.round(n * 10) / 10).join(', ')
+  // Letters want a little less than the room they take, and may brush. They may
+  // lie on a roof, but two buildings cannot stand in one place.
   const meet = (a, b) => {
+    if (a.area || b.area) return !a.soft && !b.soft && !a.line && !b.line && overlap(...[a, b].map((c) => groundOf(c)[0])) > 0.02
     if (a.r && b.r) return Math.hypot(a.x - b.x, a.y - b.y) < (a.r + b.r) * 0.95
     if (a.r) { const dx = Math.max(b.x - a.x, 0, a.x - b.x - b.w), dy = Math.max(b.y - a.y, 0, a.y - b.y - b.h); return Math.hypot(dx, dy) < a.r * 0.7 }
     return b.r ? meet(b, a) : Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x) > 0.1 && Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y) > 0.1

@@ -1,9 +1,9 @@
 # Battlemat Atlas
 
-Draw fantasy world maps, dungeons and battle maps with JavaScript. Each style
+Draw fantasy world maps, towns, ships, dungeons and battle maps with JavaScript. Each style
 produces SVG in Node.js. The optional Chromium renderer saves PNG, JPEG and WebP.
 
-[Browse the illustrated reference](docs/graphics.md) · [See five complete maps](docs/graphics.md#maps-of-lands) · [Explore the examples](examples/)
+[Browse the illustrated reference](docs/graphics.md) · [See maps of lands](docs/graphics.md#maps-of-lands), [towns](docs/graphics.md#towns), [scenes](docs/graphics.md#scenes-that-arrange-themselves) and [ships](docs/graphics.md#ships-and-the-sea) · [Explore the examples](examples/)
 
 ![Harrowmark, a regional map with mountain ranges, forests, rivers, roads and towns](docs/gallery/chart-region.jpg)
 
@@ -16,6 +16,7 @@ Open the file in a browser to see the map. The examples need no setup.
 node examples/grove.mjs > grove.svg
 node examples/hall.mjs > hall.svg
 node examples/wendmark.mjs > wendmark.svg
+node examples/oldtown.mjs > oldtown.svg
 ```
 
 To use the library in another project, run `npm install --install-links ../battlemat-atlas`
@@ -36,7 +37,7 @@ writeFileSync('grove.svg', svg)
 
 ## Choose a style
 
-The root module exports `paint`, `ink` and `atlas` as separate namespaces.
+The root module exports `paint`, `ink`, `atlas` and `town` as separate namespaces.
 For example, `paint.tree` draws a canopy from above and `atlas.tree` draws
 a tree in profile. You can also import a single style directly.
 
@@ -45,12 +46,14 @@ a tree in profile. You can also import a single style directly.
 | `/paint` | Color terrain, buildings, floors and props | 70 px | [A woodland trail](examples/grove.mjs) |
 | `/ink` | Dungeon plans, doors, walls, furniture and lettering | 50 px | [A hall and a well](examples/hall.mjs) |
 | `/atlas` | Regional maps, worlds, settlements, relief and routes | 50 px | [Wendmark](examples/wendmark.mjs) |
+| `/town` | Plans of towns, from one roof to a whole quarter built from a seed | 50 px | [Old Town](examples/oldtown.mjs) |
 
 Coordinates start at the top left. The x axis runs right and y runs down.
 The [reference](docs/graphics.md) lists parameters, units and variations for
 each drawing. Use the same seed to reproduce a map. The `/core` entry point
-provides `rng(seed)` for repeatable randomness and `idOf(kind, text)` for
-naming SVG masks and clips by their contents.
+provides `rng(seed)` for repeatable randomness, `idOf(kind, text)` for
+naming SVG masks and clips by their contents, and the
+[geometry](docs/graphics.md#shared-geometry) that the styles share.
 
 ### Color maps
 
@@ -101,6 +104,68 @@ The [five larger examples](examples/charts.mjs) include a village and its
 surroundings, a region, a campaign map, a handout and a round world.
 [View their illustrations](docs/graphics.md#maps-of-lands).
 
+### Towns
+
+![Harrowgate, a walled market town with a moat, a guildhall and a minster](docs/gallery/town-market.jpg)
+
+Give `district` a boundary and a seed. It lays out streets, parts the blocks
+into lots, and builds a house, shop or tavern on each with its front to the
+street. Buildings that you place yourself stay where they are.
+
+```js
+import { district, temple, townMap } from '@battlecorp/battlemat-atlas/town'
+
+const oldTown = district([[2, 2], [22, 2], [22, 15], [2, 15]], {
+  streets: 'medieval', density: 0.8, wealth: 'modest', roofs: 'terracotta', seed: 42,
+  keep: [temple(12, 7)],
+  change: [{ at: [5, 5], kind: 'tavern', name: 'The Bell' }],
+})
+const svg = townMap({ cols: 24, rows: 17, parts: [oldTown] })
+```
+
+Add walls, canals, quays, gardens and farms around it, and names from Atlas.
+The [four larger examples](examples/towns.mjs) are a village, a walled market
+town, the harbor quarter of a port and a castle. [View their illustrations](docs/graphics.md#towns).
+
+### Scenes that arrange themselves
+
+![A camp of outlaws in a clearing at dusk, with its fire lit](docs/gallery/scene-dusk.jpg)
+
+Woods, camps, markets, temples, mountain passes and ships can lay themselves out.
+Each is a function in `/core` that returns a list of things and where they stand.
+`scene` draws the same list in Paint or in Ink. Whatever you place yourself
+stays put, and the rest makes room for it.
+
+```js
+import { campOf, lightsOf, woodsOf } from '@battlecorp/battlemat-atlas/core'
+import { fieldMap, scene } from '@battlecorp/battlemat-atlas/paint'
+
+const glade = [[4, 3], [14, 3], [14, 9], [4, 9]]
+const camp = campOf(glade, { style: 'bandits', seed: 6 })
+const wood = woodsOf([[0, 0], [18, 0], [18, 12], [0, 12]], {
+  biome: 'woodland', clear: [glade], seed: 4,
+})
+const svg = fieldMap({
+  cols: 18, rows: 12, body: scene(wood, camp),
+  lighting: { ambient: 'dusk', ...lightsOf(camp) },
+})
+```
+
+Every whole map in Paint, Ink and Town takes `lighting`, for a town at night as well as a
+cellar by torchlight. Without it a map looks as it always has. See [scenes](docs/graphics.md#scenes-that-arrange-themselves),
+[wild country](docs/graphics.md#wild-country), [heights and slopes](docs/graphics.md#heights-and-slopes),
+[light and dark](docs/graphics.md#light-and-dark) and [ships](docs/graphics.md#ships-and-the-sea).
+
+### From one map to the next
+
+![The Drowned Lamp, a tavern on the quay of a port, by night](docs/gallery/scene-tavern.jpg)
+
+A journey can go from a country to a cellar on maps that agree with each other.
+`houseOf` takes any building of a town and returns its rooms, walls, doors and
+windows for a battle map. [The journey example](examples/journey.mjs) finds a port on
+a regional map, walks its streets, enters this tavern in Paint and climbs down to a cellar
+in Ink. [See the four maps side by side](docs/graphics.md#from-one-map-to-the-next).
+
 ## Raster images
 
 For image files, install Playwright in the consuming project and install its
@@ -150,7 +215,6 @@ On Linux, include `--with-deps` when installing Chromium if system libraries
 are missing. Font availability and browser versions can affect raster output.
 See [contributing a drawing](docs/graphics.md#contributing-a-drawing) for
 guidance on reusing a primitive, adding a variation and extending the gallery.
-[Issue #1](https://github.com/battlecorp/battlemat-atlas/issues/1) outlines planned additions.
 
 ## Licenses
 

@@ -195,7 +195,7 @@ test('unknown kinds are refused by name', () => {
 })
 
 test('parts can share a drawing, and a chart repeats itself', () => {
-  for (const { name, body } of Object.values(samples()).flat().filter(item => item.style === 'atlas')) {
+  for (const { name, body } of Object.values(samples()).flat().filter(item => item.style === 'atlas' && item.body)) {
     assert.doesNotMatch(body, /\sid=|url\(#/, name)
   }
   const { cols, rows, parts, ...rest } = charts.handout()

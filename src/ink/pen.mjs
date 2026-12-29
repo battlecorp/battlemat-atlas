@@ -5,25 +5,14 @@
 // Positions are in grid cells; CELL is a cell in pixels.
 import { AsyncLocalStorage } from 'node:async_hooks'
 import fs from 'node:fs'
+import { hash, noise } from '../core/random.mjs'
+
+export { hash, noise }
 
 export const CELL = 50
 export const INK = '#231a12'
 export const PAPER = '#e6d8b8'
 export const FLOOR = '#f2e8cf'
-
-// A number from 0 to 1 for a point of the integer lattice.
-export const hash = (x, y, s = 0) => {
-  let h = (Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + Math.imul(s | 0, 982451653)) | 0
-  h = Math.imul(h ^ (h >>> 13), 1274126177)
-  return ((h ^ (h >>> 16)) >>> 0) / 4294967296
-}
-const ease = (t) => t * t * (3 - 2 * t)
-// Smooth noise from 0 to 1.
-export const noise = (x, y, s = 0) => {
-  const xi = Math.floor(x), yi = Math.floor(y), u = ease(x - xi), v = ease(y - yi)
-  const a = hash(xi, yi, s), b = hash(xi + 1, yi, s), c = hash(xi, yi + 1, s), d = hash(xi + 1, yi + 1, s)
-  return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v
-}
 
 export const WALL = 6.5 // the width of a wall's ink, in pixels
 const WARP = 1.5 // pixels
