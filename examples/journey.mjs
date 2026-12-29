@@ -1,7 +1,7 @@
 // A journey in four maps: a country, a port on its coast, a tavern by the harbour there and
-// the cellar under the tavern. Each is drawn from the one before it. The port has the name
-// it has on the map of the country, the tavern has the walls it has in the port, and the
-// way out of the cellar comes to the water where the quay is. The names are made up.
+// the cellar under the tavern. The port was drawn to match its name and shore on the map of
+// the country. The tavern takes its walls from the building in the port, and the way out of
+// the cellar comes to the water where the quay is. The names are made up.
 //
 //   node examples/journey.mjs tavern > tavern.svg
 //   node examples/journey.mjs cellar > cellar.svg

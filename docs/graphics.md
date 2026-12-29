@@ -525,7 +525,7 @@ Give a `length`, and the beam and the guns follow from it. A `beam` can be as li
 | Style | Function | Use and variations |
 | --- | --- | --- |
 | Core | [`shipOf({ style, x, y, turn, length, beam, guns, sails, cargo, crew, condition, seed }?)`](../src/core/ship.mjs#L61) | Ship about her own middle, with her bow to the east until you `turn` her. `style` is a name in `SHIPS`: `sloop`, `cog`, `brig` or `galleon`. `sails` are `furled`, `set` or `none`. `guns` is the number on a side of each gun deck, or as many of them as have room. `cargo`, `crew` and `condition` run from 0 to 1. Returns `{ outline, hulls, decks, links, things, … }`. A deck has its `name`, `outline`, `floor`, `rooms` and `things`. |
-| Core | [`moved(layout, x, y, turn?)`](../src/core/compose.mjs#L60) | A layout, a thing or a list of points set down elsewhere, turned about `0, 0` and then moved. It looks as it did before. |
+| Core | [`moved(layout, x, y, turn?)`](../src/core/compose.mjs#L60) | A layout, a thing or a list of points set down elsewhere, turned about `0, 0` and then moved. It looks as it did before. What only holds where it was is left out: the `land` of a pass, and the `rects`, `cols`, `rows` and `up` of a house. |
 | Core | [`wakeOf(ship, { speed, way }?)`](../src/core/sea.mjs#L39) | Foam along a ship under way, and her wake. `way` is the course she has come by, if it was not straight. |
 | Core | [`reefOf(area, { style, density, paths, keep, clear, seed }?)`](../src/core/sea.mjs#L19) | Reef of `rocks`, `coral` or `mixed`, as named in `REEFS`. `paths` are channels that stay open. |
 | Core | [`flotsamOf(area, { density, cargo, paths, keep, clear, seed }?)`](../src/core/sea.mjs#L31) | What floats after a wreck. `density` is a number or a function of `x` and `y`. `cargo` is what there is besides planks, by weight. |
@@ -1248,7 +1248,8 @@ These return SVG for buildings of your own. `COVERS` lists the coverings: `terra
 
 ## From one map to the next
 
-These four maps make one journey. Each is drawn from the one before it.
+These four maps make one journey. The port was drawn to match its name and shore on the map of
+the country. The tavern and the cellar take their walls from the building in the port.
 
 | A country, in Atlas | Saltmouth, a port on its coast, in Town |
 | --- | --- |
