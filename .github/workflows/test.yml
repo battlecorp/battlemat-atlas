@@ -38,5 +38,6 @@ jobs:
             grep -q '^<svg ' "$map.svg"
           done
       - run: npm ci
-      - run: npx playwright install --with-deps chromium --only-shell
+      - run: npx playwright install --with-deps --only-shell chromium firefox webkit
+      - run: npm run test:browser
       - run: npm run gallery

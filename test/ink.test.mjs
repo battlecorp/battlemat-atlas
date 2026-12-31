@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { floorPlan, standing, outlines, sheet, line, path, chest, table } from '@battlecorp/battlemat-atlas/ink'
+import { floorPlan, standing, outlines, sheet, line, path, chest, table, wallPieces } from '@battlecorp/battlemat-atlas/ink'
 import { draw, plan as hall, walls } from '../examples/hall.mjs'
 
 test('a chasm allows sight but requires a bridge for walking', () => {
@@ -45,6 +45,23 @@ test('ink rendering is repeatable across other drawings and nested sheets', () =
   assert.ok(small === nested)
   line([[0, 0], [1, 2]])
   assert.ok(first === draw())
+})
+
+test('sheet decorations are independent and preserve the floor, walls and door', () => {
+  const shapes = outlines(hall), options = { plan: hall, shapes }
+  const original = sheet(options)
+  const floor = svg => svg.match(/<clipPath id="sheet-floor">.*?<\/clipPath>/)[0]
+  for (const grid of [false, true]) for (const numbers of [false, true]) for (const border of [false, true]) {
+    const svg = sheet({ ...options, grid, numbers, border })
+    assert.equal(svg.split('\n')[0], original.split('\n')[0])
+    assert.equal(floor(svg), floor(original))
+    assert.equal(svg.includes('stroke="#4d3d2a"'), grid)
+    assert.equal(svg.includes('<text '), numbers)
+    assert.equal(svg.includes('@font-face'), numbers)
+    assert.equal(svg.includes('stroke-width="4.5"'), border)
+    assert.deepEqual(wallPieces(hall, shapes), walls)
+    if (grid && numbers && border) assert.ok(svg === original)
+  }
 })
 
 test('one thing more on an ink sheet leaves every other line as it was', () => {

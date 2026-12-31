@@ -13,6 +13,8 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 import os from 'node:os'
 import { pathToFileURL } from 'node:url'
+import { FACES } from './faces.mjs'
+import { getFont } from './node-runtime.mjs'
 
 async function playwright() {
   try {
@@ -108,4 +110,22 @@ export async function drawImages(dir, images, { all = false } = {}) {
       console.log(`drew ${image.file}`)
     }
   })
+}
+
+// Build a JSON asset for labelled browser maps. Use the same font files and
+// format-4 (BMP) widths as Node, omitting the default advance for missing glyphs.
+export function browserFonts(fonts = ['fell', 'sc', 'title']) {
+  const data = {}
+  for (const font of fonts) {
+    if (!Object.hasOwn(FACES, font)) throw new Error(`Unknown font: ${font}`)
+    for (const [, name] of FACES[font]) {
+      const { base64, width } = getFont(name), widths = {}
+      for (let code = 0; code <= 0xffff; code++) {
+        const advance = width(String.fromCharCode(code))
+        if (advance !== 0.5) widths[code] = advance
+      }
+      data[name] = { base64, widths }
+    }
+  }
+  return data
 }
