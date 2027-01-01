@@ -30,6 +30,9 @@
     "test": "node --test",
     "test:browser": "node bin/check-browser.mjs",
     "example:browser": "node bin/browser.mjs",
+    "playground": "node playground/build.mjs --serve",
+    "build:playground": "node playground/build.mjs",
+    "test:playground": "node playground/check.mjs",
     "gallery": "node bin/gallery.mjs"
   },
   "peerDependencies": {
@@ -40,6 +43,7 @@
   },
   "devDependencies": {
     "esbuild": "^0.28.2",
+    "jpeg-js": "^0.4.4",
     "playwright": "^1.63.0"
   }
 }

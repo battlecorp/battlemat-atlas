@@ -8,6 +8,21 @@ Export WebP in the browser, or use Chromium from Node.js for PNG, JPEG and WebP.
 
 ![Harrowmark, a regional map with mountain ranges, forests, rivers, roads and towns](docs/gallery/chart-region.jpg)
 
+## Playground
+
+Explore the maps and drawing library in a browser. Run these commands from
+the repository root with Node.js 22 or later, then open the printed address.
+
+```sh
+npm ci
+npm run playground
+```
+
+Change the seed, lighting or drawing style, inspect individual elements,
+or try your own Atlas calls in **Code**. **Export** downloads the full
+drawing as WebP or PNG. The [playground guide](playground/README.md)
+covers shortcuts, code examples and static hosting.
+
 ## Quick start
 
 Run any command below from the repository root with Node.js 22 or later.
@@ -306,6 +321,7 @@ To exercise the browser example in three engines and rebuild the
 npm ci
 npx playwright install --only-shell chromium firefox webkit
 npm run test:browser
+npm run test:playground
 npm run gallery
 npm test
 ```

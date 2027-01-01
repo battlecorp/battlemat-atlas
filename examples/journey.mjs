@@ -5,7 +5,6 @@
 //
 //   node examples/journey.mjs tavern > tavern.svg
 //   node examples/journey.mjs cellar > cellar.svg
-import { pathToFileURL } from 'node:url'
 import { chart, panel } from '@battlecorp/battlemat-atlas/atlas'
 import { beside, box, houseOf, lightsOf, meets, rng, severed, smooth } from '@battlecorp/battlemat-atlas/core'
 import * as ink from '@battlecorp/battlemat-atlas/ink'
@@ -102,7 +101,7 @@ export function cellar() {
 }
 
 const maps = { region: () => chart(region()), port: () => townMap(port()), tavern: () => paint.fieldMap(tavern()), cellar: () => ink.sheet(cellar()) }
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (import.meta.filename && import.meta.filename === process.argv[1]) {
   const name = process.argv[2] ?? 'tavern'
   if (!maps[name]) throw new Error(`there is no such map as ${name}: choose from ${Object.keys(maps).join(', ')}`)
   process.stdout.write(maps[name]())

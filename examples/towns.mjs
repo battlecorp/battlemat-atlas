@@ -3,7 +3,6 @@
 // changed and drawn again. The names are made up.
 //
 //   node examples/towns.mjs market > market.svg
-import { pathToFileURL } from 'node:url'
 import { label, rose, scaleBar, cartouche, panel, named, together } from '@battlecorp/battlemat-atlas/atlas'
 import { box, crossing, inset, parted } from '@battlecorp/battlemat-atlas/core'
 import * as town from '@battlecorp/battlemat-atlas/town'
@@ -97,7 +96,7 @@ export function castle() {
   }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (import.meta.filename && import.meta.filename === process.argv[1]) {
   const towns = { village, market, port, castle }, name = process.argv[2] ?? 'village'
   if (!towns[name]) throw new Error(`there is no such town as ${name}: choose from ${Object.keys(towns).join(', ')}`)
   process.stdout.write(townMap(towns[name]()))

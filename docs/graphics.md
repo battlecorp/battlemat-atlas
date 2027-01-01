@@ -363,11 +363,11 @@ Ink skips objects that only color the ground, such as moss.
 | Ink | [`crown(x, y, r, { kind, seed }?)`](../src/ink/outdoors.mjs#L21) | Tree canopy. `CROWNS` lists the same kinds as Paint's `tree`. |
 | Ink | [`sprig(x, y, r?, { kind, seed }?)`](../src/ink/outdoors.mjs#L40) | Choose `fern`, `bush`, `heath`, `tussock`, `reeds` or `flowers` for undergrowth. |
 | Ink | [`boulder(x, y, r?, { seed }?)`](../src/ink/outdoors.mjs#L49) · [`log(x, y, turn?, length?, thick?)`](../src/ink/outdoors.mjs#L55) | Faceted stone and a felled trunk. |
-| Ink | [`ledge(points, { side, drop, rough, seed }?)`](../src/ink/rocks.mjs#L36) | Rock shelf with strokes down its face. The ground drops to the right of the line, or to the left with `side: -1`. |
-| Ink | [`ravine(points, width, { floor, rough, seed }?)`](../src/ink/rocks.mjs#L45) · [`fissure(points, width?, { branches, seed }?)`](../src/ink/rocks.mjs#L54) | Dark ravine and branching crack. Set `floor: 'water'` for a torrent in the ravine. |
-| Ink | [`scree(area, { fall, size, seed }?)`](../src/ink/rocks.mjs#L62) · [`stream(points, width?, { seed }?)`](../src/ink/rocks.mjs#L75) | Loose stones that grow larger downhill (in the direction of `fall`) and a stream with banks. |
+| Ink | [`ledge(points, { side, drop, rough, seed }?)`](../src/ink/rocks.mjs#L37) | Rock shelf with strokes down its face. The ground drops to the right of the line, or to the left with `side: -1`. |
+| Ink | [`ravine(points, width, { floor, rough, seed }?)`](../src/ink/rocks.mjs#L46) · [`fissure(points, width?, { branches, seed }?)`](../src/ink/rocks.mjs#L55) | Dark ravine and branching crack. Set `floor: 'water'` for a torrent in the ravine. |
+| Ink | [`scree(area, { fall, size, seed }?)`](../src/ink/rocks.mjs#L63) · [`stream(points, width?, { seed }?)`](../src/ink/rocks.mjs#L76) | Loose stones that grow larger downhill (in the direction of `fall`) and a stream with banks. |
 | Ink | [`footbridge([ax, ay], [bx, by], { width, ropes, seed }?)`](../src/ink/outdoors.mjs#L58) | Plank bridge between two points. Set `ropes: true` for a rope bridge. |
-| Ink | [`caveMouth(x, y, turn?, width?, { depth, seed }?)`](../src/ink/rocks.mjs#L84) | Cave entrance. It faces down the page at `turn` 0. |
+| Ink | [`caveMouth(x, y, turn?, width?, { depth, seed }?)`](../src/ink/rocks.mjs#L85) | Cave entrance. It faces down the page at `turn` 0. |
 
 ## Heights and slopes
 

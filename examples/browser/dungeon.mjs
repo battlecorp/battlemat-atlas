@@ -16,11 +16,11 @@ const furniture = () => ({
     altar(13.5, 5, 1, 2) + chest(12.5, 4),
 })
 
-export function draw(open) {
+export function draw(open, { grid = false, numbers = false, border = false, lighting } = {}) {
   const walls = open ? pieces.filter(piece => piece.id !== doorId) : pieces
   const svg = sheet({
     plan: open ? { ...plan, doors: [] } : plan, shapes, furniture,
-    grid: false, numbers: false, border: false,
+    grid, numbers, border, lighting,
   })
   return { svg, width: cols * CELL, height: rows * CELL, walls, doorId }
 }
