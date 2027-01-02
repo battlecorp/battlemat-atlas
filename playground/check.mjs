@@ -134,6 +134,18 @@ async function palette(page) {
   await page.click('#add')
   assert.ok(await page.isVisible('#pane'))
 
+  // The list on the left can be put away too, and searching brings it back.
+  const wide = () => page.locator('#stage').evaluate(stage => stage.clientWidth), before = await wide()
+  await page.click('#browse')
+  assert.ok(await page.isHidden('#sidebar') && await page.isVisible('#pane') && await wide() > before + 200)
+  await page.reload()
+  await drawing(page)
+  assert.ok(await page.isHidden('#sidebar'))
+  await page.keyboard.press('/')
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'search')
+  assert.equal(await wide(), before)
+  await page.keyboard.press('Escape')
+
   await page.setViewportSize({ width: 1100, height: 720 })
   await page.click('#add')
   await tile(page, 'Crate').click()

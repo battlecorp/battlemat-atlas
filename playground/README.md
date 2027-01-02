@@ -65,6 +65,7 @@ with a drawing tool active.
 | Key | Action |
 | --- | --- |
 | `/` | Search maps or elements |
+| `M` | Show or hide the list of maps and elements |
 | `+`, `-`, `0` | Zoom in, zoom out, fit |
 | `F`, `Esc` | Toggle focus mode, dismiss the active tool or exit focus mode |
 | `A`, `E`, `R` | Find a tool to add, erase, regenerate |

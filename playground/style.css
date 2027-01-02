@@ -18,10 +18,11 @@ button.icon { width:36px; padding:0; flex-shrink:0 }
 svg { display:block; flex:none; width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round }
 i[data-icon] svg { width:14px; height:14px }
 h1,h2,p { margin:0 }
-[hidden], #browse { display:none!important }
+[hidden] { display:none!important }
 header,.brand,.actions,.row,.tabs,.search,.tools,.topbar,.bottom,.right,.heading { display:flex; align-items:center }
-header { grid-column:1/-1; justify-content:space-between; background:#191b1f; border-bottom:1px solid var(--edge); padding:0 24px 0 21px; z-index:6 }
-.brand { font:27px/1 Fell,Georgia,serif; letter-spacing:-.65px; color:#fff8ea; gap:10px; white-space:nowrap }
+header { grid-column:1/-1; justify-content:space-between; background:#191b1f; border-bottom:1px solid var(--edge); padding:0 24px 0 10px; z-index:6 }
+#browse { margin-right:7px; color:#ccced2 }
+.brand { margin-right:auto; font:27px/1 Fell,Georgia,serif; letter-spacing:-.65px; color:#fff8ea; gap:10px; white-space:nowrap }
 .actions { gap:12px }
 #reference { color:#ccced2 }
 #reference:hover { color:white }
@@ -138,6 +139,11 @@ button.cluster:hover { background:#303339 }
 #popup.docked { inset:var(--header) 0 0 auto; width:var(--pane); max-height:none; padding:0 16px 16px; border-width:0 0 0 1px; border-color:var(--edge); border-radius:0; background:var(--panel); box-shadow:none }
 #popup.docked h2 { margin:0 -16px 12px; padding:0 17px; line-height:54px; border-bottom:1px solid var(--edge) }
 @media (min-width:1600px) { :root { --pane:322px } }
+@media (min-width:921px) {
+  .tucked:not(.coding) { grid-template-columns:minmax(0,1fr) }
+  .tucked.paned { grid-template-columns:minmax(0,1fr) var(--pane) }
+  .tucked:not(.coding) #sidebar { display:none }
+}
 #picture.checker { background:repeating-conic-gradient(#35383e 0 25%,#2b2d32 0 50%) center/24px 24px }
 #stage.dragging #picture { cursor:grabbing }
 #progress,#error,#toast { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); display:flex; align-items:center; gap:10px; padding:12px 17px; background:#222429f5; border:1px solid #ffffff20; box-shadow:0 6px 22px #0004; font-size:13px; border-radius:10px; max-width:94vw }
@@ -236,8 +242,6 @@ dialog .search { margin:14px 0; height:40px }
   :root { --header:58px }
   body { grid-template-columns: minmax(0,1fr) }
   header { padding:0 14px 0 8px }
-  #browse { display:inline-flex!important; margin-right:10px }
-  .brand { margin-right:auto }
   #sidebar { display:none; position:fixed; top:var(--header); bottom:0; left:0; width:min(310px,88vw); z-index:5 }
   .browsing #sidebar { display:flex }
   .browsing #shade { display:block; background:#07090c99; position:fixed; inset:0; z-index:4 }

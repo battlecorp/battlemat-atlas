@@ -294,13 +294,24 @@ editor(code => {
   render(code)
 })
 
+// The list of maps is a drawer on a small screen. On a larger one it stands beside the map
+// until it is put away, and in the code editor's place there is nothing to put away.
+let tucked = recall('list') === 'folded'
 function browse(open) {
   document.body.classList.toggle('browsing', open)
-  $('#browse').setAttribute('aria-expanded', open)
+  document.body.classList.toggle('tucked', tucked)
+  $('#browse').setAttribute('aria-expanded', mobile.matches ? open : coding || !tucked)
+  $('#browse').disabled = coding && !mobile.matches
   $('#shade').hidden = !open
   $('main').inert = open
 }
-$('#browse').onclick = () => browse(!document.body.classList.contains('browsing'))
+function tuck(away) {
+  tucked = away
+  remember('list', away ? 'folded' : 'open')
+  hidePopup()
+  browse(false)
+}
+$('#browse').onclick = () => mobile.matches ? browse(!document.body.classList.contains('browsing')) : tuck(!tucked)
 $('#shade').onclick = () => browse(false)
 mobile.onchange = () => browse(false)
 
@@ -736,8 +747,10 @@ document.onkeydown = event => {
   if (event.key === '/' && !coding && !document.body.classList.contains('focus')) {
     event.preventDefault()
     if (mobile.matches) browse(true)
+    else if (tucked) tuck(false)
     search.focus()
   }
+  if (event.key === 'm' && !coding && !document.body.classList.contains('focus')) $('#browse').click()
   if (event.key === '0') reset()
   if (['=', '+'].includes(event.key)) $('#plus').click()
   if (event.key === '-') $('#minus').click()
