@@ -185,6 +185,25 @@ test('a new map of any size can begin with any of its starters', async () => {
 })
 
 // ---- Files -------------------------------------------------------------------
+test('a wide corridor keeps its entire opening when the dungeon is reopened', () => {
+  const placed = [piece('room', [2, 2, 8, 21]), piece('corridor', [10, 2, 25, 21])]
+  placed.push(...openings(placed, 1, 48, 28))
+  assert.equal(placed[2].link.len, 21)
+  const file = written({ base: 'blank-plan', options: { cols: 48, rows: 28, edits: { placed } } })
+  assert.deepEqual(opened(file).options.edits.placed, placed)
+})
+
+test('imported props have usable geometry and accept only their own choices', () => {
+  const tree = create('field', 'tree', 4, 4, 1)
+  const placed = [
+    { ...tree, cells: 4 }, { ...tree, link: true }, { ...tree, points: 'bad' },
+    { ...create('field', 'label', 1, 2, 3), text: 42 }, { ...tree, tree: 'constructor' },
+  ]
+  const { options } = read({ base: 'blank-field', options: { biome: 'sand', growth: 'woods', edits: { placed } } })
+  assert.deepEqual(options.edits.placed, [tree])
+  assert.equal(options.growth, 'none')
+})
+
 test('a map comes back from its file as it was', async () => {
   assert.deepEqual(kinds, THINGS)
   for (const item of [...editable, maps.find(({ id }) => id === 'town-port')]) {

@@ -4,7 +4,7 @@
 import { bases, defaults, own, span } from './catalog.mjs'
 import { untouched } from './edit.mjs'
 import { mediumOf, toolOf } from './kits.mjs'
-import { biomes, starts } from './starters.mjs'
+import { biomes, grows, starts } from './starters.mjs'
 
 const app = 'atlas-playground', prefix = 'atlas/'
 export const limit = 5e6
@@ -40,27 +40,37 @@ export const kinds = ('pool mud snow bare fissure scree leaves needles moss root
   + 'wake flotsam coral rock hull castle hole hatch ladder steps mast post spar cannon helm capstan anchor coil skiff gangplank grapnel lantern bulkhead bars panes door bunk hammock stove table stool yard rigging tree').split(' ')
 function thing(raw, medium) {
   const one = raw && typeof raw === 'object' && !Array.isArray(raw) && checked(raw)
-  if (!one) return
+  if (!one || (one.tool !== undefined && typeof one.tool !== 'string')) return
   const tool = one.tool === undefined ? undefined : toolOf(medium, one.tool)
   // Without a tool it was generated, and only scenes generate things.
   if (tool ? !tool.thing : one.tool !== undefined || medium !== 'field' || !kinds.includes(one.kind)) return
+  // Only the tool determines which geometry the editor may use for hit testing.
+  const shape = tool?.shape ?? 'point'
+  if (shape === 'brush' || (one.cells !== undefined && shape !== 'cells') ||
+      (one.link !== undefined && shape !== 'link') || (one.points !== undefined && !['area', 'line'].includes(shape))) return
+  if (one.plan !== undefined && !tool?.thing.plan) return
+  if (one.foot !== undefined && !isPoint(one.foot)) return
+  if (spoken.some(key => one[key] !== undefined && typeof one[key] !== 'string')) return
+  for (const key of ['outline', 'area', 'line']) if (one[key] !== undefined && !isRing(one[key], key === 'line' ? 2 : 3)) return
   if (tool) {
     const same = tool.fields.some(({ key }) => key === 'kind')
     Object.assign(one, { ...(!same && tool.thing.kind && { kind: tool.thing.kind }), ...(tool.thing.plan && { plan: tool.thing.plan }) })
     for (const { key, values, min, max } of tool.fields) {
       if (one[key] === undefined) continue
-      if (values && !(one[key] in values)) { if (tool.thing[key] === undefined) delete one[key]; else one[key] = tool.thing[key] }
+      if (values && (!['string', 'number'].includes(typeof one[key]) || !Object.hasOwn(values, one[key]))) {
+        if (tool.thing[key] === undefined) delete one[key]
+        else one[key] = tool.thing[key]
+      }
       if (max !== undefined) one[key] = typeof one[key] === 'number' ? within(one[key], min, max) : tool.thing[key] ?? min
     }
   }
-  const shape = tool?.shape ?? 'point'
   if (shape === 'line' || shape === 'area') return isRing(one.points, shape === 'area' ? 3 : 2) ? { ...one, shape } : undefined
   if (shape === 'cells') return isCells(one.cells) ? one : undefined
   if (shape === 'link') {
     const { o, x, y, len } = one.link ?? {}
-    return ['v', 'h'].includes(o) && [x, y, len].every(Number.isInteger) && len > 0 && len < 20 ? one : undefined
+    // A corridor can open along the full width of a large room.
+    return ['v', 'h'].includes(o) && [x, y, len].every(Number.isInteger) && len > 0 && len <= span[1] ? one : undefined
   }
-  for (const key of ['outline', 'area', 'line']) if (one[key] !== undefined && !isRing(one[key], key === 'line' ? 2 : 3)) return
   if (one.x === undefined) return !tool && (one.line || one.area) ? one : undefined
   return isPoint([one.x, one.y]) ? one : undefined
 }
@@ -81,10 +91,11 @@ export function read(raw) {
   if (!base) return
   const start = defaults(base), given = raw.options && typeof raw.options === 'object' ? raw.options : {}, medium = mediumOf(base), safe = { ...start }
   for (const [key, value] of Object.entries(given)) {
-    if (!(key in start) || key === 'edits') continue
+    if (!Object.hasOwn(start, key) || key === 'edits') continue
     const rule = options[key], now = typeof rule === 'function' ? rule(value, base) : rule ? (rule.includes(value) ? value : undefined) : typeof value === 'boolean' ? value : undefined
     if (now !== undefined) safe[key] = now
   }
+  if (base.kind === 'field' && !grows(safe.biome)) safe.growth = 'none'
   const edits = given.edits ?? {}
   safe.edits = {
     ...untouched(),
@@ -92,7 +103,7 @@ export function read(raw) {
     removed: list(edits.removed, 20000, n => Number.isInteger(n) && n >= 0 ? n : undefined),
     placed: list(edits.placed, 5000, one => thing(one, medium)),
     lots: list(edits.lots, 2000, one => one && isPoint(one.at) ? {
-      at: one.at, ...(word.test(one.kind ?? '') && one.kind in lots && { kind: one.kind }), ...(one.cover in roofs && { cover: one.cover }),
+      at: one.at, ...(typeof one.kind === 'string' && Object.hasOwn(lots, one.kind) && { kind: one.kind }), ...(typeof one.cover === 'string' && Object.hasOwn(roofs, one.cover) && { cover: one.cover }),
       ...(typeof one.name === 'string' && { name: words(one.name) }), ...(one.empty === true && { empty: true }),
     } : undefined),
   }
