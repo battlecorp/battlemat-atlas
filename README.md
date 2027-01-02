@@ -8,6 +8,26 @@ Export WebP in the browser, or use Chromium from Node.js for PNG, JPEG and WebP.
 
 ![Harrowmark, a regional map with mountain ranges, forests, rivers, roads and towns](docs/gallery/chart-region.jpg)
 
+## Playground
+
+[Open Atlas Playground](https://battlecorp.github.io/battlemat-atlas/) to
+edit a map, draw one from scratch or explore the drawing library. Your maps
+stay in your browser. Use **Save as a file** to keep an editable copy.
+
+To run locally, use Node.js 22 or later from the repository root, then open
+the printed address.
+
+```sh
+npm ci
+npm run playground
+```
+
+Change the seed, lighting or drawing style, inspect individual elements,
+or open **Code** to see and change the program that draws the map.
+**Export** downloads the full drawing as WebP or PNG. The
+[playground guide](playground/README.md) covers shortcuts, code and static
+hosting.
+
 ## Quick start
 
 Run any command below from the repository root with Node.js 22 or later.
@@ -306,6 +326,7 @@ To exercise the browser example in three engines and rebuild the
 npm ci
 npx playwright install --only-shell chromium firefox webkit
 npm run test:browser
+npm run test:playground
 npm run gallery
 npm test
 ```

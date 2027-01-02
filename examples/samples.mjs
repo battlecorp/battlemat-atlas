@@ -1,8 +1,9 @@
 // Each caption names the function that drew the sample. Render fragments in
 // isolation so that filters, gradients and clip IDs stay local to a drawing.
-import { atlas, core, ink, paint, rng, town } from '@battlecorp/battlemat-atlas'
+import * as library from '@battlecorp/battlemat-atlas'
 
-const { floorPlan, outlines, wallPieces } = ink
+// The samples can also be drawn with a library that keeps an account of what it is asked.
+let { atlas, core, ink, paint, rng, town } = library, { floorPlan, outlines, wallPieces } = ink
 const p = (name, ...args) => ({ style: 'paint', name, body: paint[name](...args) })
 const i = (name, ...args) => ({ style: 'ink', name, body: ink[name](...args) })
 // A part of a map of lands is drawn as it would stand alone. Those that belong
@@ -56,7 +57,9 @@ function hall(d, options) {
   d.room('hall', 1, 'Hall', 'A', [[2, 2, 10, 6]], options)
 }
 
-export function samples() {
+export function samples(given = library) {
+  ({ atlas, core, ink, paint, rng, town } = given);
+  ({ floorPlan, outlines, wallPieces } = ink)
   // Reset the random stream for each specimen so that inserting an example
   // doesn't change the appearance of everything that follows.
   const r = () => rng(17)

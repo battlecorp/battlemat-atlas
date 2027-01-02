@@ -6,10 +6,15 @@ import * as atlas from '@battlecorp/battlemat-atlas/atlas'
 
 const { coast, sea, lake, river, waves, range, hills, volcano, spurs, hachures, contours, scarp, forest, tree, marsh, grass, waste, dunes, fields, road, border, rampart, bridge, ford, crossing, wash, place, label, runes, cartouche, rose, scaleBar, squares, ship, serpent, whale, dragon, spider, web, hand, pointer, atop, smooth } = atlas
 
+// What is left to chance on a map, sown again by another seed: its shores, peaks and trees.
+// Its rivers, roads and places stay where they were put.
+const sown = (seed) => Object.fromEntries(Object.entries({ coast, range, hills, forest, marsh, grass, waste, dunes, fields, waves }).map(([name, draw]) => [name, (where, options = {}) => draw(where, { ...options, seed: (options.seed ?? 1) + seed - 1 })]))
+
 // ---- A region -------------------------------------------------------------
 // A wide country between the mountains and the sea, in the manner of the large
 // maps folded into the backs of old books: black for the land, red for names.
-export function region() {
+export function region({ seed = 1 } = {}) {
+  const { coast, range, hills, forest, marsh, grass, waste, waves } = sown(seed)
   const mainland = coast([[9, -2], [8, 3], [10.4, 5.4], [7.4, 8.2], [6.4, 11], [8.6, 13.2], [11, 14.8], [10, 17.4], [12.4, 19.4], [15.6, 18.8], [17.4, 16.8], [20, 17.6], [21.2, 20], [20.2, 25], [38, 25], [38, -2]])
   const isles = [[[3.2, 8.4], [4.6, 7.8], [5.2, 9.4], [3.8, 10.2]], [[5.6, 4.2], [6.5, 4], [6.6, 5.1], [5.9, 5.3]], [[17.9, 19.8], [18.6, 19.3], [19.3, 19.8], [18.7, 20.4]]].map((isle) => coast(isle, { rough: 0.6 }))
   const lands = [mainland, ...isles]
@@ -46,7 +51,8 @@ export function region() {
 // What an old expedition left behind: a mountain above a cold shore, how they
 // went up to it, and the way in for those who can read the runes. It has no
 // frame, and red ink for what they added as they went.
-export function handout() {
+export function handout({ seed = 1 } = {}) {
+  const { coast, range, forest, waste, waves } = sown(seed)
   const shore = coast([[8.6, -2], [7.2, 1.6], [8.6, 4.2], [7, 7], [8.8, 9.6], [7.8, 12.2], [11.4, 13.2], [14.2, 14.6], [17.6, 14.4], [20.2, 15.8], [27, 15.4], [27, -2]], { rough: 0.6 }), skerry = coast([[4.4, 9.6], [5.2, 9.3], [5.5, 10.1], [4.6, 10.3]], { rough: 0.7 })
   const run = river([[13.4, 9.2], [12, 10], [10.6, 9.8], [8, 11]], { width: [2.4, 6] })
   const climb = road([[3.4, 7.6], [5.8, 7.9], [8.6, 8.6], [11, 11.4], [15.4, 11.6], [18.2, 9.8], [17.9, 7.3]], { kind: 'path' }), oldRoad = road([[25.4, 9.2], [22.4, 9.6], [18.4, 9.5]], { ink: '#231a12' })
@@ -69,7 +75,8 @@ export function handout() {
 // ---- A parish -------------------------------------------------------------
 // The country within a day's walk, with every farm on it, for a party that has
 // not left home yet. A little colour has been washed over it by hand.
-export function parish() {
+export function parish({ seed = 1 } = {}) {
+  const { hills, forest, marsh, fields } = sown(seed)
   const beck = river([[25.6, 2.2], [21.8, 4.2], [18, 7.6], [14.2, 8.8], [10.6, 12.2], [6, 13.2], [-1, 14.6]], { width: [3, 10], wander: 0.6 }), brook = river([[8.6, 1.6], [10.2, 5.6], [12.6, 9.4]], { into: beck, width: [1.4, 3.4] })
   const king = road([[-1, 7.6], [4.4, 8.2], [9, 8.8], [13.2, 11], [17.6, 11.4], [22, 9.8], [29, 10]], { kind: 'road' }), mill = road([[13.2, 11.1], [12.8, 14], [14.4, 17], [14, 21]], { kind: 'road', seed: 3 })
   const lane = road([[5.2, 8.3], [5.8, 11], [5.2, 15.6]], { ink: '#231a12' }), hill = road([[17.4, 11.3], [18.2, 7], [16.8, 3.7]], { ink: '#231a12' }), old = road([[22.2, 9.8], [23.6, 12.4], [21.6, 14.6]], { kind: 'path', ink: '#231a12' })
@@ -92,7 +99,8 @@ export function parish() {
 
 // ---- A world --------------------------------------------------------------
 // All of it, round, as those thought it was who had been to the edge.
-export function world() {
+export function world({ seed = 1 } = {}) {
+  const { coast, range, hills, forest, marsh, dunes, waves } = sown(seed)
   const worn = { rough: 0.7 }
   const west = coast([[5.2, 8], [7.8, 5.8], [11, 6], [12.4, 8.4], [11, 10.6], [12, 13.2], [9.8, 16.4], [7.4, 15.4], [7.6, 12.4], [4.8, 10.8]], worn)
   const east = coast([[15.4, 5.2], [18.8, 4.4], [21.6, 6.6], [23.4, 10], [22, 12.6], [22.6, 15.6], [20.4, 18.2], [18.2, 17], [18.8, 13.8], [16, 12.4], [14.6, 9.2], [16.2, 7.4]], worn)
@@ -116,7 +124,8 @@ export function world() {
 // ---- A campaign -----------------------------------------------------------
 // The ground a war is fought over, surveyed: heights by their contours, two
 // realms told apart by their colours, and squares to reckon marches by.
-export function campaign() {
+export function campaign({ seed = 1 } = {}) {
+  const { coast, forest, marsh, waves } = sown(seed)
   const shore = coast([[-2, 15.2], [4, 15.8], [8, 17.6], [12, 16.4], [15, 17.2], [19, 16.2], [23, 17.4], [27, 16], [34, 16.4], [34, -3], [-2, -3]], { rough: 0.5 })
   const north = [[3, 4.4], [6.8, 3.4], [10.4, 5.2], [12.6, 4.2]], east = [[17.6, 4.6], [20.4, 6.6], [24.6, 5.6], [28.6, 7.4]], down = [[20.4, 6.6], [21.4, 10], [20.6, 12.8]]
   const wend = river([[15.8, -1], [14.8, 3.6], [15.8, 7.4], [14, 10.6], [14.8, 14], [13.6, 17.4]], { width: [4, 10] }), kell = river([[24.4, 7.6], [23.8, 10.4], [25, 13.4], [24.6, 16.8]], { width: [1.4, 5] })

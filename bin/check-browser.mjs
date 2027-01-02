@@ -30,12 +30,17 @@ async function example(page, url) {
   await page.goto(url)
   async function check({ width, height, svg, ...geometry }) {
     assert.ok(svg.includes(`viewBox="0 0 ${width} ${height}"`))
-    await page.waitForFunction(() => window.drawing && !document.querySelector('button').disabled)
+    // The button is re-enabled after WebP encoding or a worker failure. WebKit
+    // can take over 30 seconds to rasterize the camp on a busy CI runner.
+    await page.locator('button:enabled').waitFor({ timeout: 120_000 })
     const result = await page.evaluate(async () => {
-      const { width, height, geometry, error, webp, svg } = window.drawing
-      if (error) throw new Error(error)
-      const img = document.querySelector('img')
-      if (!img.src || document.querySelector('a').href !== img.src) throw new Error(document.querySelector('output').textContent)
+      const img = document.querySelector('img'), download = document.querySelector('a')
+      if (download.hidden || !img.src || download.href !== img.src) {
+        throw new Error(document.querySelector('output').textContent || 'The example did not produce an image')
+      }
+      if (!window.drawing) throw new Error('No drawing received from the worker')
+      const { width, height, geometry, webp, svg } = window.drawing
+      delete window.drawing
       await img.decode()
       const file = await (await fetch(img.src)).blob()
       const canvas = document.createElement('canvas')

@@ -25,6 +25,7 @@ function strokes(edge, side, long, seed, { every = 0.13, w = 1.9 } = {}) {
 // of the edge would cross each other so far out. Each point is off the mean of seven.
 function under(edge, off, rough, seed) {
   const on = course(edge).every(0.16), n = on.length - 1, ring = Math.hypot(on[0][0] - on[n][0], on[0][1] - on[n][1]) < 0.01
+  if (ring && n < 3) return null // A tiny closed contour cannot support a second tier.
   const even = on.map((_, i) => { const k = ring ? 3 : Math.min(3, i, n - i), near = Array.from({ length: k * 2 + 1 }, (_, j) => on[ring ? (i + j - k + n) % n : i + j - k]); return [0, 1].map((axis) => near.reduce((sum, p) => sum + p[axis], 0) / near.length) })
   const line = beside(even, off)
   return craggy(ring ? [...line.slice(0, -1), line[0]] : line, { rough: rough * 0.2, step: 0.16, seed })
