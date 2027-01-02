@@ -10,6 +10,12 @@
   },
   "type": "module",
   "files": ["src", "fonts"],
+  "imports": {
+    "#ink-runtime": {
+      "node": "./src/node-runtime.mjs",
+      "default": "./src/browser-runtime.mjs"
+    }
+  },
   "exports": {
     ".": "./src/index.mjs",
     "./atlas": "./src/atlas/chart.mjs",
@@ -17,10 +23,13 @@
     "./paint": "./src/paint.mjs",
     "./town": "./src/town.mjs",
     "./core": "./src/core.mjs",
+    "./browser": "./src/browser.mjs",
     "./render": "./src/render.mjs"
   },
   "scripts": {
     "test": "node --test",
+    "test:browser": "node bin/check-browser.mjs",
+    "example:browser": "node bin/browser.mjs",
     "gallery": "node bin/gallery.mjs"
   },
   "peerDependencies": {
@@ -30,6 +39,7 @@
     "playwright": { "optional": true }
   },
   "devDependencies": {
+    "esbuild": "^0.28.2",
     "playwright": "^1.63.0"
   }
 }

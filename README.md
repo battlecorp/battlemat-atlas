@@ -1,8 +1,8 @@
 # Battlemat Atlas
 
 Battlemat Atlas draws fantasy world maps, towns, ships, dungeons and battle maps
-in JavaScript. It generates SVG in Node.js and optionally uses Chromium to
-export PNG, JPEG and WebP.
+in JavaScript. Generate SVG in Node.js or [a browser worker](#browser-maps).
+Export WebP in the browser, or use Chromium from Node.js for PNG, JPEG and WebP.
 
 [Illustrated reference](docs/graphics.md) · [Regional and world maps](docs/graphics.md#regional-and-world-maps) · [Towns](docs/graphics.md#towns) · [Scenes](docs/graphics.md#scene-layouts) · [Ships](docs/graphics.md#ships-and-the-sea) · [Examples](examples/)
 
@@ -174,6 +174,95 @@ for a battle map. The [journey example](examples/journey.mjs) shows a port
 on a regional map, its streets, a tavern in Paint and the cellar in Ink.
 [Compare the four maps](docs/graphics.md#maps-at-different-scales).
 
+## Browser maps
+
+Run `npm ci` and `npm run example:browser`, then open the printed address.
+The [example](examples/browser/) changes a camp's lighting without moving its
+tents. Switch to the vault to open a door. The worker returns the door ID and
+wall endpoints in cells, separately from the picture. Scale each coordinate
+by the displayed cell size to place it on the image. SVG decoding can be
+memory intensive. The demo renders one map at a time and keeps the four
+finished WebP files for repeat visits.
+
+Bundle a module worker for the browser with a bundler that supports package
+`imports` and `exports` (the example uses esbuild). Load each style on demand.
+[The camp](examples/browser/camp.mjs) imports `@battlecorp/battlemat-atlas/core`
+and `@battlecorp/battlemat-atlas/paint` without Ink, fonts or Node polyfills.
+[The vault](examples/browser/dungeon.mjs) imports `@battlecorp/battlemat-atlas/ink`.
+Keep the drawing callbacks synchronous. Await data before calling `sheet`.
+
+For a background under your own grid, use
+`sheet({ plan, shapes, grid: false, numbers: false, border: false })`.
+Each decoration defaults to on. The switches leave the origin, dimensions
+and wall geometry unchanged. Turning off room numbers also skips embedded
+fonts unless you specify `fonts` for custom labels.
+
+### Export a WebP
+
+**Only render trusted Atlas drawings.** Accept validated scene parameters
+from players or models. Limit the map size and number of objects before drawing.
+Exclude arbitrary markup, CSS, external URLs and executable code. Escape any
+text used in markup. The exporter does no sanitizing.
+
+In [the worker](examples/browser/worker.mjs), call the following after drawing,
+using the SVG's pixel dimensions.
+
+```js
+import { tryWorkerWebP } from '@battlecorp/battlemat-atlas/browser'
+
+const options = { maxWidth: 900, maxHeight: 600, quality: 0.86 }
+const source = new Blob([svg], { type: 'image/svg+xml' })
+const webp = await tryWorkerWebP(source, width, height, options)
+self.postMessage({ webp, svg: webp ? null : source, width, height, options })
+```
+
+Some workers cannot decode SVG or encode WebP on an `OffscreenCanvas`.
+In that case the helper returns `null`. In [the window](examples/browser/main.mjs),
+decode the original Blob as an image without inserting markup into the page.
+
+```js
+import { renderWebP } from '@battlecorp/battlemat-atlas/browser'
+
+worker.onmessage = async ({ data: { webp, svg, width, height, options } }) => {
+  const file = webp ?? await renderWebP(svg, width, height, options)
+  // Upload file or display it with URL.createObjectURL(file).
+  // Revoke the display URL when replacing or removing the image.
+}
+```
+
+Both functions take an SVG string or an `image/svg+xml` Blob. Width and height
+are positive integers. The output fits within `maxWidth` and `maxHeight` (up to
+4096 pixels each), preserves proportions and never enlarges the map. Quality
+ranges from 0 to 1 and defaults to 0.86. Handle rejections from `renderWebP`
+for invalid images and unavailable Canvas or WebP support. A successful result
+is an `image/webp` Blob.
+
+### Optional Ink lettering
+
+For numbered sheets, generate the embedded fonts and glyph advances once
+at build time in Node.js. This step needs no Playwright installation.
+
+```js
+import { writeFileSync } from 'node:fs'
+import { browserFonts } from '@battlecorp/battlemat-atlas/render'
+
+writeFileSync('fonts.json', JSON.stringify(browserFonts()))
+```
+
+Serve that asset with the application and register it once in each worker
+that draws labels, before measuring or drawing text.
+
+```js
+import { registerFonts } from '@battlecorp/battlemat-atlas/browser'
+
+registerFonts(await (await fetch('/fonts.json')).json())
+```
+
+The default families are `fell`, `sc` and `title`. To ship just one, use
+`browserFonts(['fell'])` and pass `fonts: ['fell']` to `sheet` or `openSheet`.
+For an unlabelled `openSheet`, pass `fonts: []`. Distribute the matching
+[font licences](#licenses) with the asset.
+
 ## Raster images
 
 For PNG, JPEG or WebP output, install Playwright and its Chromium headless
@@ -210,16 +299,18 @@ For batches, pass `{ file, draw: (tools, outputPath) => ... }` entries to
 ## Development
 
 Run `npm test` to check geometry, drawing, placement and documentation.
-To rebuild the [gallery](docs/gallery/), run these commands from the repository root.
+To exercise the browser example in three engines and rebuild the
+[gallery](docs/gallery/), run these commands from the repository root.
 
 ```sh
 npm ci
-npx playwright install chromium --only-shell
+npx playwright install --only-shell chromium firefox webkit
+npm run test:browser
 npm run gallery
 npm test
 ```
 
-On Linux, add `--with-deps` when installing Chromium if system libraries are
+On Linux, add `--with-deps` when installing browsers if system libraries are
 missing. Fonts and browser versions can affect raster output.
 See [contributing a drawing](docs/graphics.md#contributing-a-drawing) for how
 to reuse a primitive, add a variation or extend the gallery.

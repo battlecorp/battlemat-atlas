@@ -94,11 +94,11 @@ function hatching({ cols, rows, regionAt, isOpen }, clearings) {
 // The outlines are worked out in shapes.mjs, which the walls on the mat share.
 const floorPath = (shapes) => shapes.map((s) => pen(s.points, { closed: true, waver: s.cave ? 1.6 : 0.9, step: 0.25 })).join('')
 
-function grid(d, cols, rows) {
+function grid(cols, rows) {
   let lines = ''
   for (let x = 1; x < cols; x++) lines += pen([[x, 0], [x, rows]], { waver: 0.5, step: 1.5, seed: 900 + x })
   for (let y = 1; y < rows; y++) lines += pen([[0, y], [cols, y]], { waver: 0.5, step: 1.5, seed: 1200 + y })
-  return `<clipPath id="sheet-floor"><path d="${d}"/></clipPath><path d="${lines}" clip-path="url(#sheet-floor)" fill="none" stroke="#4d3d2a" stroke-width="1.1" opacity=".3"/>`
+  return `<path d="${lines}" clip-path="url(#sheet-floor)" fill="none" stroke="#4d3d2a" stroke-width="1.1" opacity=".3"/>`
 }
 
 // Little marks of wear on the floor: specks, pebbles and the odd crack.
@@ -277,7 +277,10 @@ function dim(plan, shapes, floor, lighting, width, height) {
   return `<clipPath id="lit-floor"><path d="${floor}"/></clipPath><g clip-path="url(#lit-floor)" style="mix-blend-mode:multiply">${lightOver(lighting, { width, height, cell: CELL, stands, wash: GLOOM, glow: 0 })}</g>`
 }
 
-function drawSheet({ plan, shapes, furniture = () => ({}), clearings = [], labels = {}, margins = () => '', lighting }) {
+function drawSheet({
+  plan, shapes, furniture = () => ({}), clearings = [], labels = {}, margins = () => '', lighting,
+  grid: showGrid = true, numbers: showNumbers = true, border = true, fonts = showNumbers ? undefined : [],
+}) {
   const { cols, rows, regions } = plan
   const width = cols * CELL, height = rows * CELL
   const sheetPaper = paper(width, height)
@@ -285,12 +288,12 @@ function drawSheet({ plan, shapes, furniture = () => ({}), clearings = [], label
   const { under = '', over = '' } = furniture()
   const m = 0.85
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
-<defs>${fontFaces()}${paperDefs()}</defs>
+<defs>${fontFaces(fonts)}${paperDefs()}</defs>
 ${sheetPaper.under}
 ${hatching(plan, clearings)}
 <path d="${d}" fill="${FLOOR}" stroke="${INK}" stroke-width="${WALL * 2}" stroke-linejoin="round"/>
 <path d="${d}" fill="${FLOOR}"/>
-${grid(d, cols, rows)}
+<clipPath id="sheet-floor"><path d="${d}"/></clipPath>${showGrid ? grid(cols, rows) : ''}
 ${wear(regions)}
 ${under}
 ${chasm(shapes.chasm)}
@@ -299,9 +302,9 @@ ${thinWalls(plan.walls)}
 ${stairs(regions)}
 ${doorways(plan.doors)}
 ${over}${lighting ? dim(plan, shapes, d, lighting, width, height) : ''}
-${numbers(plan.rooms, labels)}
+${showNumbers ? numbers(plan.rooms, labels) : ''}
 ${margins()}
-${rect(m, m, cols - 2 * m, rows - 2 * m, { w: 4.5, step: 1 })}${rect(m + 0.2, m + 0.2, cols - 2 * m - 0.4, rows - 2 * m - 0.4, { w: 1.5, step: 1 })}
+${border ? rect(m, m, cols - 2 * m, rows - 2 * m, { w: 4.5, step: 1 }) + rect(m + 0.2, m + 0.2, cols - 2 * m - 0.4, rows - 2 * m - 0.4, { w: 1.5, step: 1 }) : ''}
 ${sheetPaper.over}
 </svg>`
 }

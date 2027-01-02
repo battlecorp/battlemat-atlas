@@ -119,7 +119,7 @@ The [gallery code](../examples/samples.mjs) uses these shortcuts.
 | Paint | [`floorPlan(cols, rows, rooms)`](../src/paint/maps.mjs#L38) | Merges floor rectangles. Returns `isFloor(x, y)` and merged boundary segments in `edges` for the stone map and mat walls. |
 | Paint | [`stoneMap({ plan, seed?, under?, over?, doors?, plates?, lights?, lighting?, title? })`](../src/paint/maps.mjs#L66) | Flagstones, solid rock, cracks, moss and walls. Layer rugs in `under`, furniture in `over` and door artwork in `doors`. |
 | Paint | [`boardsMap({ cols, rows, room, seed?, under?, over?, doors?, windows?, plates?, lights?, lighting?, title? })`](../src/paint/maps.mjs#L189) | Timber room. Each window is `[x, y, length, vertical]` and casts daylight. |
-| Ink | [`sheet({ plan, shapes, furniture?, clearings?, labels?, margins?, lighting? })`](../src/ink/sheet.mjs#L267) | Complete ink map with hatching, wear, grid, doors, numbering and frame. `furniture()` returns `{ under, over }`. `margins()` returns SVG. |
+| Ink | [`sheet({ plan, shapes, furniture?, clearings?, labels?, margins?, lighting?, grid?, numbers?, border?, fonts? })`](../src/ink/sheet.mjs#L267) | Complete ink map with hatching, wear and doors. `furniture()` returns `{ under, over }`. `margins()` returns SVG. Set `grid`, `numbers` or `border` to false to omit each decoration. With `numbers: false`, supply `fonts` only for custom labels. |
 | Ink | [`paper(width, height, seed?)`](../src/ink/sheet.mjs#L28) | Background and overlays in **pixels**. Place artwork between `under` and `over`. |
 | Ink | [`paperDefs(seed?)`](../src/ink/sheet.mjs#L19) | Grain, mottling, bleaching and edge filters for the SVG `<defs>`. Use the same seed as `paper`. |
 
@@ -316,7 +316,7 @@ Ink skips objects that only color the ground, such as moss.
 | Core | [`entriesOf(area, paths)`](../src/core/compose.mjs#L52) | Path entrances as `[x, y, heading]`. The heading points inward in degrees. |
 | Core | [`picture(layouts, drawn)`](../src/core/compose.mjs#L94) | Draw layouts in a style of your own. `drawn` maps each kind to `[layer, draw]`, where `draw(thing, r)` returns SVG and `layer` is `ground`, `low` or `high`. |
 | Ink | [`scene(...layouts)`](../src/ink/scenes.mjs#L45) | Draw layouts in pen and ink. Works like `scene` in Paint. |
-| Ink | [`openSheet({ cols, rows, ground, body, margins, grid, lighting, seed })`](../src/ink/scenes.mjs#L52) | Open terrain without surrounding rock. Pass a scene as `body` to show the grid on floors. Use `margins` for lettering. |
+| Ink | [`openSheet({ cols, rows, ground, body, margins, grid, lighting, seed, fonts })`](../src/ink/scenes.mjs#L52) | Open terrain without surrounding rock. Pass a scene as `body` to show the grid on floors. Use `margins` for lettering or `fonts: []` to omit embedded fonts. |
 
 ### Camps
 
@@ -796,20 +796,20 @@ Pass only trusted SVG strings and escape special XML characters in text.
 | Paint | [`banner(text, cols)`](../src/paint/drawing.mjs#L113) | Title ribbon in the upper right, positioned using the map width. |
 | Ink | [`compass(x, y)`](../src/ink/sheet.mjs#L226) | Eight-point compass rose. Reserve a clearing of radius 3.75. |
 | Ink | [`notes(list)`](../src/ink/sheet.mjs#L242) | Italic margin notes. Each object needs `x`, `y` and `words`. Optional `size`, `anchor`, `turn`, `ink`, `opacity`, `font` and `spacing`. |
-| Ink | [`text(x, y, words, options?)`](../src/ink/pen.mjs#L160) | Choose `font` from `fell`, `sc`, `title`, `hand` or `uncial`. Supports `size`, `anchor`, `ink`, `turn`, `spacing` in cells, `halo`, `opacity` and `italic`. |
+| Ink | [`text(x, y, words, options?)`](../src/ink/pen.mjs#L151) | Choose `font` from `fell`, `sc`, `title`, `hand` or `uncial`. Supports `size`, `anchor`, `ink`, `turn`, `spacing` in cells, `halo`, `opacity` and `italic`. |
 | Paint | [`dot(x, y, radius, attrs?)`](../src/paint/drawing.mjs#L68) | Circle with raw SVG attributes. All dimensions in pixels. |
 | Paint | [`at(x, y, turn, body)`](../src/paint/drawing.mjs#L70) | Translate SVG to a cell position and rotate around the local origin. |
 | Paint | [`curve(pts, closed?)`](../src/paint/drawing.mjs#L77) | Smooth path data through **pixel** points. Set `closed` for an outline. |
-| Ink | [`path(points, options?)`](../src/ink/pen.mjs#L39) | SVG path data through cell points. Configure `closed`, `waver`, `step` and `seed`. |
-| Ink | [`line(points, options?)`](../src/ink/pen.mjs#L64) | Connected strokes, optionally dashed. |
-| Ink | [`poly(points, options?)`](../src/ink/pen.mjs#L65) | Closed polygon with stroke and optional fill. |
-| Ink | [`rect(x, y, w, h, options?)`](../src/ink/pen.mjs#L70) | Rectangle. `turn` rotates around the center. |
-| Ink | [`circle(cx, cy, r, options?)`](../src/ink/pen.mjs#L82) | Ring or disc. Add `ry` for an ellipse, `rough` for irregularity or `n` to set the vertex count. |
-| Ink | [`arc(cx, cy, r, from, to, options?)`](../src/ink/pen.mjs#L83) | Portion of a circle. Angles are **radians**. |
-| Ink | [`blot(x, y, r, options?)`](../src/ink/pen.mjs#L85) | Ink dot. Set `ink`, `opacity`, `squash` and `turn`. |
-| Ink | [`group(body, extra?)`](../src/ink/pen.mjs#L89) | Wrap SVG in a group. `extra` supplies raw attributes. |
-| Ink | [`quill(points, width?)`](../src/ink/pen.mjs#L96) | SVG path data for a stroke of varying width. Fill the path with ink. Specify `width` in pixels as a number, a list from start to end or a function of position (0 to 1). |
-| Ink | [`flick(a, b, width?, bend?)`](../src/ink/pen.mjs#L111) | Path data for a stroke tapering from full width to zero. `bend` sets the curvature as a fraction of the stroke length. |
+| Ink | [`path(points, options?)`](../src/ink/pen.mjs#L37) | SVG path data through cell points. Configure `closed`, `waver`, `step` and `seed`. |
+| Ink | [`line(points, options?)`](../src/ink/pen.mjs#L62) | Connected strokes, optionally dashed. |
+| Ink | [`poly(points, options?)`](../src/ink/pen.mjs#L63) | Closed polygon with stroke and optional fill. |
+| Ink | [`rect(x, y, w, h, options?)`](../src/ink/pen.mjs#L68) | Rectangle. `turn` rotates around the center. |
+| Ink | [`circle(cx, cy, r, options?)`](../src/ink/pen.mjs#L80) | Ring or disc. Add `ry` for an ellipse, `rough` for irregularity or `n` to set the vertex count. |
+| Ink | [`arc(cx, cy, r, from, to, options?)`](../src/ink/pen.mjs#L81) | Portion of a circle. Angles are **radians**. |
+| Ink | [`blot(x, y, r, options?)`](../src/ink/pen.mjs#L83) | Ink dot. Set `ink`, `opacity`, `squash` and `turn`. |
+| Ink | [`group(body, extra?)`](../src/ink/pen.mjs#L87) | Wrap SVG in a group. `extra` supplies raw attributes. |
+| Ink | [`quill(points, width?)`](../src/ink/pen.mjs#L94) | SVG path data for a stroke of varying width. Fill the path with ink. Specify `width` in pixels as a number, a list from start to end or a function of position (0 to 1). |
+| Ink | [`flick(a, b, width?, bend?)`](../src/ink/pen.mjs#L109) | Path data for a stroke tapering from full width to zero. `bend` sets the curvature as a fraction of the stroke length. |
 
 <a id="maps-of-lands"></a>
 
@@ -1355,17 +1355,17 @@ as a full turn in radians.
 | Ink | [`standing(plan, sizes?)`](../src/ink/plan.mjs#L235) | Validate placement with `place(what, room, [x, y], size?)` and inspect `problems`. A size is a side length in cells or a name in the size table. See [the hall](../examples/hall.mjs). |
 | Ink | [`pt(x, y)`](../src/ink/pen.mjs#L21) | Convert cell coordinates to pixels on the warped sheet. |
 | Ink | [`f(n)`](../src/ink/pen.mjs#L19) | Round to one decimal. |
-| Ink | [`rectPoints(x, y, w, h, turn?)`](../src/ink/pen.mjs#L66) | Four rectangle corners rotated about the center. |
-| Ink | [`ringPoints(cx, cy, rx, ry?, options?)`](../src/ink/pen.mjs#L71) | Ellipse or arc vertices. Set the count `n`, angles `from` and `to` in radians, `rough` and `seed`. |
-| Ink | [`polar(cx, cy, r, a)`](../src/ink/pen.mjs#L119) | Offset point at radius `r` and angle `a` in radians. |
-| Ink | [`deg(d)`](../src/ink/pen.mjs#L120) | Convert degrees to radians. |
-| Ink | [`soften(points, free, rounds?)`](../src/ink/pen.mjs#L124) | Smooth selected corners of a loop. A flag in `free` controls each point. |
-| Ink | [`withSheet(draw)`](../src/ink/pen.mjs#L31) | Run a drawing callback with a fresh clip ID counter. `sheet` does this automatically. |
-| Ink | [`nextClip()`](../src/ink/pen.mjs#L32) | Get a distinct sequence number for a clip ID inside a sheet. |
-| Ink | [`fontFaces(fonts?)`](../src/ink/pen.mjs#L154) | Embed bundled typefaces in SVG definitions for custom lettering. Defaults to `fell`, `sc` and `title`. |
-| Ink | [`fontFile(font, italic?)`](../src/ink/pen.mjs#L153) | Bytes of a bundled WOFF2 font. |
-| Ink | [`letters(words, { font, italic }?)`](../src/ink/letters.mjs#L57) | Split words into `{ letter, width }` with widths in ems. Counts an entity such as `&amp;` as one letter. |
-| Ink | [`measure(words, { size, spacing, font, italic }?)`](../src/ink/letters.mjs#L68) | Width of `text` output in cells. |
+| Ink | [`rectPoints(x, y, w, h, turn?)`](../src/ink/pen.mjs#L64) | Four rectangle corners rotated about the center. |
+| Ink | [`ringPoints(cx, cy, rx, ry?, options?)`](../src/ink/pen.mjs#L69) | Ellipse or arc vertices. Set the count `n`, angles `from` and `to` in radians, `rough` and `seed`. |
+| Ink | [`polar(cx, cy, r, a)`](../src/ink/pen.mjs#L117) | Offset point at radius `r` and angle `a` in radians. |
+| Ink | [`deg(d)`](../src/ink/pen.mjs#L118) | Convert degrees to radians. |
+| Ink | [`soften(points, free, rounds?)`](../src/ink/pen.mjs#L122) | Smooth selected corners of a loop. A flag in `free` controls each point. |
+| Ink | [`withSheet(draw)`](../src/ink/pen.mjs#L29) | Run a drawing callback with a fresh clip ID counter. `sheet` does this automatically. Use synchronous callbacks in a browser. |
+| Ink | [`nextClip()`](../src/ink/pen.mjs#L30) | Get a distinct sequence number for a clip ID inside a sheet. |
+| Ink | [`fontFaces(fonts?)`](../src/ink/pen.mjs#L145) | Embed bundled typefaces in SVG definitions for custom lettering. Defaults to `fell`, `sc` and `title`. In a browser, [register fonts](../README.md#optional-ink-lettering) before use. |
+| Ink | [`fontFile(font, italic?)`](../src/ink/pen.mjs#L144) | WOFF2 bytes as a Node Buffer or browser Uint8Array. |
+| Ink | [`letters(words, { font, italic }?)`](../src/ink/letters.mjs#L8) | Split words into `{ letter, width }` with widths in ems. Counts an entity such as `&amp;` as one letter. |
+| Ink | [`measure(words, { size, spacing, font, italic }?)`](../src/ink/letters.mjs#L17) | Width of `text` output in cells. |
 
 ### Shared geometry
 

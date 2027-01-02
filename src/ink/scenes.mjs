@@ -49,13 +49,13 @@ export const scene = (...layouts) => picture(layouts, DRAWN)
 // `ground`, and over the ground of a body that is a scene, so that they show on a floor.
 // lighting is as light.mjs in core has it, and is a wash of ink here that leaves the paper
 // bare where light falls.
-export function openSheet({ cols, rows, ground = '', body = '', margins = '', grid = true, lighting, seed = 5 }) {
+export function openSheet({ cols, rows, ground = '', body = '', margins = '', grid = true, lighting, seed = 5, fonts }) {
   return withSheet(() => {
     const width = cols * CELL, height = rows * CELL, sheet = paper(width, height, seed), said = (part) => (typeof part === 'function' ? part() : part), drawn = said(body), [under, over] = drawn.ground === undefined ? ['', drawn] : [drawn.ground, drawn.low + drawn.high], m = 0.6, id = 'open-sheet'
     let squares = ''
     if (grid) { for (let x = 1; x < cols; x++) squares += pen([[x, m], [x, rows - m]], { waver: 0.5, step: 1.5, seed: 900 + x }); for (let y = 1; y < rows; y++) squares += pen([[m, y], [cols - m, y]], { waver: 0.5, step: 1.5, seed: 1200 + y }) }
     return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
-<defs>${fontFaces()}${paperDefs(seed)}<clipPath id="${id}"><rect x="${m * CELL}" y="${m * CELL}" width="${width - 2 * m * CELL}" height="${height - 2 * m * CELL}"/></clipPath></defs>
+<defs>${fontFaces(fonts)}${paperDefs(seed)}<clipPath id="${id}"><rect x="${m * CELL}" y="${m * CELL}" width="${width - 2 * m * CELL}" height="${height - 2 * m * CELL}"/></clipPath></defs>
 ${sheet.under}
 <g clip-path="url(#${id})">${said(ground)}${under}${squares ? `<path d="${squares}" fill="none" stroke="#4d3d2a" stroke-width="1.1" opacity=".3"/>` : ''}
 ${over}</g>${lighting ? `<g clip-path="url(#${id})" style="mix-blend-mode:multiply">${lightOver(lighting, { width, height, cell: CELL, wash: GLOOM, glow: 0 })}</g>` : ''}

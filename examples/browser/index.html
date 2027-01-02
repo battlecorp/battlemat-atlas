@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atlas in a browser</title>
+<style>
+  :root { color-scheme: light dark; font: 1rem/1.5 system-ui, sans-serif }
+  body { max-width: 54rem; margin: 4vh auto; padding: 0 1rem }
+  nav { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap }
+  button, select { font: inherit; padding: .4rem .75rem }
+  img { display: block; width: 100%; height: auto; margin: 1rem 0 }
+  a { margin-inline-start: auto }
+</style>
+<h1>Atlas in a browser</h1>
+<nav>
+  <select aria-label="Map"><option value="camp">Camp</option><option value="dungeon">Vault</option></select>
+  <button type="button">Make it dusk</button>
+  <a download="map.webp" hidden>Save WebP</a>
+</nav>
+<img width="900" height="600" alt="">
+<output aria-live="polite"></output>
+<script type="module" src="./main.js"></script>
+</html>

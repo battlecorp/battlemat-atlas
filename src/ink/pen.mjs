@@ -3,11 +3,11 @@
 // lines up on the grid still lines up once drawn.
 //
 // Positions are in grid cells; CELL is a cell in pixels.
-import { AsyncLocalStorage } from 'node:async_hooks'
-import fs from 'node:fs'
+import * as runtime from '#ink-runtime'
+import { FACES, filename } from '../faces.mjs'
 import { hash, noise } from '../core/random.mjs'
 
-export { hash, noise }
+export { hash, noise, FACES }
 
 export const CELL = 50
 export const INK = '#231a12'
@@ -26,10 +26,8 @@ export const pt = (x, y) => [
 // Give each sheet its own count of clips, including nested drawings and
 // callbacks. Standalone props still need distinct clip IDs when combined into a
 // single SVG.
-const sheets = new AsyncLocalStorage()
-const standalone = { clips: 0 }
-export const withSheet = (draw) => sheets.run({ clips: 0 }, draw)
-export const nextClip = () => ++(sheets.getStore() ?? standalone).clips
+export const withSheet = runtime.withSheet
+export const nextClip = runtime.nextClip
 
 // A line wavers by where it runs from and to, and not by how many were drawn
 // before it, so that one chair more leaves the rest of the sheet as it was.
@@ -143,16 +141,9 @@ export function soften(points, free, rounds = 2) {
 // fonts are in fonts/ with their licences, and fontFaces() is the <style> that
 // carries those a drawing uses in its <defs>, so that the drawing needs
 // nothing installed. Each is listed by its family, its file and its style.
-export const FACES = {
-  fell: [['Fell', 'im-fell-english-latin-400-normal', 'normal'], ['Fell', 'im-fell-english-latin-400-italic', 'italic']],
-  sc: [['Fell SC', 'im-fell-english-sc-latin-400-normal']],
-  title: [['Pirata', 'pirata-one-latin-400-normal']],
-  hand: [['Fondamento', 'fondamento-latin-400-normal', 'normal'], ['Fondamento', 'fondamento-latin-400-italic', 'italic']],
-  uncial: [['Uncial', 'uncial-antiqua-latin-400-normal']],
-}
-export const fontFile = (font, italic = false) => fs.readFileSync(new URL(`../../fonts/${(FACES[font][italic ? 1 : 0] ?? FACES[font][0])[1]}.woff2`, import.meta.url))
-export const fontFaces = (fonts = ['fell', 'sc', 'title']) => `<style>
-${fonts.flatMap((font) => FACES[font].map(([family, , style]) => `@font-face{font-family:'${family}';src:url(data:font/woff2;base64,${fontFile(font, style === 'italic').toString('base64')}) format('woff2')${style ? `;font-style:${style}` : ''}}`)).join('\n')}
+export const fontFile = (font, italic = false) => runtime.getFont(filename(font, italic)).bytes
+export const fontFaces = (fonts = ['fell', 'sc', 'title']) => fonts.length === 0 ? '' : `<style>
+${fonts.flatMap((font) => FACES[font].map(([family, name, style]) => `@font-face{font-family:'${family}';src:url(data:font/woff2;base64,${runtime.getFont(name).base64}) format('woff2')${style ? `;font-style:${style}` : ''}}`)).join('\n')}
 </style>`
 
 // Words at a place, in cells. halo rims the letters in the floor's colour, to
