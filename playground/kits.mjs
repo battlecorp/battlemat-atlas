@@ -26,7 +26,7 @@ const curved = check('curved', 'Curved')
 const low = ['fern', 'bush', 'heath', 'tussock', 'reeds', 'flowers']
 const name = text('name', 'Name')
 
-// ---- Battle maps -------------------------------------------------------------
+// ---- Scenes ------------------------------------------------------------------
 const nature = {
   tree: { label: 'Tree', sample: 'tree:oak', thing: { kind: 'tree', tree: 'oak', r: 1.1 }, grows: [0.6, 5], brush: true, fields: [choice('tree', 'Kind', trees)] },
   pine: { label: 'Pine', sample: 'pine', thing: { kind: 'tree', tree: 'fir', r: 0.9 }, grows: [0.6, 5], brush: true, fields: [choice('tree', 'Kind', trees)] },

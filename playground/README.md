@@ -19,7 +19,7 @@ height to 10–48 cells each. Start with an empty map or choose a preset.
 
 | Map | Presets | Editing tools |
 | --- | --- | --- |
-| Battle map | Woods or Clearing on supported terrain | Paint trees and rocks with a brush. Switch between Paint and Ink. |
+| Scene | Woods or Clearing on supported terrain | Paint trees and rocks with a brush. Switch between Paint and Ink. |
 | Dungeon | A few rooms | Drag to draw rooms and corridors. Click a shared wall to add a door. |
 | Town | Village or Walled town | Draw streets and districts. Select a district building to change its roof, type or name. |
 | Region | Island or Coast | Draw coastlines, mountains and rivers. Add towns and labels. |

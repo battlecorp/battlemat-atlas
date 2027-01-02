@@ -42,7 +42,7 @@ function thing(raw, medium) {
   const one = raw && typeof raw === 'object' && !Array.isArray(raw) && checked(raw)
   if (!one) return
   const tool = one.tool === undefined ? undefined : toolOf(medium, one.tool)
-  // Without a tool it was generated, and only battle maps generate things.
+  // Without a tool it was generated, and only scenes generate things.
   if (tool ? !tool.thing : one.tool !== undefined || medium !== 'field' || !kinds.includes(one.kind)) return
   if (tool) {
     const same = tool.fields.some(({ key }) => key === 'kind')

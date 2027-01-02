@@ -4,7 +4,7 @@ import { biomes, grows, started, starts } from './starters.mjs'
 import { $, button, choices, count, field, make, select, words } from './ui.mjs'
 
 const dialog = $('#create')
-const kinds = { field: 'Battle map', plan: 'Dungeon', town: 'Town', chart: 'Region' }
+const kinds = { field: 'Scene', plan: 'Dungeon', town: 'Town', chart: 'Region' }
 const told = {
   field: 'Trees, tents, roads, rivers and walls. Shown in Paint or Ink.', plan: 'Rooms, corridors, caves and doors, in Ink.',
   town: 'Districts, streets, walls, rivers and single buildings.', chart: 'Land, mountains, rivers, forests and places.',

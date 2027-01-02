@@ -4,11 +4,11 @@ import { untouched } from './edit.mjs'
 // options. Paint and Ink share the same layouts for camp, shrine and pass. `whole` maps
 // keep what was generated as objects that can be picked up, and every map takes more.
 export const maps = [
-  ['scene-camp', 'Woodland camp', 'Battle maps', 6, 'Gallows’ Rest · bandits · fire · tents · forest'],
-  ['scene-market', 'Market square', 'Battle maps', 4, 'Lantern Square · stalls'],
-  ['scene-temple', 'Jungle temple', 'Battle maps', 8, 'The Green Shrine · ruins'],
-  ['scene-pass', 'Mountain pass', 'Battle maps', 3, 'The Crow Stair · bridge · snow'],
-  ['scene-tavern', 'Harbor tavern', 'Battle maps', null, 'The Drowned Lamp · inn'],
+  ['scene-camp', 'Woodland camp', 'Scenes', 6, 'Gallows’ Rest · bandits · fire · tents · forest'],
+  ['scene-market', 'Market square', 'Scenes', 4, 'Lantern Square · stalls'],
+  ['scene-temple', 'Jungle temple', 'Scenes', 8, 'The Green Shrine · ruins'],
+  ['scene-pass', 'Mountain pass', 'Scenes', 3, 'The Crow Stair · bridge · snow'],
+  ['scene-tavern', 'Harbor tavern', 'Scenes', null, 'The Drowned Lamp · inn'],
   ['plan-vault', 'Hidden vault', 'Dungeons', null, 'door · wall · floor plan · ink'],
   ['plan-cellar', 'Smuggler’s cellar', 'Dungeons', null, 'The Drowned Lamp · ink · cave'],
   ['scene-boarding', 'Boarding party', 'Ships', 12, 'The Marigold · sloop · sea'],
@@ -39,7 +39,7 @@ export const maps = [
 // What a map of one's own starts from. A saved map names the one it was made of, which can
 // also be any of the examples.
 export const blanks = [
-  { id: 'blank-field', name: 'Battle map', kind: 'field', dual: true, style: 'paint', seed: 1 },
+  { id: 'blank-field', name: 'Scene', kind: 'field', dual: true, style: 'paint', seed: 1 },
   { id: 'blank-plan', name: 'Dungeon', kind: 'plan', style: 'ink', seed: null },
   { id: 'blank-town', name: 'Town', kind: 'town', style: 'town', seed: 1 },
   { id: 'blank-chart', name: 'Region', kind: 'chart', style: 'atlas', seed: 1 },
