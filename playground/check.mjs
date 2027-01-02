@@ -6,6 +6,8 @@ import { build } from './build.mjs'
 
 async function drawing(page) {
   await page.waitForSelector('#progress', { state: 'hidden' })
+  // A change to what is on the screen is drawn without a word, if it is quick.
+  await page.waitForFunction(() => !document.querySelector('#export').disabled || ['#error', '#feedback'].some(id => !document.querySelector(id).hidden))
   for (const id of ['#error', '#feedback']) {
     if (await page.isVisible(id)) throw new Error(await page.textContent(id))
   }
@@ -223,6 +225,36 @@ async function draft(page) {
   assert.equal(await image(page), region)
 }
 
+// The code beside a map is that of the map, and follows what is done to it. Run, it draws
+// the same picture.
+async function script(page, url) {
+  const code = () => page.inputValue('#source'), pixels = () => page.evaluate(() => document.querySelector('#picture').toDataURL())
+  await page.goto(url + '#plan-vault')
+  await drawing(page)
+  await page.click('#code')
+  await page.waitForFunction(() => document.querySelector('#source').value.startsWith('// Hidden vault.'))
+  assert.ok(await page.isDisabled('#run'))
+  await page.goto(url + '#scene-camp')
+  await page.waitForFunction(() => document.querySelector('#source').value.startsWith('// Woodland camp.'))
+  await drawing(page)
+  const before = await code()
+  await page.fill('#seed input', '12')
+  await page.press('#seed input', 'Enter')
+  await page.waitForFunction(() => document.querySelector('#source').value.includes('seed: 12,'))
+  await page.click('#undo')
+  await page.waitForFunction(was => document.querySelector('#source').value === was, before)
+  await drawing(page)
+  const map = await pixels()
+  await page.fill('#source', '// Mine\n' + before)
+  await page.click('#run')
+  await drawing(page)
+  assert.match(await page.textContent('#meta'), /^Your version/)
+  assert.ok(await pixels() === map, 'the code draws the same picture')
+  await page.click('#swap')
+  await drawing(page)
+  assert.equal(await code(), before)
+}
+
 async function check(page, url) {
   const errors = []
   page.on('pageerror', e => errors.push(e.message))
@@ -236,10 +268,7 @@ async function check(page, url) {
   await download(page, 'PNG', 2)
   await edit(page)
   await draft(page)
-  await page.click('#code')
-  await page.selectOption('#recipe', 'Dungeon')
-  await page.click('#run')
-  assert.deepEqual(await drawing(page), [700, 500])
+  await script(page, url)
   await page.fill('#source', 'return core.box(0, 0, 2, 2)')
   await page.click('#run')
   await page.waitForSelector('#result')

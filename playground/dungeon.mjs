@@ -132,7 +132,7 @@ export function shift(placed, index, dx, dy, move) {
   })
 }
 
-// Cells as rows of them, which is how a floor plan is told of a shape.
+// Cells as the blocks that they make, which is how a floor plan is told of a shape.
 function strips(cells) {
   const found = []
   for (const [x, y] of [...cells].sort((a, b) => a[1] - b[1] || a[0] - b[0])) {
@@ -140,8 +140,15 @@ function strips(cells) {
     if (last && last[1] === y && last[0] + last[2] === x) last[2]++
     else found.push([x, y, 1, 1])
   }
-  return found
+  const blocks = []
+  for (const [x, y, w] of found) {
+    const over = blocks.find(one => one[0] === x && one[2] === w && one[1] + one[3] === y)
+    if (over) over[3]++
+    else blocks.push([x, y, w, 1])
+  }
+  return blocks
 }
+const neat = n => Math.round(n * 100) / 100
 // The finished plan, by way of the library's own `floorPlan`, with a place for each
 // number and the names that are to be written in the rooms.
 export function planOf(floorPlan, placed, cols, rows) {
@@ -149,14 +156,14 @@ export function planOf(floorPlan, placed, cols, rows) {
   const order = map.regions.filter(({ kind }) => numbered.has(kind)).sort((a, b) => a.pieces[0] - b.pieces[0])
   for (const [id, region] of map.regions.entries()) {
     const { kind, pieces, cells } = region, [x, y, w, h] = placed[pieces[0]].cells
-    const number = order.indexOf(region) + 1 || undefined, more = { kind }
+    const number = order.indexOf(region) + 1 || undefined, more = { kind }, stairs = placed.filter(one => one.plan === 'stairs' && map.at(one.cells[0] + (one.cells[2] >> 1), one.cells[1] + (one.cells[3] >> 1)) === id).map(one => [...one.cells, one.way])
     if (kind === 'round') more.circle = [x + w / 2, y + h / 2, w / 2]
-    more.stairs = placed.filter(one => one.plan === 'stairs' && map.at(one.cells[0] + (one.cells[2] >> 1), one.cells[1] + (one.cells[3] >> 1)) === id).map(one => [...one.cells, one.way])
+    if (stairs.length) more.stairs = stairs
     draft.room('region-' + id, number, '', '', kind === 'bridge' && cells.length === w * h ? [[x, y, w, h]] : strips(cells), more)
     const [cx, cy] = cells.reduce(([a, b], [u, v]) => [a + (u + 0.5) / cells.length, b + (v + 0.5) / cells.length], [0, 0])
-    if (kind === 'cave') labels['region-' + id] = [cx, cy - Math.min(1, h / 4)]
+    if (kind === 'cave') labels['region-' + id] = [neat(cx), neat(cy - Math.min(1, h / 4))]
     const named = pieces.map(index => placed[index].name).find(Boolean)
-    if (named) names.push({ words: named, x: kind === 'room' ? x + w / 2 : cx, y: (kind === 'room' ? y + h / 2 : cy) + 0.2, wide: w })
+    if (named) names.push({ words: named, x: neat(kind === 'room' ? x + w / 2 : cx), y: neat((kind === 'room' ? y + h / 2 : cy) + 0.2), size: neat(Math.max(0.34, Math.min(0.66, w / named.length / 0.42))) })
   }
   const taken = new Set()
   function link(kind, { o, x, y, len }) {
@@ -176,3 +183,5 @@ export function planOf(floorPlan, placed, cols, rows) {
   }
   return { plan: draft.finish(), labels, names }
 }
+// The gap in the rock at the top of a sheet for what it is headed with.
+export const gapFor = (heading, cols) => [{ x: neat(cols / 2 - heading.length * 0.32 - 0.6), y: 0, w: neat(heading.length * 0.64 + 1.2), h: 2.4 }]

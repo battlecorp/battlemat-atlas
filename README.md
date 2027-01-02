@@ -19,9 +19,10 @@ npm run playground
 ```
 
 Change the seed, lighting or drawing style, inspect individual elements,
-or try your own Atlas calls in **Code**. **Export** downloads the full
-drawing as WebP or PNG. The [playground guide](playground/README.md)
-covers shortcuts, code examples and static hosting.
+or open **Code** to see and change the program that draws the map.
+**Export** downloads the full drawing as WebP or PNG. The
+[playground guide](playground/README.md) covers shortcuts, code and static
+hosting.
 
 ## Quick start
 

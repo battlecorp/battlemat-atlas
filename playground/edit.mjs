@@ -13,13 +13,16 @@ import { toolOf } from './kits.mjs'
 export const untouched = () => ({ keep: [], removed: [], placed: [], lots: [] })
 export const touched = ({ removed, placed, lots = [] }) => !!(removed.length || placed.length || lots.length)
 
+// Places are kept to a hundredth of a cell.
+const neat = n => Math.round(n * 100) / 100
+
 // ---- Shapes ------------------------------------------------------------------
 // A thing with its points worked out into the line or the area that is drawn.
-export function real(thing) {
+export function real(thing, curve = smooth) {
   const { points, shape, curved, ...rest } = thing
   if (!points) return thing
   const closed = shape === 'area'
-  return { ...rest, [closed ? 'area' : 'line']: curved && points.length > 2 ? smooth(points, { closed, step: 0.3 }) : points }
+  return { ...rest, [closed ? 'area' : 'line']: curved && points.length > 2 ? curve(points, { ...(closed && { closed }), step: 0.3 }) : points }
 }
 const along = ({ o, x, y, len }) => o === 'v' ? [[x, y], [x, y + len]] : [[x, y], [x + len, y]]
 // The ground under an object, as rings. Small things have a little more, so that they
@@ -94,7 +97,7 @@ export function left(things, { removed, placed }, medium) {
       && (inside(ring, thing.x, thing.y) || offEdge(ring, [thing.x, thing.y]) < room))
   })
 }
-export const edited = (things, edits, medium) => [...left(things, edits, medium).map(({ thing }) => thing), ...edits.placed.map(real)]
+export const edited = (things, edits, medium) => [...left(things, edits, medium).map(({ thing }) => thing), ...edits.placed.map(one => real(one))]
 
 // Every object that can be picked up, with where it is kept. The ground of a generated
 // scene, its roads and water, stays where it is. A building on a lot of a town is known by
@@ -148,8 +151,12 @@ export function relet(edits, { at }, change) {
 export function moved(thing, dx, dy) {
   if (thing.cells) { const [x, y, w, h] = thing.cells; return { ...thing, cells: [x + Math.round(dx), y + Math.round(dy), w, h] } }
   if (thing.link) return { ...thing, link: { ...thing.link, x: thing.link.x + Math.round(dx), y: thing.link.y + Math.round(dy) } }
-  if (thing.points) return { ...thing, points: thing.points.map(([x, y]) => [x + dx, y + dy]) }
-  return shifted(thing, dx, dy)
+  if (thing.points) return { ...thing, points: thing.points.map(([x, y]) => [neat(x + dx), neat(y + dy)]) }
+  const one = shifted(thing, neat(dx), neat(dy))
+  if (one.outline?.length !== 4 || one.x === undefined) return one
+  // A box is laid out anew, so that it is the very one that its place and size would give.
+  const again = outlined(one, ...sizeOf(one))
+  return again.outline.every((p, i) => p.every((n, k) => Math.abs(n - one.outline[i][k]) < 1e-6)) ? again : one
 }
 export const move = (edits, one, dx, dy) => replace(edits, one, moved(one.thing, dx, dy))
 // A building taken off its lot, to stand by itself anywhere.
@@ -163,12 +170,12 @@ export function order(edits, index, top) {
   return { edits: { ...edits, placed: placed.toSpliced(at, 0, edits.placed[index]) }, index: at }
 }
 
-const outlined = (thing, w, d) => ({ ...thing, outline: laid(box(0, 0, w, d), thing.x, thing.y, thing.turn ?? 0) })
+const outlined = (thing, w, d) => ({ ...thing, outline: box(thing.x, thing.y, w, d, thing.turn) })
 // How wide and deep a thing is before it is turned, or its radius twice over.
 export function sizeOf({ x, y, outline, turn = 0, w, d, r = 0.3, size }) {
   if (!outline) return [w ?? size ?? r * 2, d ?? size ?? r * 2]
   const [l, t, k, b] = bounds(laid(outline.map(([u, v]) => [u - x, v - y]), 0, 0, -turn))
-  return [k - l, b - t]
+  return [k - l, b - t].map(n => Math.round(n * 1e6) / 1e6)
 }
 export function turned(thing, turn) {
   turn = ((Math.round(turn) % 360) + 360) % 360
@@ -206,7 +213,7 @@ export function carried({ placed, lots = [] }, medium) {
 // ---- New things --------------------------------------------------------------
 export function create(medium, name, x, y, seed) {
   const { thing, size } = toolOf(medium, name)
-  const one = { tool: name, ...thing, x, y, seed }
+  const one = { tool: name, ...thing, x: neat(x), y: neat(y), seed }
   return size ? outlined(one, ...size) : one
 }
 // Through some points, or round them. A stroke drawn by hand is pared down to what shapes it.
@@ -216,7 +223,7 @@ export function drawn(medium, name, points, seed, stroke = false) {
   points = points.filter(([x, y], i) => !i || Math.hypot(x - points[i - 1][0], y - points[i - 1][1]) > 0.05)
   if (points.length < least({ shape })) return
   if (closed && extent(points) < 0.15) return
-  return { tool: name, ...thing, shape, points: points.map(p => p.map(n => Math.round(n * 100) / 100)), seed }
+  return { tool: name, ...thing, shape, points: points.map(p => p.map(neat)), seed }
 }
 
 // Things strewn by a brush, `reach` cells to each side of it. Each keeps its distance from

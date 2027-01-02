@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url'
 import { FACES } from '@battlecorp/battlemat-atlas/ink'
 import { browserFonts } from '@battlecorp/battlemat-atlas/render'
 import { samples } from '../examples/samples.mjs'
+import { sources } from './sources.mjs'
 import { thumbnails } from './thumbnails.mjs'
 
 const outdir = 'playground/dist'
@@ -41,6 +42,7 @@ async function assets() {
     copyFile('LICENSE', outdir + '/LICENSE'),
     writeFile(outdir + '/catalog.json', JSON.stringify({ api, elements, columns, rows })),
     writeFile(outdir + '/fonts.json', JSON.stringify(fonts)),
+    writeFile(outdir + '/sources.json', JSON.stringify(await sources())),
   ])
 }
 

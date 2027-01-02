@@ -1,21 +1,22 @@
 // Countries from the pieces that one draws: land, mountains, rivers, woods, roads and
 // places. Atlas roughens the shores and strews the peaks and trees, and keeps them off
-// whatever else is there.
+// whatever else is there. The `library` can be one that keeps an account of it.
 import * as atlas from '@battlecorp/battlemat-atlas/atlas'
+import * as core from '@battlecorp/battlemat-atlas/core'
 import { lettered, plain } from './lettering.mjs'
 import { crossing, meetings, middleOf } from './shapes.mjs'
 import { real } from './edit.mjs'
 
-const { coast, sea, lake, river, road, border, rampart, range, hills, forest, marsh, dunes, grass, waste, fields, scarp, mountain, volcano, tree, bridge, wash, waves, place } = atlas
-const grounds = { hills, marsh, dunes, grass, waste, fields }
 const symbols = ['city', 'town', 'village', 'keep', 'tower', 'ruin', 'stones', 'barrow', 'cave', 'camp', 'mill', 'beacon']
 const beasts = ['ship', 'serpent', 'whale', 'dragon']
 
-export function regionOf(placed, { seed = 1, cols, rows } = {}) {
-  const pieces = placed.map(one => ({ ...real(one), seed: (one.seed ?? 1) % 9973 + (one.fixed ?? seed) })), parts = [], failed = [], lands = [], rivers = [], roads = []
-  const make = (one, build) => { try { parts.push(build()) } catch { failed.push(one) } }
+export function regionOf(placed, { seed = 1, cols, rows, library = { atlas, core } } = {}) {
+  const { atlas, core } = library, { coast, sea, lake, river, road, border, rampart, range, hills, forest, marsh, dunes, grass, waste, fields, scarp, mountain, volcano, tree, bridge, wash, waves, place } = atlas
+  const grounds = { hills, marsh, dunes, grass, waste, fields }
+  const pieces = placed.map(one => ({ ...real(one, core.smooth), seed: (one.seed ?? 1) % 9973 + (one.fixed ?? seed) })), parts = [], failed = [], lands = [], rivers = [], roads = []
+  const make = (one, build) => { try { const made = build(); if (made) parts.push(made) } catch { failed.push(one) } }
   const name = (one, where, hand, more) => one.name && parts.push(atlas.label(plain(one.name), where, { kind: hand, ...more }))
-  for (const one of pieces) if (one.kind === 'land') make(one, () => { lands.push(coast(one.area, { rough: one.rough, seed: one.seed })); return [] })
+  for (const one of pieces) if (one.kind === 'land') make(one, () => { lands.push(coast(one.area, { rough: one.rough, seed: one.seed })) })
   if (lands.length) parts.push(sea(lands), waves([[0, 0], [cols, 0], [cols, rows], [0, rows]], { seed }))
   for (const one of pieces) {
     const { kind, seed, x, y, size } = one
@@ -35,7 +36,7 @@ export function regionOf(placed, { seed = 1, cols, rows } = {}) {
     if (kind === 'tree') make(one, () => tree(x, y, size, { kind: one.trees, seed }))
     if (symbols.includes(kind)) make(one, () => place((x, y) => atlas[kind](x, y, size, { seed: one.seed }), x, y, plain(one.name), { side: one.side, kind: kind === 'city' ? 'city' : ['town', 'keep', 'village'].includes(kind) ? 'town' : 'note' }))
     if (beasts.includes(kind)) make(one, () => place((x, y) => atlas[kind](x, y, size, { flip: !!one.flip, ...(kind === 'dragon' && { fill: lands.length ? atlas.LAND : undefined }) }), x, y, plain(one.name), { side: 's', kind: 'note' }))
-    if (['label', 'title', 'rose', 'scale'].includes(kind)) make(one, () => lettered(one, 10, 'Miles') ?? [])
+    if (['label', 'title', 'rose', 'scale'].includes(kind)) make(one, () => lettered(one, 10, 'Miles', atlas))
   }
   for (const one of roads) for (const other of rivers) for (const at of meetings(one.course, other.course)) parts.push(bridge(...crossing(one.course, other.course, at)))
   return { parts, failed: failed.length }

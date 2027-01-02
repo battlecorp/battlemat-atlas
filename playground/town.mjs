@@ -1,15 +1,17 @@
 // Towns from the pieces that one draws: districts, roads, water, walls and buildings. Each
 // piece goes round whatever was put in its way, so a road drawn through a district becomes
-// one of its streets, and a temple set down in it has the houses stand back.
-import { crossing, meetings, middleOf } from './shapes.mjs'
+// one of its streets, and a temple set down in it has the houses stand back. They are all
+// made by the `library` that it is given, which can be one that keeps an account of it.
+import { crossing, meetings, middleOf, neat } from './shapes.mjs'
+import * as atlas from '@battlecorp/battlemat-atlas/atlas'
+import * as core from '@battlecorp/battlemat-atlas/core'
 import * as town from '@battlecorp/battlemat-atlas/town'
 import { lettered } from './lettering.mjs'
 import { real, sizeOf } from './edit.mjs'
 
-const { district, village, castle, street, canal, water, wall, moat, plaza, market, bridge, tree, trees, fields, orchard, garden, graveyard, farm, windmill, watermill, turret, well, fountain, monument, haystack, quay, pier, crane, ship, boat } = town
 const houses = ['house', 'shop', 'tavern', 'temple', 'townHall', 'guildhall', 'warehouse', 'barn']
-const greens = { fields, orchard, garden: (area, { of, ...set }) => garden(area, { kind: of, ...set }), graveyard, trees: (area, { of, ...set }) => trees(area, { kind: of, ...set }) }
-const between = ([[x, y], [u, v]]) => ({ x: (x + u) / 2, y: (y + v) / 2, turn: Math.atan2(v - y, u - x) * 180 / Math.PI, length: Math.hypot(u - x, v - y) })
+const greensOf = ({ fields, orchard, garden, graveyard, trees }) => ({ fields, orchard, garden: (area, { of, ...set }) => garden(area, { kind: of, ...set }), graveyard, trees: (area, { of, ...set }) => trees(area, { kind: of, ...set }) })
+const between = ([[x, y], [u, v]]) => ({ x: neat((x + u) / 2), y: neat((y + v) / 2), turn: neat(Math.atan2(v - y, u - x) * 180 / Math.PI), length: neat(Math.hypot(u - x, v - y)) })
 
 // Changes to single lots, for the districts that have a lot there. A new seed can leave
 // none at the place, and then the change waits for one.
@@ -24,8 +26,10 @@ export const changing = lots => ({
 })
 
 // The parts for `townMap`. What cannot be drawn is left out and counted in `failed`.
-export function townOf(placed, { seed = 1, lots } = {}) {
-  const pieces = placed.map(one => ({ ...real(one), seed: (one.seed ?? 1) % 9973 + (one.fixed ?? seed) })), { relet } = changing(lots)
+export function townOf(placed, { seed = 1, lots, library = { atlas, core, town } } = {}) {
+  const { atlas, core, town } = library, greens = greensOf(town)
+  const { district, village, castle, street, canal, water, wall, moat, plaza, market, bridge, tree, farm, windmill, watermill, turret, well, fountain, monument, haystack, quay, pier, crane, ship, boat } = town
+  const pieces = placed.map(one => ({ ...real(one, core.smooth), seed: (one.seed ?? 1) % 9973 + (one.fixed ?? seed) })), { relet } = changing(lots)
   const all = kind => pieces.filter(one => one.kind === kind), parts = new Map(), failed = []
   const make = (one, build) => { try { const made = build(); parts.set(one, made); return made } catch { failed.push(one) } }
 
@@ -62,8 +66,8 @@ export function townOf(placed, { seed = 1, lots } = {}) {
   for (const one of pieces) {
     const { kind, x, y, r, turn = 0, seed } = one
     if (greens[kind]) make(one, () => greens[kind](one.area, { seed, ...(one.of && { of: one.of }) }))
-    if (kind === 'plaza') make(one, () => [plaza(one.area, { kind: one.laid, seed }), one.stalls && market(one.area, { seed, clear: pieces.filter(other => ['fountain', 'well', 'monument'].includes(other.kind)).map(other => ({ x: other.x, y: other.y, r: other.r + 0.3 })) })])
-    if (kind === 'ramparts') make(one, () => [one.moat && moat(one.area), wall(one.area, { closed: true, towers: one.towers, gates: roads, cover: one.towers === 'bastion' ? false : 'slate' })])
+    if (kind === 'plaza') make(one, () => [plaza(one.area, { kind: one.laid, seed }), one.stalls && market(one.area, { seed, clear: pieces.filter(other => ['fountain', 'well', 'monument'].includes(other.kind)).map(other => ({ x: other.x, y: other.y, r: other.r + 0.3 })) })].filter(Boolean))
+    if (kind === 'ramparts') make(one, () => [...one.moat ? [moat(one.area)] : [], wall(one.area, { closed: true, towers: one.towers, gates: roads, cover: one.towers === 'bastion' ? false : 'slate' })])
     if (kind === 'wall') make(one, () => wall(one.line, { towers: one.towers, gates: roads }))
     if (kind === 'tree') make(one, () => tree(x, y, r, { kind: one.of, seed }))
     if (kind === 'windmill') make(one, () => windmill(x, y, { turn }))
@@ -104,7 +108,7 @@ export function townOf(placed, { seed = 1, lots } = {}) {
   })
   // So has a building on a lot that was given one.
   for (const { at: [x, y], name, empty } of lots ?? []) if (name && !empty) names.push({ kind: 'label', hand: 'note', text: name, x, y: y + 1, scale: 1.1 })
-  for (const one of [...pieces.filter(({ kind }) => ['label', 'title', 'rose', 'scale'].includes(kind)), ...names]) { const made = make(one, () => lettered(one, 30, 'Feet')); if (made) order.push(made) }
+  for (const one of [...pieces.filter(({ kind }) => ['label', 'title', 'rose', 'scale'].includes(kind)), ...names]) { const made = make(one, () => lettered(one, 30, 'Feet', atlas)); if (made) order.push(made) }
   return { parts: order, failed: failed.length, lots: lotsOf([...parts.values()]) }
 }
 

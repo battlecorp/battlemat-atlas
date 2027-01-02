@@ -81,9 +81,19 @@ Search **Elements** by name, style or variant. For individual props, choose
 a background or transparency. **Reference** searches the function signatures
 and descriptions in the [illustrated reference](../docs/graphics.md).
 
-In **Code**, edit an example and click **Run** or press Ctrl/⌘ + Enter.
+**Code** shows the program that draws the map or element on the screen. It
+follows each change you make, and lights up the lines that are new. You can
+go on editing the map beside it. To use the program in your own project, put
+`import { atlas, core, ink, paint, rng, town } from '@battlecorp/battlemat-atlas'`
+before it and wrap it in a function.
+
+Change the code and click **Run**, or press Ctrl/⌘ + Enter, to draw your
+version. It is separate from the map, which stays as it was. **Back to the
+map** returns to it, and **Your version** brings your code back.
+
 The editor provides `paint`, `ink`, `atlas`, `town`, `core` and `rng`.
-Return a complete SVG to preview and export it, or return data to inspect it.
+Return an SVG or a piece of one to preview and export it, or return data to
+inspect it.
 
 ```js
 const r = rng(42)

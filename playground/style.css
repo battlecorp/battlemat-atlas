@@ -141,7 +141,7 @@ button.cluster:hover { background:#303339 }
 @media (min-width:1600px) { :root { --pane:322px } }
 @media (min-width:921px) {
   .tucked:not(.coding) { grid-template-columns:minmax(0,1fr) }
-  .tucked.paned { grid-template-columns:minmax(0,1fr) var(--pane) }
+  .tucked.paned:not(.coding) { grid-template-columns:minmax(0,1fr) var(--pane) }
   .tucked:not(.coding) #sidebar { display:none }
 }
 #picture.checker { background:repeating-conic-gradient(#35383e 0 25%,#2b2d32 0 50%) center/24px 24px }
@@ -298,12 +298,25 @@ dialog .search { margin:14px 0; height:40px }
 .coding.focus #editor { display:none }
 .coding { --rail:clamp(350px,31vw,510px) }
 #editor .row { padding:14px 16px; color:var(--muted); font-size:12px }
-#recipe { color:var(--fg); font-size:14px; padding:8px; background:var(--control); border:1px solid var(--edge) }
-#source,#result,#feedback { font:13px/1.65 ui-monospace,Menlo,Consolas,monospace; white-space:pre-wrap; overflow-wrap:anywhere; tab-size:2 }
-#source { flex:1; width:100%; padding:16px; background:#14161a; border:1px solid var(--edge); border-inline:0; color:#e8ded0; resize:none; outline-offset:-2px; min-height:0 }
+#editor h2 { font-size:14px; color:var(--fg) }
+#script { min-height:55px; padding-block:0; gap:10px; flex:none }
+#script p { font-size:11.5px; line-height:1.3 }
+#swap { margin-left:auto; height:32px; padding:0 11px; font-size:12.5px; white-space:nowrap; color:var(--gold); background:var(--control); border:1px solid var(--edge) }
+#lines { flex:1; display:grid; min-height:0; background:#14161a; border:1px solid var(--edge); border-inline:0 }
+#lines>* { grid-area:1/1; min-width:0; min-height:0; margin:0; padding:16px; border:0; overflow:auto; scrollbar-gutter:stable; scrollbar-width:thin; scrollbar-color:#474950 transparent }
+#mirror { color:transparent; position:relative }
+#mirror mark { color:transparent; border-radius:3px; animation:fresh 2.6s ease-out forwards }
+@keyframes fresh { 0%,35% { background:#edb36940 } to { background:#edb36900 } }
+#source,#mirror,#result,#feedback { font:13px/1.65 ui-monospace,Menlo,Consolas,monospace; white-space:pre-wrap; overflow-wrap:anywhere; tab-size:2 }
+#source { z-index:1; width:100%; background:none; color:#e8ded0; resize:none; outline-offset:-2px }
 #feedback { padding:10px 16px; color:#ffaaa0; background:#361f22; max-height:24%; overflow:auto }
 #result { margin:0 24px; height:100%; padding:22px; border:1px solid var(--edge); border-radius:8px; background:var(--panel); overflow:auto; color:#f4cd94 }
 main:has(#result:not([hidden])) .zoom { visibility:hidden }
+@media (min-width:921px) and (max-width:1120px) {
+  .coding { --rail:320px }
+  .coding .topbar { gap:10px }
+  .coding #light span,.coding #doors span,.coding .tools #add { font-size:0; gap:0 }
+}
 @media (max-width:920px) {
   .coding #editor { display:none }
   .coding.browsing #editor { display:flex; position:fixed; inset:var(--header) auto 0 0; width:min(90vw,410px); z-index:5 }

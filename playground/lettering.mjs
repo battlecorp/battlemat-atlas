@@ -1,9 +1,9 @@
 // Names, titles, compasses and scales for towns and regional maps, in Atlas's hands.
-import { cartouche, HANDS, label, rose, scaleBar } from '@battlecorp/battlemat-atlas/atlas'
+import * as atlas from '@battlecorp/battlemat-atlas/atlas'
 
 // Words are text, and never markup.
 export const plain = words => String(words ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
-export function lettered(one, step, said) {
+export function lettered(one, step, said, { cartouche, HANDS, label, rose, scaleBar } = atlas) {
   const { kind, x, y } = one
   if (kind === 'label') {
     if (!one.text?.trim()) return
