@@ -1,6 +1,7 @@
 // The code of what is on the screen. It follows the map for as long as it is left as it was,
 // and a version of one's own is run in a sandbox.
-import { $ } from './ui.mjs'
+import { lines } from './tokens.mjs'
+import { $, make } from './ui.mjs'
 
 // This function is the entire script of an opaque-origin sandbox. It creates
 // one worker with no network access. No part of the draft is parsed as HTML.
@@ -45,10 +46,65 @@ export async function execute(code) {
   }
 }
 
+// The text that is typed has no colour. What is seen of it is a copy that lies behind it,
+// in which only the lines that changed are written anew. A very long one is left plain.
+const longest = 150000
+function copy(source) {
+  const mirror = $('#mirror')
+  let rows = [], top, rest = 0
+  // The line at the top stays there when the pane is made wider or narrower.
+  function hold() {
+    let low = 0, high = rows.length - 1
+    while (low < high) {
+      const middle = (low + high + 1) >> 1
+      if (rows[middle].node.offsetTop <= source.scrollTop) low = middle
+      else high = middle - 1
+    }
+    top = rows[low]?.node
+    rest = top ? source.scrollTop - top.offsetTop : 0
+  }
+  function follow() {
+    mirror.scrollTop = source.scrollTop
+    hold()
+  }
+  let width
+  new ResizeObserver(() => {
+    if (source.clientWidth === width || !source.clientWidth) return
+    width = source.clientWidth
+    if (top?.isConnected && source.scrollTop) source.scrollTop = top.offsetTop + rest
+    mirror.scrollTop = source.scrollTop
+  }).observe(source)
+  source.onscroll = follow
+  // before is what the text was, if the lines that were not in it are to light up for a moment.
+  return function draw(before) {
+    const text = source.value, plain = text.length > longest, old = before !== undefined && new Set(before.split('\n')), fresh = []
+    source.classList.toggle('plain', plain)
+    const now = plain ? [] : lines(text).map(parts => ({ parts, key: parts.join('\n') }))
+    let start = 0, end = 0
+    while (start < Math.min(rows.length, now.length) && rows[start].key === now[start].key) start++
+    while (end < Math.min(rows.length, now.length) - start && rows.at(-1 - end).key === now.at(-1 - end).key) end++
+    const gone = rows.slice(start, rows.length - end), put = now.slice(start, now.length - end)
+    for (const row of put) {
+      const line = row.parts.map(([, part]) => part).join(''), lit = old && line.trim() && !old.has(line)
+      row.node = make(lit ? 'mark' : 'span')
+      row.node.append(...row.parts.map(([kind, part]) => kind ? make('i', kind, part) : part), '\n')
+      if (lit) fresh.push(row.node)
+    }
+    const after = rows[rows.length - end]?.node ?? null, fragment = document.createDocumentFragment()
+    fragment.append(...put.map(({ node }) => node))
+    for (const { node } of gone) node.remove()
+    mirror.insertBefore(fragment, after)
+    rows = [...rows.slice(0, start), ...put, ...rows.slice(rows.length - end)]
+    const { scrollTop, clientHeight } = source, last = fresh.at(-1)
+    if (last && !fresh.some(one => one.offsetTop >= scrollTop && one.offsetTop + 20 < scrollTop + clientHeight)) source.scrollTop = last.offsetTop - clientHeight / 2
+    follow()
+  }
+}
+
 // run draws some code, and changed is told when the code becomes one's own or goes back to
 // what the map has.
 export function editor({ run, changed }) {
-  const source = $('#source'), mirror = $('#mirror'), swap = $('#swap'), drafts = new Map()
+  const source = $('#source'), swap = $('#swap'), drafts = new Map(), draw = copy(source)
   let id, code = '', own = false, what = 'map'
   function state() {
     $('#script h2').textContent = own ? 'Your version' : 'Code'
@@ -57,34 +113,20 @@ export function editor({ run, changed }) {
     swap.textContent = own ? 'Back to the ' + what : 'Your version'
     $('#run').disabled = !own
   }
-  // Lines that were not there before light up for a moment, behind the text.
-  function light(before) {
-    const old = new Set(before.split('\n')), marks = []
-    mirror.replaceChildren(...code.split('\n').flatMap((line, i) => {
-      const fresh = line.trim() && !old.has(line), one = document.createElement(fresh ? 'mark' : 'span')
-      one.textContent = line
-      if (fresh) marks.push(one)
-      return i ? ['\n', one] : [one]
-    }))
-    const last = marks.at(-1), { scrollTop, clientHeight } = source
-    if (last && !marks.some(one => one.offsetTop >= scrollTop && one.offsetTop + 20 < scrollTop + clientHeight)) source.scrollTop = last.offsetTop - clientHeight / 2
-    mirror.scrollTop = source.scrollTop
-  }
   function become(mine, text) {
     own = mine
-    mirror.replaceChildren()
     if (source.value !== text) source.value = text
+    draw()
     state()
     changed(own)
   }
   const back = () => become(false, code)
-  source.onscroll = () => { mirror.scrollTop = source.scrollTop }
   source.oninput = () => {
     const mine = source.value !== code
     if (mine) drafts.set(id, source.value)
     else drafts.delete(id)
     if (mine !== own) become(mine, source.value)
-    else mirror.replaceChildren()
+    else draw()
   }
   swap.onclick = () => {
     if (own) return back()
@@ -117,8 +159,7 @@ export function editor({ run, changed }) {
       code = source.value = text
       source.readOnly = false
       source.scrollTop = before === undefined ? 0 : scrollTop
-      if (before === undefined) mirror.replaceChildren()
-      else light(before)
+      draw(before)
       state()
     },
     // On to another map, or away. What was written for this one is kept until then.
@@ -127,7 +168,7 @@ export function editor({ run, changed }) {
       source.readOnly = true
       source.value = code = ''
       id = undefined
-      mirror.replaceChildren()
+      draw()
       state()
     },
   }

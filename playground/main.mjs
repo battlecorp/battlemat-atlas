@@ -1,4 +1,5 @@
 import './style.css'
+import './divider.mjs'
 import { editor, execute } from './editor.mjs'
 import { maps, defaults, element, span } from './catalog.mjs'
 import { icon } from './icons.mjs'
@@ -281,13 +282,16 @@ function codeMode(active) {
   hidePopup()
   document.body.classList.toggle('coding', active)
   $('#code').setAttribute('aria-pressed', active)
-  $('#browse').setAttribute('aria-controls', active ? 'editor' : 'sidebar')
   browse(active && mobile.matches)
   if (own) return choose(item, false)
   controls()
   if (active) render(undefined, true)
 }
-$('#code').onclick = () => codeMode(!coding)
+const open = () => document.body.classList.contains('browsing')
+// On a small screen the code is in a drawer, and with a version of one's own that can be
+// shut to look at the drawing. Otherwise to shut it is to leave it.
+$('#code').onclick = () => coding && mobile.matches && !open() ? browse(true) : codeMode(!coding)
+const shut = () => mobile.matches && coding && !script.own ? codeMode(false) : browse(false)
 const script = editor({
   run(code) {
     browse(false)
@@ -298,7 +302,8 @@ const script = editor({
     hidePopup()
     picker.show()
     picker.clear()
-    controls()
+    if (!own && mobile.matches && !open()) codeMode(false)
+    else controls()
     if (own) return
     reset()
     render(undefined, true)
@@ -306,13 +311,13 @@ const script = editor({
 })
 
 // The list of maps is a drawer on a small screen. On a larger one it stands beside the map
-// until it is put away, and in the code editor's place there is nothing to put away.
+// until it is put away. The code has the same place, so that one of them gives way to the
+// other.
 let tucked = recall('list') === 'folded'
 function browse(open) {
   document.body.classList.toggle('browsing', open)
   document.body.classList.toggle('tucked', tucked)
-  $('#browse').setAttribute('aria-expanded', mobile.matches ? open : coding || !tucked)
-  $('#browse').disabled = coding && !mobile.matches
+  $('#browse').setAttribute('aria-expanded', !coding && (mobile.matches ? open : !tucked))
   $('#shade').hidden = !open
   $('main').inert = open
 }
@@ -322,8 +327,13 @@ function tuck(away) {
   hidePopup()
   browse(false)
 }
-$('#browse').onclick = () => mobile.matches ? browse(!document.body.classList.contains('browsing')) : tuck(!tucked)
-$('#shade').onclick = () => browse(false)
+function reveal() {
+  if (coding) codeMode(false)
+  if (mobile.matches) browse(true)
+  else if (tucked) tuck(false)
+}
+$('#browse').onclick = () => coding ? reveal() : mobile.matches ? browse(!open()) : tuck(!tucked)
+$('#shade').onclick = shut
 mobile.onchange = () => { browse(false); controls() }
 
 function thumbnail(entry) {
@@ -750,7 +760,7 @@ document.onkeydown = event => {
     else if (typing) event.target.blur()
     else if (picker.clear()) return
     else if (document.body.classList.contains('focus')) focus()
-    else browse(false)
+    else shut()
     return
   }
   if (typing) return
@@ -760,13 +770,12 @@ document.onkeydown = event => {
     return panning(true)
   }
   if (event.key === 'Enter' && !pressing && picker.finish()) return event.preventDefault()
-  if (event.key === '/' && !coding && !document.body.classList.contains('focus')) {
+  if (event.key === '/' && !document.body.classList.contains('focus')) {
     event.preventDefault()
-    if (mobile.matches) browse(true)
-    else if (tucked) tuck(false)
+    reveal()
     search.focus()
   }
-  if (event.key === 'm' && !coding && !document.body.classList.contains('focus')) $('#browse').click()
+  if (event.key === 'm' && !document.body.classList.contains('focus')) $('#browse').click()
   if (event.key === '0') reset()
   if (['=', '+'].includes(event.key)) $('#plus').click()
   if (event.key === '-') $('#minus').click()

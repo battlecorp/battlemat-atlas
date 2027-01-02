@@ -65,7 +65,7 @@ with a drawing tool active.
 | Key | Action |
 | --- | --- |
 | `/` | Search maps or elements |
-| `M` | Show or hide the list of maps and elements |
+| `M` | Show or hide the list of maps and elements, which takes the place of the code |
 | `+`, `-`, `0` | Zoom in, zoom out, fit |
 | `F`, `Esc` | Toggle focus mode, dismiss the active tool or exit focus mode |
 | `A`, `E`, `R` | Find a tool to add, erase, regenerate |
@@ -83,7 +83,11 @@ and descriptions in the [illustrated reference](../docs/graphics.md).
 
 **Code** shows the program that draws the map or element on the screen. It
 follows each change you make, and lights up the lines that are new. You can
-go on editing the map beside it. To use the program in your own project, put
+go on editing the map beside it. Drag the line between the two to give either
+more room, or move it with the arrow keys; double-click it to put it back.
+The menu button closes the code and opens the list of maps.
+
+To use the program in your own project, put
 `import { atlas, core, ink, paint, rng, town } from '@battlecorp/battlemat-atlas'`
 before it and wrap it in a function.
 

@@ -253,6 +253,53 @@ async function script(page, url) {
   await page.click('#swap')
   await drawing(page)
   assert.equal(await code(), before)
+  await coloured(page)
+  await divided(page)
+  // The list of maps takes the place of the code.
+  await page.click('#browse')
+  await drawing(page)
+  assert.ok(await page.isVisible('#sidebar') && await page.isHidden('#editor'))
+  await page.click('#code')
+  await drawing(page)
+  assert.ok(await page.isVisible('#editor') && await page.isHidden('#sidebar'))
+}
+
+// The colours are those of a copy behind the text, which has to lie exactly under it.
+async function coloured(page) {
+  for (const width of [300, 431, 562, 700]) {
+    const [text, copy, high, tall] = await page.evaluate(async width => {
+      document.body.style.setProperty('--code', width + 'px')
+      await new Promise(done => requestAnimationFrame(() => setTimeout(done)))
+      const source = document.querySelector('#source'), mirror = document.querySelector('#mirror')
+      return [source.value, mirror.textContent, source.scrollHeight, mirror.scrollHeight]
+    }, width)
+    assert.equal(copy, text + '\n')
+    assert.equal(tall, high, 'lines break at the same places')
+  }
+  await page.evaluate(() => document.body.style.removeProperty('--code'))
+  assert.equal(await page.textContent('#mirror .library'), 'core')
+}
+
+// The line between the code and the map can be dragged as far as leaves room for both.
+async function divided(page) {
+  const width = id => page.locator(id).evaluate(one => one.offsetWidth)
+  const drag = async by => {
+    const { x, y } = await page.locator('#divider').boundingBox()
+    await page.mouse.move(x + 5, y + 200)
+    await page.mouse.down()
+    await page.mouse.move(x + 5 + by, y + 200, { steps: 4 })
+    await page.mouse.up()
+  }
+  const usual = await width('#editor')
+  await drag(90)
+  assert.equal(await width('#editor'), usual + 90)
+  assert.ok(await page.locator('#source').evaluate(one => one.selectionStart === one.selectionEnd), 'no text is selected on the way')
+  await drag(2000)
+  assert.ok(await width('main') >= 420)
+  await drag(-2000)
+  assert.ok(await width('#editor') >= 280)
+  await page.locator('#divider').dblclick()
+  assert.equal(await width('#editor'), usual)
 }
 
 async function check(page, url) {
