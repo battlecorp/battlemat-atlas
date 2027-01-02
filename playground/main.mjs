@@ -1,58 +1,199 @@
 import './style.css'
 import { editor, execute } from './editor.mjs'
-import { maps, defaults, element } from './catalog.mjs'
+import { maps, defaults, element, span } from './catalog.mjs'
 import { icon } from './icons.mjs'
-import { prepare, display, reset, save } from './view.mjs'
+import { carried, touched, untouched } from './edit.mjs'
+import { kits, mediumOf } from './kits.mjs'
+import { inspector } from './inspect.mjs'
+import { objects } from './objects.mjs'
+import { newMap } from './create.mjs'
+import { biomes, grows, starts } from './starters.mjs'
+import { forget, itemOf, keep, kept, limit, mine, newId, opened, written } from './store.mjs'
+import { $, button, choices, count, field, glyphButton, hidePopup, make, notify, popped, select, showPopup, slider, toggle, words } from './ui.mjs'
+import { prepare, display, miniature, panning, reset, save, saveText } from './view.mjs'
 
-const $ = query => document.querySelector(query)
 const popup = $('#popup'), search = $('#search'), exportButton = $('#export')
 const worker = new Worker('./worker.js', { type: 'module' })
 let sheet
 const catalog = fetch('./catalog.json').then(response => response.json())
 const mobile = matchMedia('(max-width:920px)')
-const settings = new Map()
-let item, options, kind = 'maps', elements, api, anchor, revision = 0, pending, busy = false
-let format = 'webp', factor = 1, quality = 90, timer
-
-function make(tag, cls = '', text = '') {
-  const node = document.createElement(tag)
-  node.className = cls
-  node.textContent = text
-  return node
-}
-function button(text, action, glyph, cls) {
-  const el = make('button', cls, text)
-  if (glyph) el.prepend(icon(glyph))
-  el.onclick = action
-  return el
-}
-function glyphButton(label, action, glyph, cls = 'icon cluster') {
-  const el = button('', action, glyph, cls)
-  el.title = label
-  el.setAttribute('aria-label', label)
-  return el
-}
-function notify(message, image) {
-  clearTimeout(timer)
-  $('#toast').textContent = message
-  if (image) {
-    const view = make('a', '', 'View image')
-    view.href = image
-    view.target = '_blank'
-    view.rel = 'noopener'
-    $('#toast').append(view)
-  }
-  $('#toast').hidden = false
-  timer = setTimeout(() => { $('#toast').hidden = true }, image ? 8000 : 3500)
-}
+let item, options, kind = 'maps', elements, api, revision = 0, pending, busy = false
+let format = 'webp', factor = 1, quality = 90, slow
 for (const el of document.querySelectorAll('[data-icon]')) el.prepend(icon(el.dataset.icon))
 
-// Keep only the newest request while a slow scene is rendering.
-function render(code) {
+// ---- Maps of one's own --------------------------------------------------------
+// Every map that is changed is kept in this browser, and the examples go back to what they
+// were once the changes to them are undone.
+const settings = new Map(), thumbs = new Map(), edited = new Set()
+let yours = []
+for (const { id, thumb, ...map } of kept()) {
+  if (!mine(id) && !maps.some(one => one.id === id)) continue
+  settings.set(id, map.options)
+  if (mine(id)) yours.push(itemOf({ id, ...map }))
+  else edited.add(id)
+  if (thumb) thumbs.set(id, thumb)
+}
+const fileOf = (one = item) => ({ name: one.name, base: one.base ?? one.id, options: settings.get(one.id) })
+let saving, warned = false
+function saveNow() {
+  clearTimeout(saving)
+  saving = undefined
+  if (!item || item.method) return
+  const was = edited.has(item.id), same = !mine(item.id) && JSON.stringify(options) === JSON.stringify(defaults(item))
+  const done = same ? forget(item.id) : keep(item.id, fileOf(), thumbs.get(item.id))
+  if (!done && !warned) {
+    warned = true
+    notify('This browser cannot save your maps. Use the map menu to save them as files.')
+  }
+  if (mine(item.id)) return
+  edited[same ? 'delete' : 'add'](item.id)
+  if (was === same) list(true)
+}
+function saveSoon() {
+  clearTimeout(saving)
+  saving = setTimeout(saveNow, 400)
+}
+window.addEventListener('pagehide', () => { if (saving) saveNow() })
+
+function addMap({ name, base, options }, thumb) {
+  const id = newId(), entry = itemOf({ id, name, base })
+  settings.set(id, options)
+  if (thumb) thumbs.set(id, thumb)
+  yours.unshift(entry)
+  if (kind !== 'maps') collection('maps')
+  choose(entry)
+  list()
+  saveNow()
+  return entry
+}
+const copyOf = value => JSON.parse(JSON.stringify(value))
+function duplicate() {
+  const { name, base, options } = fileOf()
+  addMap({ name: (name + ' copy').slice(0, 60), base, options: copyOf(options) }, thumbs.get(item.id))
+  notify('You are now editing a copy.')
+}
+function discard() {
+  const gone = item, was = { options, thumb: thumbs.get(gone.id), at: yours.indexOf(gone) }
+  clearTimeout(saving)
+  saving = undefined
+  forget(gone.id)
+  settings.delete(gone.id)
+  yours = yours.filter(one => one !== gone)
+  choose(yours[Math.min(was.at, yours.length - 1)] ?? maps[0])
+  list()
+  notify('Deleted ' + gone.name + '.', { text: 'Undo', run() {
+    settings.set(gone.id, was.options)
+    yours.splice(was.at, 0, gone)
+    choose(gone)
+    list()
+    saveNow()
+  } })
+}
+function rename(name) {
+  if (!name || name === item.name) return
+  const next = { ...item, name }
+  yours[yours.indexOf(item)] = next
+  item = next
+  heading()
+  list(true)
+  saveSoon()
+  if (options.title || item.kind === 'plan') render(undefined, true)
+}
+const slug = text => text.toLowerCase().replaceAll(' ', '-').replace(/[^a-z0-9-]/g, '').replace(/^-+|-+$/g, '') || 'map'
+function mapMenu() {
+  const own = mine(item.id), act = (text, action, glyph) => popup.append(button(text, () => { hidePopup(); action() }, glyph))
+  if (own) popup.append(button('Rename', () => {
+    popup.className = ''
+    const name = words(item.name, () => {})
+    name.onkeydown = event => { if (event.key === 'Enter') done.click() }
+    const done = button('Rename', () => { hidePopup(); rename(name.value.trim()) }, 'check', 'primary full')
+    popup.replaceChildren(make('h2', '', 'Rename map'))
+    field('Name', name)
+    popup.append(done)
+    name.select()
+  }, 'ink'))
+  act(own ? 'Duplicate' : 'Make a copy', duplicate, 'copy')
+  act('Save as a file', () => {
+    saveText(slug(item.name) + '.atlas.json', written(fileOf()))
+    notify('Open this file again with Open file.')
+  }, 'save')
+  if (own) act('Delete', discard, 'trash')
+}
+$('#more').onclick = event => showPopup(event.currentTarget, mapMenu, 'menu')
+$('#new').onclick = () => { browse(false); newMap(addMap) }
+$('#open').onclick = () => $('#file').click()
+async function openFile(file) {
+  try {
+    if (file.size > limit) throw new Error('This file is too large to be a map.')
+    addMap(opened(await file.text()))
+    browse(false)
+  } catch (error) { notify(error.message) }
+}
+$('#file').onchange = event => {
+  const [file] = event.target.files
+  event.target.value = ''
+  if (file) openFile(file)
+}
+document.addEventListener('dragover', event => { if (event.dataTransfer?.types.includes('Files')) event.preventDefault() })
+document.addEventListener('drop', event => {
+  const file = event.dataTransfer?.files[0]
+  if (!file) return
+  event.preventDefault()
+  if (!coding) openFile(file)
+})
+
+// ---- Changes ------------------------------------------------------------------
+// Each map has its own undo history, of its layout and its objects. How it is shown,
+// such as the light or the grid, is not part of it.
+const layout = ['seed', 'camp', 'density', 'wealth', 'biome', 'growth', 'cols', 'rows'], logs = new Map()
+const snapshot = () => Object.fromEntries([...layout, 'edits'].map(key => [key, options[key]]))
+const log = () => {
+  if (!logs.has(item.id)) logs.set(item.id, { past: [], future: [] })
+  return logs.get(item.id)
+}
+let refresh
+function apply(next) {
+  const relaid = layout.some(key => next[key] !== options[key]) || next.edits?.keep !== options.edits?.keep
+  Object.assign(options, next)
+  // What is picked up belongs to the old layout.
+  if (relaid) picker.show()
+  refresh?.()
+  saveSoon()
+  render(undefined, !relaid)
+}
+function revise(change) {
+  const before = snapshot(), next = { ...options, ...change }
+  // On bare ground there is nothing to lay out again round what was put there.
+  const bare = item.recipe === 'own' && (item.kind !== 'field' || (next.growth === 'none' && options.growth === 'none'))
+  if (!change.edits && options.edits && layout.some(key => next[key] !== options[key] && (key === 'seed' || !bare))) next.edits = carried(options.edits, mediumOf(item))
+  if (JSON.stringify(before) !== JSON.stringify(Object.fromEntries(Object.keys(before).map(key => [key, next[key]])))) {
+    log().past.push(before)
+    log().future = []
+  }
+  apply(next)
+}
+function step(from, to) {
+  const next = log()[from].pop()
+  if (!next) return
+  log()[to].push(snapshot())
+  picker.clear()
+  apply(next)
+}
+const undo = () => step('past', 'future'), redo = () => step('future', 'past')
+const regenerate = () => revise({ seed: Math.floor(Math.random() * 99999) + 1 })
+const about = () => ({ medium: mediumOf(item), seed: options.seed, grid: options.grid })
+const inspect = inspector(() => picker, about)
+const picker = objects({ edits: () => options.edits, commit: edits => revise({ edits }), map: about, inspect })
+
+// Keep only the newest request while a slow scene is rendering. A small change to what
+// is on the screen says so only if it takes a while.
+function render(code, quiet = false) {
   $('#result').hidden = true
   $('#feedback').hidden = true
   exportButton.disabled = true
-  $('#progress').hidden = false
+  clearTimeout(slow)
+  if (quiet) slow = setTimeout(() => { $('#progress').hidden = false }, 700)
+  else $('#progress').hidden = false
   $('#progress span').textContent = item.kind === 'element' ? 'Drawing element…' : 'Drawing map…'
   $('#error').hidden = true
   pending = { item, options: { ...options }, id: ++revision, code }
@@ -85,6 +226,14 @@ async function draw() {
     if (!current()) return
     await display(source, current)
     if (!current()) return
+    picker.show(request.code === undefined && result)
+    if (result.failed) notify(result.failed === 1 ? 'One shape could not be drawn there.' : result.failed + ' shapes could not be drawn.')
+    if (request.code === undefined && mine(item.id)) {
+      thumbs.set(item.id, miniature(114, 78))
+      const small = document.querySelector(`.entry[data-id="${item.id}"] .thumb`)
+      if (small) small.style.backgroundImage = `url(${thumbs.get(item.id)})`
+      saveSoon()
+    }
     $('#meta').textContent = result.cols
       ? `${result.cols} × ${result.rows} cells` + (result.wallCount ? ` · ${result.wallCount} walls` : '')
       : request.code !== undefined ? source.width + ' × ' + source.height + ' px' : item.style + '.' + item.method + '()'
@@ -99,20 +248,25 @@ async function draw() {
       return
     }
     $('#error span').textContent = error.message
+    $('#revert').hidden = !log().past.length || item.kind === 'element'
     $('#error').hidden = false
   } finally {
     if (pending) draw()
     else {
       busy = false
+      clearTimeout(slow)
       $('#progress').hidden = true
     }
   }
 }
 $('#retry').onclick = () => render()
+$('#revert').onclick = () => undo()
 let coding = false
 function codeMode(active) {
   coding = active
   hidePopup()
+  picker.show()
+  picker.clear()
   document.body.classList.toggle('coding', active)
   $('#code').setAttribute('aria-pressed', active)
   $('#browse').setAttribute('aria-controls', active ? 'editor' : 'sidebar')
@@ -144,8 +298,14 @@ $('#shade').onclick = () => browse(false)
 mobile.onchange = () => browse(false)
 
 function thumbnail(entry) {
-  if (!sheet) return make('div', 'thumb')
   const box = make('div', 'thumb')
+  if (thumbs.has(entry.id) && mine(entry.id)) {
+    box.style.backgroundImage = `url(${thumbs.get(entry.id)})`
+    box.style.backgroundSize = 'cover'
+    return box
+  }
+  if (entry.base) entry = maps.find(({ id }) => id === entry.base)
+  if (!sheet || !entry) return box
   const { columns, rows } = sheet
   const index = entry.method ? entry.tile : maps.indexOf(entry)
   box.style.backgroundImage = 'url(./thumbs.jpg)'
@@ -153,10 +313,10 @@ function thumbnail(entry) {
   box.style.backgroundPosition = index % columns * 100 / (columns - 1) + '% ' + Math.floor(index / columns) * 100 / (rows - 1) + '%'
   return box
 }
-function list() {
-  const entries = $('#entries')
+function list(still = false) {
+  const entries = $('#entries'), { scrollTop } = entries
   const query = search.value.toLowerCase().trim()
-  const source = kind === 'maps' ? maps : elements
+  const source = kind === 'maps' ? [...yours, ...maps] : elements
   if (!source) return
   const groups = new Map()
   for (const entry of source) {
@@ -166,7 +326,6 @@ function list() {
     groups.get(entry.group).push(entry)
   }
   entries.replaceChildren()
-  entries.scrollTop = 0
   if (!groups.size) entries.append(make('p', 'empty', 'No matching ' + kind + '.'))
   for (const [group, members] of groups) {
     const rows = make('div')
@@ -180,18 +339,21 @@ function list() {
         const link = button('', () => choose(entry), '', 'entry')
         const title = make('span', '', entry.name)
         if (entry.method) title.append(make('small', '', [entry.style, entry.detail].filter(Boolean).join(' · ')))
+        else if (edited.has(entry.id)) title.append(make('small', '', 'Edited'))
         link.append(thumbnail(entry), title)
         link.dataset.id = entry.id
-        link.setAttribute('aria-current', entry === item)
+        link.setAttribute('aria-current', entry.id === item?.id)
         rows.append(link)
       }
     }
     entries.append(toggle, rows)
     expand(kind === 'maps' || !!query || members.includes(item) || (item?.kind !== 'element' && group === groups.keys().next().value))
   }
+  entries.scrollTop = still ? scrollTop : 0
 }
 function collection(next) {
   kind = next
+  $('#own').hidden = kind !== 'maps'
   for (const tab of document.querySelectorAll('.tabs button')) tab.setAttribute('aria-pressed', tab.dataset.kind === kind)
   search.value = ''
   search.placeholder = 'Search ' + kind
@@ -202,7 +364,12 @@ for (const tab of document.querySelectorAll('.tabs button')) tab.onclick = () =>
 search.oninput = list
 search.onkeydown = event => { if (event.key === 'Enter') $('.entry')?.click() }
 
+function heading() {
+  $('h1').textContent = item.name
+  document.title = item.name + ' · Atlas Playground'
+}
 function choose(next, navigate = true) {
+  if (saving) saveNow()
   hidePopup()
   browse(false)
   item = next
@@ -211,10 +378,12 @@ function choose(next, navigate = true) {
   const tab = item.method ? 'elements' : 'maps'
   if (tab !== kind) collection(tab)
   for (const el of document.querySelectorAll('.entry')) el.setAttribute('aria-current', el.dataset.id === item.id)
-  $('h1').textContent = item.name
-  document.title = item.name + ' · Atlas Playground'
+  heading()
+  $('#more').hidden = !!item.method
   $('#meta').textContent = item.method ? item.style + '.' + item.method + '()' : item.group
   $('#picture').hidden = true
+  picker.show()
+  picker.clear()
   if (navigate && location.hash !== '#' + item.id) history.pushState(null, '', '#' + item.id)
   controls()
   reset()
@@ -223,7 +392,7 @@ function choose(next, navigate = true) {
 function fromURL() {
   if (coding) codeMode(false)
   const id = location.hash.slice(1)
-  const next = maps.find(m => m.id === id) || elements?.find(el => el.id === id)
+  const next = [...yours, ...maps].find(m => m.id === id) || elements?.find(el => el.id === id)
   if (!next && id && !elements) return
   choose(next ?? maps[0], false)
   collection(kind)
@@ -231,100 +400,102 @@ function fromURL() {
 }
 window.onpopstate = fromURL
 
-// Popovers are kept out of the canvas and re-used for contextual controls.
-function hidePopup() {
-  anchor?.setAttribute('aria-expanded', false)
-  popup.hidden = true
-  popup.replaceChildren()
-  anchor = null
-}
-function showPopup(trigger, content, menu = false) {
-  const toggle = anchor === trigger
-  hidePopup()
-  if (toggle) return
-  anchor = trigger
-  anchor.setAttribute('aria-expanded', true)
-  popup.className = menu ? 'menu' : ''
-  popup.hidden = false
-  content()
-  const rect = trigger.getBoundingClientRect()
-  popup.style.left = Math.max(12, Math.min(innerWidth - popup.offsetWidth - 12, rect.right - popup.offsetWidth)) + 'px'
-  popup.style.top = Math.min(rect.bottom + 8, innerHeight - popup.offsetHeight - 12) + 'px'
-}
-document.addEventListener('pointerdown', e => {
-  if (anchor && !anchor.contains(e.target) && !popup.contains(e.target)) hidePopup()
-})
-window.addEventListener('resize', hidePopup)
-
-function field(name, control) {
-  const line = make('label', 'row', name)
-  line.append(control)
-  popup.append(line)
-  return line
-}
-function select(values, value, change) {
-  const input = make('select')
-  for (const [id, label] of Object.entries(values)) input.add(new Option(label, id))
-  input.value = value
-  input.onchange = () => change(input.value)
-  return input
-}
-function choices(labels, selected, change) {
-  const bar = make('div', 'cluster choices')
-  for (const [value, text] of Object.entries(labels)) {
-    const b = button(text, () => {
-      for (const el of bar.children) el.setAttribute('aria-pressed', el === b)
-      change(value)
-    }, ['paint','ink'].includes(value) ? value : undefined)
-    b.setAttribute('aria-pressed', selected === value)
-    bar.append(b)
-  }
-  return bar
-}
-function slider(value, min, step, change) {
-  const bar = make('div', 'row'), input = make('input'), number = make('output', '', value + '%')
-  Object.assign(input, { type: 'range', min, max: 100, step, value })
-  input.oninput = () => { number.textContent = input.value + '%' }
-  input.onchange = () => change(input.valueAsNumber)
-  bar.append(input, number)
-  return bar
-}
-
 function customize() {
   popup.append(make('h2', '', 'Map settings'))
-  function setting(key, title, values) {
-    const change = value => { options[key] = value; render() }
-    if (values) return field(title, select(values, options[key], change))
-    const input = make('input')
-    input.type = 'checkbox'
-    input.checked = options[key]
-    input.onchange = () => change(input.checked)
-    return field(title, input)
+  const own = item.recipe === 'own'
+  function setting(key, title, values, then) {
+    const change = value => {
+      if (layout.includes(key)) return revise({ [key]: value }), then?.()
+      options[key] = value
+      saveSoon()
+      render()
+    }
+    return field(title, values ? select(values, options[key], change) : toggle(options[key], change))
+  }
+  const again = () => { popup.replaceChildren(); customize() }
+  if (own) {
+    const size = make('div', 'row size')
+    size.append(count(options.cols, span, cols => revise({ cols })), make('span', '', '×'), count(options.rows, span, rows => revise({ rows })))
+    size.children[0].setAttribute('aria-label', 'Cells across')
+    size.children[2].setAttribute('aria-label', 'Cells down')
+    const line = make('div', 'row', 'Size')
+    line.append(size)
+    popup.append(line)
+    if (item.kind === 'field') {
+      field('Ground', select(biomes, options.biome, biome => { revise({ biome, ...(!grows(biome) && { growth: 'none' }) }); again(); controls() }))
+      if (grows(options.biome)) setting('growth', 'Grown over', { ...starts.field, none: 'Nothing' }, () => { again(); controls() })
+    }
   }
   if (item.recipe === 'camp') setting('camp', 'Camp', { bandits:'Bandits', soldiers:'Soldiers', travellers:'Travellers' })
-  if (item.id === 'scene-market') setting('wealth', 'Wealth', { poor:'Poor', modest:'Modest', rich:'Rich' })
-  if (['scene-market','scene-camp'].includes(item.id)) {
-    field('Density', slider(options.density, 10, 5, value => { options.density = value; render() }))
+  if (item.recipe === 'market' && item.kind === 'scene') setting('wealth', 'Wealth', { poor:'Poor', modest:'Modest', rich:'Rich' })
+  if ((item.kind === 'scene' && ['market','camp'].includes(item.recipe)) || (own && item.kind === 'field' && options.growth !== 'none')) {
+    field('Density', slider(options.density, { min: 10, step: 5, unit: '%' }, density => revise({ density })))
   }
   if (options.style === 'paint') {
     if (item.kind !== 'wild' || item.recipe === 'gorge') setting('title', 'Title banner')
     setting('vignette', 'Vignette')
   } else if (item.dual) {
     setting('title', 'Title')
-  } else if (['vault','cellar'].includes(item.recipe)) {
+  } else if (item.kind === 'plan') {
     setting('numbers', 'Room numbers')
     setting('border', 'Border')
     setting('walls', 'Wall geometry')
-    if (item.recipe === 'cellar') setting('title', 'Title and key')
+    if (item.recipe !== 'vault') setting('title', own ? 'Title' : 'Title and key')
   } else if (['atlas','town'].includes(options.style)) {
-    if (item.kind === 'town') setting('ground', 'Ground', { original:'Original', meadow:'Meadow', heath:'Heath', earth:'Earth', snow:'Snow', parchment:'Parchment' })
-    setting('frame', 'Frame', { original:'Original', none:'None', plain:'Plain', ruled:'Ruled', scaled:'Scaled' })
+    if (item.kind === 'town') setting('ground', 'Ground', { original: own ? 'As it comes' : 'Original', meadow:'Meadow', heath:'Heath', earth:'Earth', snow:'Snow', parchment:'Parchment' })
+    setting('frame', 'Frame', { original: own ? 'As it comes' : 'Original', none:'None', plain:'Plain', ruled:'Ruled', scaled:'Scaled' })
     setting('aged', 'Aged paper')
   }
-  popup.append(button('Reset settings', () => {
-    settings.delete(item.id)
-    choose(item)
+  if (own) {
+    const clear = button('Remove everything', () => { hidePopup(); picker.clear(); revise({ edits: untouched() }) }, 'trash', 'full reset')
+    clear.disabled = !touched(options.edits)
+    popup.append(clear)
+  } else popup.append(button(touched(options.edits) ? 'Reset settings and objects' : 'Reset settings', () => {
+    picker.clear()
+    revise(defaults(item))
+    hidePopup()
+    controls()
+    reset()
   }, 'reset', 'full reset'))
+}
+
+// What can be added to this map. The finished examples only take things that stand on them.
+function shelf() {
+  const medium = mediumOf(item), { style, groups } = kits[medium]
+  const skip = item.whole || ['town', 'chart'].includes(medium) ? [] : ['Ground', 'Rooms', 'Doors']
+  return { style, groups: Object.entries(groups).filter(([group]) => !skip.includes(group)).map(([group, tools]) => [group, Object.entries(tools).filter(([, tool]) => !(tool.bare && options.style === 'ink'))]) }
+}
+function addMenu() {
+  const { style, groups } = shelf(), box = make('label', 'search'), input = make('input'), shelves = make('div', 'shelves')
+  Object.assign(input, { type: 'search', placeholder: 'Find something to add', autocomplete: 'off' })
+  input.setAttribute('aria-label', 'Find something to add')
+  box.append(icon('search'), input)
+  const pictured = sample => {
+    const [method, detail] = sample.split(' ').at(-1) === sample ? sample.split(':') : sample.slice(sample.indexOf(' ') + 1).split(':'), named = /^(paint|ink|atlas|town) /.exec(sample)?.[1] ?? style
+    const same = elements?.filter(el => el.method === method && (el.detail ?? '') === (detail ?? '')) ?? []
+    return same.find(el => el.style === named) ?? same.find(el => el.style === 'paint')
+  }
+  function fill() {
+    const query = input.value.toLowerCase().trim()
+    shelves.replaceChildren()
+    for (const [group, tools] of groups) {
+      const found = tools.filter(([, tool]) => (tool.label + ' ' + group).toLowerCase().includes(query))
+      if (!found.length) continue
+      const grid = make('div', 'palette')
+      for (const [name, { label, sample }] of found) {
+        const entry = pictured(sample), choice = button(label, () => { hidePopup(); picker.start(name) })
+        choice.prepend(entry ? thumbnail(entry) : make('div', 'thumb'))
+        grid.append(choice)
+      }
+      shelves.append(make('h3', '', group), grid)
+    }
+    if (!shelves.children.length) shelves.append(make('p', 'empty', 'Nothing like that.'))
+  }
+  input.oninput = fill
+  input.onkeydown = event => { if (event.key === 'Enter') shelves.querySelector('button')?.click() }
+  fill()
+  popup.append(box, shelves)
+  if (!mobile.matches) input.focus()
 }
 
 const lights = { original:['Original','moon'], day:['Daylight','sun'], dusk:['Dusk','dusk'], night:['Night','moon'], indoors:['Indoors','sun'], dark:['Darkness','moon'] }
@@ -332,14 +503,17 @@ function controls() {
   const tools = $('#tools'), seed = $('#seed')
   tools.replaceChildren()
   seed.replaceChildren()
+  refresh = undefined
   function update(key, value) {
     options[key] = value
     hidePopup()
     controls()
+    if (!item.method) saveSoon()
     render()
   }
   function menu(title, label, glyph, build, id) {
-    const toggle = button(label, () => showPopup(toggle, build, true), glyph, 'cluster')
+    const toggle = button('', () => showPopup(toggle, build, 'menu'), glyph, 'cluster')
+    toggle.append(make('span', '', label))
     toggle.setAttribute('aria-label', title)
     toggle.setAttribute('aria-expanded', false)
     toggle.append(icon('down'))
@@ -358,7 +532,16 @@ function controls() {
     tools.append(button('API details', () => reference(item.method === 'chute' ? 'chute' : item.method + '('), 'book', 'cluster'))
     return
   }
-  if (item.dual) tools.append(choices({ paint: 'Paint', ink: 'Ink' }, options.style, value => update('style', value)))
+  const add = button('', () => showPopup(add, addMenu, 'adding'), 'plus', 'cluster')
+  add.id = 'add'
+  add.append(make('span', '', 'Add'))
+  add.setAttribute('aria-label', 'Add to the map')
+  add.title = 'Add to the map (A)'
+  add.setAttribute('aria-expanded', false)
+  const rub = glyphButton('Eraser (E)', () => picker.start('rubber'), 'eraser')
+  rub.id = 'rub'
+  tools.append(add, rub)
+  if (item.dual) tools.append(choices({ paint: 'Paint', ink: 'Ink' }, options.style, value => update('style', value), { paint: 'paint', ink: 'ink' }))
   if (item.kind !== 'chart') {
     const [label, glyph] = lights[options.light]
     menu('Lighting', label, glyph, () => {
@@ -371,8 +554,12 @@ function controls() {
       }
     }, 'light')
   }
-  if (['cellar','vault'].includes(item.recipe)) {
-    tools.append(button(options.open ? 'Close doors' : 'Open doors', () => update('open', !options.open), 'door', 'cluster'))
+  if (['cellar','vault'].includes(item.recipe) || item.base === 'blank-plan') {
+    const text = options.open ? 'Close doors' : 'Open doors', doors = button('', () => update('open', !options.open), 'door', 'cluster')
+    doors.id = 'doors'
+    doors.setAttribute('aria-label', text)
+    doors.append(make('span', '', text))
+    tools.append(doors)
   }
   const grid = glyphButton('Grid', () => update('grid', !options.grid), 'grid')
   grid.setAttribute('aria-pressed', options.grid)
@@ -382,25 +569,36 @@ function controls() {
     settings.setAttribute('aria-expanded', false)
     tools.append(settings)
   }
+  let input
   if (item.seed !== null) {
-    const label = make('label', '', 'Seed'), holder = make('div', 'cluster'), input = make('input')
+    const label = make('label', '', 'Seed'), holder = make('div', 'cluster')
     label.htmlFor = 'number'
-    Object.assign(input, { type: 'number', id: 'number', min: 1, max: 99999, step: 1, value: options.seed, inputMode: 'numeric' })
-    input.onchange = () => {
-      input.value = Math.min(99999, Math.max(1, Math.round(input.valueAsNumber || item.seed)))
-      options.seed = input.valueAsNumber
-      render()
-    }
-    input.onkeydown = e => { if (e.key === 'Enter') input.blur() }
-    const dice = glyphButton('Randomize seed', () => update('seed', Math.floor(Math.random() * 99999) + 1), 'dice', 'icon')
-    holder.append(input, dice)
-    seed.append(label, holder)
+    input = count(options.seed, [1, 99999], seed => revise({ seed }))
+    input.id = 'number'
+    const dice = button('', regenerate, 'dice', 'cluster')
+    dice.id = 'regenerate'
+    dice.title = 'Regenerate with a new seed (R)'
+    dice.setAttribute('aria-label', 'Regenerate with a new seed')
+    dice.append(make('span', '', 'Regenerate'))
+    holder.append(input)
+    seed.append(label, holder, dice)
   }
+  const steps = make('div', 'cluster'), back = glyphButton('Undo', undo, 'undo', 'icon'), forward = glyphButton('Redo', redo, 'redo', 'icon')
+  back.id = 'undo'
+  forward.id = 'redo'
+  steps.append(back, forward)
+  seed.append(steps)
+  refresh = () => {
+    if (input) input.value = options.seed
+    back.disabled = !log().past.length
+    forward.disabled = !log().future.length
+  }
+  refresh()
 }
 
 function exportMenu() {
   const { width, height } = $('#picture')
-  const label = $('h1').textContent.toLowerCase().replaceAll(' ', '-').replace(/[^a-z0-9-]/g, '')
+  const label = slug($('h1').textContent)
   const name = label + (!coding && options.seed ? '-' + options.seed : '')
   popup.append(make('h2', '', 'Export image'))
   const formats = choices({ webp:'WebP', png:'PNG' }, format, value => {
@@ -414,13 +612,13 @@ function exportMenu() {
   }
   if (!scales[factor]) factor = 1
   field('Size', select(scales, factor, n => { factor = +n }))
-  const row = field('Quality', slider(quality, 5, 1, n => { quality = n }))
+  const row = field('Quality', slider(quality, { min: 5, unit: '%' }, n => { quality = n }))
   const download = button('', async () => {
     download.disabled = true
     download.textContent = 'Exporting…'
     try {
       const url = await save(name, format, factor, quality / 100)
-      notify('Image ready', url)
+      notify('Image ready', { text: 'View image', href: url })
       hidePopup()
     } catch (error) {
       notify(error.message)
@@ -481,27 +679,56 @@ function focus() {
   $('#focus').title = active ? 'Exit focus mode (Esc)' : 'Focus mode (F)'
 }
 $('#focus').onclick = focus
+const arrows = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }
 document.onkeydown = event => {
-  if (event.ctrlKey || event.metaKey || event.altKey || $('#docs').open) return
-  const typing = event.target.matches('input,select,textarea')
+  if (document.querySelector('dialog[open]')) return
+  const command = (event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase(), typing = event.target.matches('input:not([type=range],[type=checkbox]),select,textarea')
+  if (['z', 'y'].includes(command) && refresh && !coding && !typing) {
+    event.preventDefault()
+    if (command === 'z' && !event.shiftKey && picker.back()) return
+    command === 'y' || event.shiftKey ? redo() : undo()
+    return
+  }
+  if (event.ctrlKey || event.metaKey || event.altKey) return
   if (event.key === 'Escape') {
-    if (anchor) hidePopup()
+    if (popped()) hidePopup()
     else if (typing) event.target.blur()
+    else if (picker.clear()) return
     else if (document.body.classList.contains('focus')) focus()
     else browse(false)
     return
   }
   if (typing) return
+  const pressing = event.target.matches('button,a,input')
+  if (event.key === ' ' && !pressing && !coding) {
+    event.preventDefault()
+    return panning(true)
+  }
+  if (event.key === 'Enter' && !pressing && picker.finish()) return event.preventDefault()
   if (event.key === '/' && !coding && !document.body.classList.contains('focus')) {
     event.preventDefault()
     if (mobile.matches) browse(true)
     search.focus()
   }
-  if (event.key === 'f' && !document.body.classList.contains('browsing')) focus()
   if (event.key === '0') reset()
   if (['=', '+'].includes(event.key)) $('#plus').click()
   if (event.key === '-') $('#minus').click()
+  if (event.key === 'f' && !document.body.classList.contains('browsing')) focus()
+  if (coding || !refresh || document.body.classList.contains('browsing')) return
+  if (['Delete', 'Backspace'].includes(event.key) && ((event.key === 'Backspace' && picker.back()) || picker.erase())) event.preventDefault()
+  if (arrows[event.key] && !event.target.matches('input') && picker.nudge(...arrows[event.key].map(n => n * (event.shiftKey ? 5 : 1)))) event.preventDefault()
+  if (event.key === '[') picker.turn(-15)
+  if (event.key === ']') picker.turn(15)
+  if (event.key === 'd') picker.duplicate()
+  if (event.key === 'r' && item.seed !== null) regenerate()
+  if (event.key === 'e') { hidePopup(); picker.start('rubber') }
+  if (event.key === 'a' && !document.body.classList.contains('focus')) {
+    event.preventDefault()
+    $('#add').click()
+  }
 }
+document.onkeyup = event => { if (event.key === ' ') panning(false) }
+window.addEventListener('blur', () => panning(false))
 
 $('#reference').disabled = true
 $('.tabs button[data-kind=elements]').disabled = true

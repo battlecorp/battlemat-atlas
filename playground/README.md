@@ -1,37 +1,86 @@
 # Atlas Playground
 
-Run `npm ci` and `npm run playground` from the repository root. The default
-address is [localhost on port 3000](http://127.0.0.1:3000/). Set `PORT` or
-`HOST` to change it. The first build prepares thumbnails, the API index
-and the font data. Restart the command after changing these assets or the HTML.
+Use the playground to edit maps, preview Atlas drawing functions and export
+images. Run these commands from the repository root with Node.js 22 or later.
 
-## Explore
+```sh
+npm ci
+npm run playground
+```
 
-- **Maps** groups the examples by setting. Use the seed field or dice to
-  vary a procedural scene. Try the same camp at night or switch it to Ink.
-  The grid button and map settings apply to the exported image. In the vault,
-  enable wall geometry and open the door to see its segment disappear.
-- **Elements** searches the drawing examples by name, style and variant.
-  Select a background or use transparency for individual props. A map
-  with its own opaque ground keeps that ground.
-- **Reference** searches the signatures and descriptions in the
-  [illustrated reference](../docs/graphics.md). Source links open GitHub.
-- **Export** saves the complete drawing as WebP or PNG. Choose half, original
-  or double size, subject to a 4096 px limit per side. WebP has a quality
-  slider. Zoom and pan affect only the preview. If your browser does not
-  start the download, use **View image** and save the opened image.
+Open [http://127.0.0.1:3000/](http://127.0.0.1:3000/). Set `HOST` or `PORT`
+to change the address. Restart the server after changing the HTML, gallery
+thumbnails, API index or fonts.
 
-Drag to pan, scroll or pinch to zoom, and double-click to zoom in or fit.
-Use `/` to search, `+` and `-` to zoom, `0` to fit, `F` to focus and
-`Esc` to leave focus mode. On narrow screens the menu opens the sidebar.
-The URL identifies the example. Settings and drafts last until reload.
+## Start a map
 
-## Try a drawing
+Choose an example under **Maps** or select **New map**. Set the width and
+height to 10–48 cells each. Start with an empty map or choose a preset.
 
-In **Code**, choose a starting example and click **Run** or press
-Ctrl/⌘ + Enter. The editor makes `paint`, `ink`, `atlas`, `town`, `core`
-and `rng` available. Return a complete SVG to preview and export it.
-Return an array or object to inspect the data instead.
+| Map | Presets | Editing tools |
+| --- | --- | --- |
+| Battle map | Woods or Clearing on supported terrain | Paint trees and rocks with a brush. Switch between Paint and Ink. |
+| Dungeon | A few rooms | Drag to draw rooms and corridors. Click a shared wall to add a door. |
+| Town | Village or Walled town | Draw streets and districts. Select a district building to change its roof, type or name. |
+| Region | Island or Coast | Draw coastlines, mountains and rivers. Add towns and labels. |
+
+## Edit a map
+
+Every example accepts additions. Some also let you edit existing objects,
+such as tents in **Woodland camp** or buildings in **Harrowgate**.
+
+- Choose a tool under **Add**, then click the map to place an object.
+  Choose **Done** or press `Esc` to stop placing objects.
+- Draw a line or area in one stroke, or click each corner and double-click
+  to finish. Drag a corner to move it or a dot between corners to add one.
+- Click an object to select it, then drag to move it. Use the handles to
+  resize or rotate it. Double-click for settings.
+- Drag the **Eraser** over props such as trees and tents. To remove a road,
+  area or room, select it and press `Delete`.
+
+Enter a **Seed** to repeat a layout or choose **Regenerate** for a new seed.
+Use **Pin** to keep a generated object in place or preserve the layout of a
+forest or district. Deleted objects can reappear when you regenerate.
+
+## Save and export
+
+The browser saves new maps under **Your maps** and marks changed examples
+as **Edited**. Clearing site data removes both. A link identifies the map
+but carries none of your edits.
+
+- **Map menu → Save as a file** downloads an editable `.atlas.json` file.
+  Choose **Open file** or drop the file on the page to reopen it.
+- **Export** downloads the full drawing as WebP or PNG. The image includes
+  the visible grid and lighting. Pan and zoom affect only the preview.
+  Choose 0.5×, 1× or 2× up to 4096 pixels per side. If the download fails
+  to start, use **View image**.
+
+## Shortcuts
+
+Drag to pan and scroll or pinch to zoom. Hold `Space` while dragging to pan
+with a drawing tool active.
+
+| Key | Action |
+| --- | --- |
+| `/` | Search maps or elements |
+| `+`, `-`, `0` | Zoom in, zoom out, fit |
+| `F`, `Esc` | Toggle focus mode, dismiss the active tool or exit focus mode |
+| `A`, `E`, `R` | Add, erase, regenerate |
+| `D`, `Delete` | Duplicate or delete the selection |
+| `[`, `]` | Rotate by 15° |
+| Arrow keys | Move the selection. Hold `Shift` for larger steps. |
+| `Enter`, `Backspace` | Finish a shape or remove its last corner |
+| Ctrl/⌘ + Z, Ctrl/⌘ + Shift + Z | Undo or redo layout and object edits |
+
+## Try the drawing API
+
+Search **Elements** by name, style or variant. For individual props, choose
+a background or transparency. **Reference** searches the function signatures
+and descriptions in the [illustrated reference](../docs/graphics.md).
+
+In **Code**, edit an example and click **Run** or press Ctrl/⌘ + Enter.
+The editor provides `paint`, `ink`, `atlas`, `town`, `core` and `rng`.
+Return a complete SVG to preview and export it, or return data to inspect it.
 
 ```js
 const r = rng(42)
@@ -41,20 +90,21 @@ return paint.fieldMap({
 })
 ```
 
-Run only code you trust. Each click runs the draft in a temporary worker
-inside a sandboxed frame with an opaque origin and a policy that blocks
-network requests. The frame is discarded after a result or a ten-second
-timeout. Expensive drawings can still use substantial memory. The app
-never loads code from a URL parameter or uploads the drawing.
+Reloading clears code drafts and element backgrounds. Run only code you
+trust. Each run uses a sandboxed worker with a ten-second timeout. Large
+drawings can still use substantial memory.
 
-## Static deployment
+## Build and test
 
-Run `npm run build:playground` and serve the contents of `playground/dist/`
-over HTTP or HTTPS. All app URLs are relative, so subdirectories work.
-Keep the font licences and library licence with the build. The site needs
-module workers, Blob URLs and Canvas. A host policy that blocks workers or
-sandboxed scripts can prevent the editor from running.
+Run `npm run build:playground` and serve `playground/dist/` over HTTP or HTTPS,
+including the library and font licences. The site supports subdirectories
+and requires module workers, Blob URLs and Canvas. The code editor also
+needs permission to run sandboxed scripts.
 
-Run `npx playwright install --only-shell chromium firefox webkit` and
-`npm run test:playground` to exercise the app and verify both downloads.
-On Linux, add `--with-deps` to the Playwright installation if needed.
+Run the browser tests from the repository root. On Linux, add `--with-deps`
+to the install command if needed.
+
+```sh
+npx playwright install --only-shell chromium firefox webkit
+npm run test:playground
+```

@@ -27,6 +27,11 @@
       <button data-kind="elements" data-icon="shapes" aria-pressed="false">Elements</button>
     </div>
     <label class="search" data-icon="search"><input type="search" id="search" placeholder="Search maps" aria-label="Search maps" autocomplete="off"><kbd>/</kbd></label>
+    <div id="own">
+      <button id="new" data-icon="plus">New map</button>
+      <button id="open" data-icon="file">Open file</button>
+      <input id="file" type="file" accept=".json,application/json" hidden>
+    </div>
     <nav id="entries" aria-label="Examples"></nav>
   </aside>
 
@@ -45,14 +50,16 @@
 
   <main>
     <div class="topbar">
-      <div class="heading"><h1></h1><div id="meta"></div></div>
+      <div class="heading"><div class="title"><h1></h1><button id="more" class="icon" data-icon="more" aria-label="Map menu" title="Map menu" aria-expanded="false"></button></div><div id="meta"></div></div>
       <div class="tools" id="tools"></div>
     </div>
-    <div id="stage" tabindex="0" aria-label="Map viewer. Drag to pan and scroll to zoom. Press zero to fit.">
+    <div id="stage" tabindex="0" aria-label="Map. Drag to pan and scroll to zoom. Press zero to fit. Click an object to change it.">
       <canvas id="picture" hidden></canvas>
+      <svg id="overlay" aria-hidden="true"></svg>
       <pre id="result" tabindex="0" hidden></pre>
+      <div id="pick" role="status" hidden></div>
       <div id="progress" role="status"><i></i><span>Drawing map…</span></div>
-      <div id="error" hidden role="alert"><span></span><button id="retry">Try again</button></div>
+      <div id="error" hidden role="alert"><span></span><div class="row"><button id="retry">Try again</button><button id="revert">Undo</button></div></div>
     </div>
     <div class="bottom">
       <div id="seed"></div>
@@ -70,6 +77,7 @@
   </main>
 
   <div id="popup" hidden></div>
+  <dialog id="create" aria-label="New map"></dialog>
   <dialog id="docs" aria-labelledby="docTitle">
     <div class="row"><h2 id="docTitle">API reference</h2><button id="close" class="icon" data-icon="close" aria-label="Close"></button></div>
     <label class="search" data-icon="search"><input id="find" type="search" aria-label="Search the API" placeholder="Search drawing and geometry functions" autocomplete="off"></label>
