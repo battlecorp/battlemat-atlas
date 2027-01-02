@@ -1,77 +1,7 @@
-const examples = {
-  'Forest clearing': `// Available: paint, ink, atlas, town,
-// core and rng. Return SVG or data.
-const r = rng(18)
-const trees = [
-  [2, 2], [5, 1], [9, 2],
-  [1, 5], [4, 7], [10, 6],
-]
-
-return paint.fieldMap({
-  cols: 12, rows: 8,
-  ground: 'grass',
-  body: trees.map(([x, y]) =>
-    paint.tree(x, y, 1.5, r)
-  ).join('') +
-    paint.boulder(6, 4, 1, r),
-})`,
-  'Dungeon': `const draft = ink.floorPlan(14, 10)
-draft.room('hall', 1, 'Hall', 'A',
-  [[2, 2, 5, 6]])
-draft.room('den', 2, 'Den', 'A',
-  [[7, 2, 5, 6]])
-draft.door('v', 7, 4, 2)
-const plan = draft.finish()
-const shapes = ink.outlines(plan)
-
-return ink.sheet({
-  plan, shapes, grid: true,
-  furniture: () => ({
-    over: ink.table(4, 4, 2, 1)
-  }),
-})`,
-  'Coastal atlas': `const land = atlas.coast([
-  [-2, -2], [17, -2], [14, 6],
-  [10, 10], [-2, 12]
-])
-return atlas.chart({
-  cols: 22, rows: 14,
-  parts: [
-    atlas.sea([land]),
-    atlas.range([[3, 3], [9, 6]]),
-    atlas.label('The Grey Sea',
-      [16, 10], { kind: 'sea' }),
-    atlas.ship(17, 7),
-    atlas.rose(4, 9),
-  ],
-})`,
-  'Town district': `const boundary = [
-  [2, 2], [20, 2], [20, 13], [2, 13]
-]
-const homes = town.district(boundary, {
-  seed: 42, density: 0.8,
-  streets: 'medieval',
-})
-return town.townMap({
-  cols: 22, rows: 15,
-  parts: [homes],
-})`,
-  'Core geometry': `// Inspect the resolved layout as data.
-const area = core.blob(
-  9, 6, 7, 5, { seed: 3 }
-)
-const camp = core.campOf(area, {
-  style: 'bandits',
-  seed: 6,
-})
-
-return {
-  hearth: camp.hearth,
-  tents: camp.things
-    .filter(t => t.kind === 'tent')
-    .map(({ x, y }) => [x, y]),
-}`,
-}
+// The code of what is on the screen. It follows the map for as long as it is left as it was,
+// and a version of one's own is run in a sandbox.
+import { lines } from './tokens.mjs'
+import { $, make } from './ui.mjs'
 
 // This function is the entire script of an opaque-origin sandbox. It creates
 // one worker with no network access. No part of the draft is parsed as HTML.
@@ -103,7 +33,7 @@ export async function execute(code) {
       port1.onmessage = ({ data }) => {
         if (typeof data?.error === 'string') reject(new Error(data.error))
         else if (typeof data?.text === 'string') resolve({ text: data.text })
-        else if (typeof data?.svg === 'string') resolve({ svg: data.svg })
+        else if (typeof data?.svg === 'string') resolve({ svg: data.svg, loose: data.loose === true })
         else reject(new Error('Return an Atlas drawing or data.'))
       }
       frame.onload = () => frame.contentWindow.postMessage({ script, fonts }, '*', [port2])
@@ -116,26 +46,130 @@ export async function execute(code) {
   }
 }
 
-export function editor(run) {
-  const recipe = document.querySelector('#recipe'), source = document.querySelector('#source')
-  const drafts = { ...examples }
-  for (const name in drafts) recipe.add(new Option(name))
-  source.value = drafts[recipe.value]
-  source.oninput = () => { drafts[recipe.value] = source.value }
-  recipe.onchange = () => { source.value = drafts[recipe.value] }
-  document.querySelector('#restore').onclick = () => {
-    source.value = drafts[recipe.value] = examples[recipe.value]
+// The text that is typed has no colour. What is seen of it is a copy that lies behind it,
+// in which only the lines that changed are written anew. A very long one is left plain.
+const longest = 150000
+function copy(source) {
+  const mirror = $('#mirror')
+  let rows = [], top, rest = 0
+  // The line at the top stays there when the pane is made wider or narrower.
+  function hold() {
+    let low = 0, high = rows.length - 1
+    while (low < high) {
+      const middle = (low + high + 1) >> 1
+      if (rows[middle].node.offsetTop <= source.scrollTop) low = middle
+      else high = middle - 1
+    }
+    top = rows[low]?.node
+    rest = top ? source.scrollTop - top.offsetTop : 0
   }
+  function follow() {
+    mirror.scrollTop = source.scrollTop
+    hold()
+  }
+  let width
+  new ResizeObserver(() => {
+    if (source.clientWidth === width || !source.clientWidth) return
+    width = source.clientWidth
+    if (top?.isConnected && source.scrollTop) source.scrollTop = top.offsetTop + rest
+    mirror.scrollTop = source.scrollTop
+  }).observe(source)
+  source.onscroll = follow
+  // before is what the text was, if the lines that were not in it are to light up for a moment.
+  return function draw(before) {
+    const text = source.value, plain = text.length > longest, old = before !== undefined && new Set(before.split('\n')), fresh = []
+    source.classList.toggle('plain', plain)
+    const now = plain ? [] : lines(text).map(parts => ({ parts, key: parts.join('\n') }))
+    let start = 0, end = 0
+    while (start < Math.min(rows.length, now.length) && rows[start].key === now[start].key) start++
+    while (end < Math.min(rows.length, now.length) - start && rows.at(-1 - end).key === now.at(-1 - end).key) end++
+    const gone = rows.slice(start, rows.length - end), put = now.slice(start, now.length - end)
+    for (const row of put) {
+      const line = row.parts.map(([, part]) => part).join(''), lit = old && line.trim() && !old.has(line)
+      row.node = make(lit ? 'mark' : 'span')
+      row.node.append(...row.parts.map(([kind, part]) => kind ? make('i', kind, part) : part), '\n')
+      if (lit) fresh.push(row.node)
+    }
+    const after = rows[rows.length - end]?.node ?? null, fragment = document.createDocumentFragment()
+    fragment.append(...put.map(({ node }) => node))
+    for (const { node } of gone) node.remove()
+    mirror.insertBefore(fragment, after)
+    rows = [...rows.slice(0, start), ...put, ...rows.slice(rows.length - end)]
+    const { scrollTop, clientHeight } = source, last = fresh.at(-1)
+    if (last && !fresh.some(one => one.offsetTop >= scrollTop && one.offsetTop + 20 < scrollTop + clientHeight)) source.scrollTop = last.offsetTop - clientHeight / 2
+    follow()
+  }
+}
+
+// run draws some code, and changed is told when the code becomes one's own or goes back to
+// what the map has.
+export function editor({ run, changed }) {
+  const source = $('#source'), swap = $('#swap'), drafts = new Map(), draw = copy(source)
+  let id, code = '', own = false, what = 'map'
+  function state() {
+    $('#script h2').textContent = own ? 'Your version' : 'Code'
+    $('#script p').textContent = own ? `Run it to draw it. The ${what} stays as it is.` : what === 'map' ? 'Follows every change on the map' : 'The call that drew this'
+    swap.hidden = !own && !drafts.has(id)
+    swap.textContent = own ? 'Back to the ' + what : 'Your version'
+    $('#run').disabled = !own
+  }
+  function become(mine, text) {
+    own = mine
+    if (source.value !== text) source.value = text
+    draw()
+    state()
+    changed(own)
+  }
+  const back = () => become(false, code)
+  source.oninput = () => {
+    const mine = source.value !== code
+    if (mine) drafts.set(id, source.value)
+    else drafts.delete(id)
+    if (mine !== own) become(mine, source.value)
+    else draw()
+  }
+  swap.onclick = () => {
+    if (own) return back()
+    become(true, drafts.get(id))
+    run(source.value)
+  }
+  const start = () => { if (own) run(source.value) }
   source.onkeydown = e => {
     if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
       e.preventDefault()
-      run(source.value)
+      start()
     }
-    if (e.key === 'Tab' && !e.shiftKey) {
+    if (e.key === 'Tab' && !e.shiftKey && !source.readOnly) {
       e.preventDefault()
       source.setRangeText('  ', source.selectionStart, source.selectionEnd, 'end')
       source.oninput()
     }
   }
-  document.querySelector('#run').onclick = () => run(source.value)
+  $('#run').onclick = start
+  state()
+  return {
+    get own() { return own },
+    back,
+    // The code of a map, or of an element, as it is now.
+    show(map, text, kind = 'map') {
+      if (own || (map === id && text === code)) return
+      const before = map === id ? code : undefined, { scrollTop } = source
+      id = map
+      what = kind
+      code = source.value = text
+      source.readOnly = false
+      source.scrollTop = before === undefined ? 0 : scrollTop
+      draw(before)
+      state()
+    },
+    // On to another map, or away. What was written for this one is kept until then.
+    leave() {
+      own = false
+      source.readOnly = true
+      source.value = code = ''
+      id = undefined
+      draw()
+      state()
+    },
+  }
 }

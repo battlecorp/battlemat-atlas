@@ -2,9 +2,11 @@ import * as paint from '@battlecorp/battlemat-atlas/paint'
 import * as ink from '@battlecorp/battlemat-atlas/ink'
 import { AMBIENT, BIOMES, clearingOf, lightsOf, shadowsOf, woodsOf } from '@battlecorp/battlemat-atlas/core'
 import { outlaws, shrine, divide } from '../examples/layouts.mjs'
-import { edited, flatten, untouched } from './edit.mjs'
+import { edited, flatten, real, untouched } from './edit.mjs'
 import { mediumOf } from './kits.mjs'
-import { planOf } from './dungeon.mjs'
+import { gapFor, planOf } from './dungeon.mjs'
+import { plain } from './lettering.mjs'
+import { add, gridLines, specimen, wallLines } from './marks.mjs'
 
 // Ground of one's own, bare or with the growth of its kind of country.
 function open({ cols, rows, biome, growth, density, seed, keep }) {
@@ -44,26 +46,13 @@ async function layout({ kind, recipe }, options) {
 }
 
 // Labels are lettered by each style in its own way.
-const plain = words => String(words ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
 const spoken = (things, style) => things.map(one => one.kind !== 'label' ? one : {
   svg: style === 'paint' ? paint.label(one.x, one.y, plain(one.text), { size: one.size, rotate: one.turn ?? 0 }) : ink.text(one.x, one.y, plain(one.text), { size: one.size, turn: one.turn ?? 0, halo: true }),
   layer: 'high', x: one.x, y: one.y,
 })
 
-const add = (svg, layer) => svg.replace('</svg>', () => layer + '</svg>')
-function gridLines(cols, rows, cell) {
-  let lines = ''
-  for (let i = 1; i < cols; i++) lines += `M${i * cell} 0v${rows * cell}`
-  for (let i = 1; i < rows; i++) lines += `M0 ${i * cell}h${cols * cell}`
-  return `<path d="${lines}" stroke="black" stroke-width="2.6" opacity=".32"/><path d="${lines}" stroke="white" opacity=".52"/>`
-}
-
-function wallLines(walls) {
-  return walls.map(({ start, end, kind }) => {
-    const color = ['wall', 'jamb'].includes(kind) ? '#d14532' : '#138f83'
-    return `<path d="M${start.x * ink.CELL} ${start.y * ink.CELL} L${end.x * ink.CELL} ${end.y * ink.CELL}" stroke="${color}" stroke-width="4" stroke-linecap="round"/>`
-  }).join('')
-}
+// What a map is headed with, where it says nothing itself.
+export const headings = { camp: "Gallows' Rest", pass: 'The Crow Stair', temple: 'The Green Shrine' }
 
 export async function drawMap(item, options) {
   const { style, light, grid, title, aged, frame, vignette, ground } = options, medium = mediumOf(item)
@@ -77,12 +66,10 @@ export async function drawMap(item, options) {
   const { layouts } = base
   const cell = style === 'paint' ? paint.CELL : ink.CELL
   let lighting, svg, walls, failed = 0, picked = things
-  const burning = medium === 'field' || medium === 'plan' ? lightsOf(...(layouts ?? [edits.placed])) : undefined
-  if (light === 'original') lighting = base.lighting && added.length ? { ...base.lighting, lights: [...base.lighting.lights ?? [], ...burning.lights] } : base.lighting
-  else if (light !== 'day') {
-    const sources = layouts ? burning : { ...base.lighting, lights: [...base.lighting?.lights ?? [], ...burning?.lights ?? []], stands: [...base.lighting?.stands ?? [], ...burning?.stands ?? []] }
-    lighting = { ...sources, ambient: light }
-  }
+  const burning = medium === 'field' || medium === 'plan' ? lightsOf(...(layouts ?? [edits.placed.map(one => real(one))])) : undefined
+  const sources = layouts ? burning : { ...base.lighting, lights: [...base.lighting?.lights ?? [], ...burning?.lights ?? []], stands: [...base.lighting?.stands ?? [], ...burning?.stands ?? []] }
+  if (light === 'original') lighting = base.lighting && added.length ? sources : base.lighting
+  else if (light !== 'day') lighting = { ...sources, ambient: light }
   if (style === 'atlas' || style === 'town') {
     const sheet = { ...base, aged, frame: frame === 'original' ? base.frame : frame === 'none' ? false : frame }
     if (style === 'atlas') {
@@ -107,8 +94,8 @@ export async function drawMap(item, options) {
     svg = ink.sheet({
       plan: options.open ? { ...plan, doors: [] } : plan, shapes, labels, grid, border: options.border, numbers: options.numbers, lighting,
       furniture: () => ({ under: inside.ground, over: inside.low + inside.high }), fonts: ['fell', 'sc', 'title'],
-      clearings: heading ? [{ x: cols / 2 - heading.length * 0.32 - 0.6, y: 0, w: heading.length * 0.64 + 1.2, h: 2.4 }] : [],
-      margins: () => names.map(({ words, x, y, wide }) => ink.text(x, y, plain(words), { size: Math.max(0.34, Math.min(0.66, wide / words.length / 0.42)), italic: true, halo: true })).join('')
+      clearings: heading ? gapFor(heading, cols) : [],
+      margins: () => names.map(({ words, x, y, size }) => ink.text(x, y, plain(words), { size, italic: true, halo: true })).join('')
         + (heading ? ink.text(cols / 2, 1.95, plain(heading), { font: 'title', size: 1, halo: true }) : ''),
     })
   } else if (item.recipe === 'vault') {
@@ -129,8 +116,7 @@ export async function drawMap(item, options) {
   } else {
     const shaded = light === 'dusk' && layouts ? [...layouts, shadowsOf(layouts, AMBIENT.dusk)] : layouts
     const body = shaded ? String(paint.scene(...shaded)) : base.body + (added.length ? paint.scene(...added) : '')
-    const heading = { camp: "Gallows' Rest", pass: 'The Crow Stair', temple: 'The Green Shrine', own: plain(item.name) }
-    svg = paint.fieldMap({ ...base, body, lighting, vignette, title: title ? base.title || heading[item.recipe] : '' })
+    svg = paint.fieldMap({ ...base, body, lighting, vignette, title: title ? base.title || (item.recipe === 'own' ? plain(item.name) : headings[item.recipe]) : '' })
   }
   // A few finished sheets have no place to put more on, and it goes over them.
   if (added.length && medium !== 'town' && medium !== 'chart' && style === 'ink' && item.recipe !== 'own') svg = add(svg, String(ink.scene(...added)))
@@ -140,13 +126,11 @@ export async function drawMap(item, options) {
 }
 
 // Draw each sample with the same definitions as the illustrated reference.
-// Fragments have no fixed origin, so the window measures their painted group.
 let collection
 export async function drawElement({ section, index }) {
   collection ??= (await import('../examples/samples.mjs')).samples()
   const { body, svg, crop, style, afloat } = collection[section][index]
-  const fonts = body?.includes('<text') && style !== 'paint' ? ink.fontFaces(Object.keys(ink.FACES)) : ''
-  const picture = svg ?? paint.svg(4, 3, fonts + '<g id="specimen">' + body + '</g>')
+  const picture = svg ?? specimen(body)
   const paper = { paint: '#485f57', ink: '#f0e3c4', atlas: '#f2e8cf', town: '#cdd0a0' }
   return { svg: picture, crop, measure: !svg, paper: afloat ? paper.ink : paper[style] }
 }

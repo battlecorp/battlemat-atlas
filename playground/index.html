@@ -4,19 +4,19 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#191a1e">
-  <title>Atlas Playground</title>
+  <title>Battlemat Atlas</title>
   <link rel="icon" href="./mark.svg">
   <link rel="stylesheet" href="./main.css">
   <script type="module" src="./main.js"></script>
 </head>
 <body>
   <header>
-    <button id="browse" class="icon" aria-label="Browse maps and elements" data-icon="menu" aria-expanded="false" aria-controls="sidebar"></button>
-    <div class="brand"><img src="mark.svg" alt="" width="35" height="35">Atlas <span>Playground</span></div>
+    <button id="browse" class="icon" aria-label="Maps and elements" title="Maps and elements (M)" data-icon="menu" aria-expanded="true" aria-controls="sidebar"></button>
+    <div class="brand"><img src="mark.svg" alt="" width="35" height="35">Battlemat Atlas</div>
     <div class="actions">
-      <button id="code" aria-label="Code editor" data-icon="code" aria-pressed="false"><span>Code</span></button>
+      <button id="code" aria-controls="editor" aria-label="Code editor" title="Code for what is on the screen" data-icon="code" aria-pressed="false"><span>Code</span></button>
       <button id="reference" aria-label="API reference" data-icon="book"><span>Reference</span></button>
-      <button id="export" class="primary" data-icon="download" aria-expanded="false" disabled>Export<i data-icon="down"></i></button>
+      <button id="export" class="primary" data-icon="download" aria-label="Export" aria-expanded="false" disabled><span>Export</span><i data-icon="down"></i></button>
     </div>
   </header>
 
@@ -36,16 +36,14 @@
   </aside>
 
   <aside id="editor" aria-label="Code editor">
-    <div class="row">
-      <select id="recipe" aria-label="Code example"></select>
-      <button id="restore" class="icon" aria-label="Restore example" title="Restore example" data-icon="reset"></button>
-    </div>
-    <textarea id="source" aria-label="Drawing code" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+    <div class="row" id="script"><div><h2>Code</h2><p role="status"></p></div><button id="swap" hidden></button></div>
+    <div id="lines"><pre id="mirror" aria-hidden="true"></pre><textarea id="source" aria-label="Code for what is on the screen" spellcheck="false" autocapitalize="off" autocomplete="off" readonly></textarea></div>
     <div id="feedback" role="alert" hidden></div>
     <div class="row">
       <span>Ctrl / ⌘ + Enter</span>
-      <button id="run" class="primary" data-icon="run">Run</button>
+      <button id="run" class="primary" data-icon="run" disabled>Run</button>
     </div>
+    <div id="divider" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Width of the code" aria-controls="editor" aria-valuemin="0" aria-valuemax="100" aria-valuenow="31" title="Drag to resize, double-click to reset"></div>
   </aside>
 
   <main>
@@ -75,6 +73,11 @@
       </div>
     </div>
   </main>
+
+  <aside id="pane" aria-label="Add to the map">
+    <div class="row"><div><h2>Add to map</h2><p>Click, or drag onto the map</p></div><button id="fold" class="icon" data-icon="fold" aria-label="Hide this pane" title="Hide this pane"></button></div>
+    <div id="shelves"></div>
+  </aside>
 
   <div id="popup" hidden></div>
   <dialog id="create" aria-label="New map"></dialog>

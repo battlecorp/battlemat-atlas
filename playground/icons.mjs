@@ -24,6 +24,7 @@ const paths = {
   trash: 'M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6m4-6v6',
   pin: 'M9 3h6l-1 6 4 4v2H6v-2l4-4zM12 15v6', copy: 'M9 9h11v11H9zM15 9V4H4v11h5', cut: 'M4 20 12 5l8 15M9 5a3 3 0 1 0 6 0 3 3 0 1 0-6 0M3 3l18 18',
   file: 'M6 3h8l5 5v13H6zM14 3v5h5', more: 'M5 12h.1m6.9 0h.1m6.9 0h.1', save: 'M5 3h11l4 4v14H4V4q0-1 1-1zm3 0v5h7V3M8 21v-7h8v7',
+  fold: 'M5 4h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V6q0-2 2-2zM15 4v16M8 9l3 3-3 3',
   eraser: 'M8 20 3 15 14 4l7 7-9 9zM20 20H8M9 9l7 7',
   door: 'M3 21h18M5 21V4h12v17M5 4l9-2v20l-9-1m6-9h.1',
   code: 'M7 7l-5 5 5 5M17 7l5 5-5 5M14 4l-4 16',

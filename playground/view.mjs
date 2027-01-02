@@ -34,11 +34,29 @@ async function measure(svg) {
   }
 }
 
-export async function prepare({ svg, measure: fragment, crop, paper }, background) {
-  const box = crop ?? (fragment ? await measure(svg) : svg.match(/viewBox="([^"]+)"/)?.[1].split(/\s+/).map(Number))
+// What someone's own code draws is only ever used as an image, and the edges of a piece of
+// it are found among its pixels: roughly at first, and then from nearby.
+async function edges(svg) {
+  const size = 600, body = svg.slice(svg.indexOf('>') + 1)
+  let [x, y, span] = [-4000, -4000, 8000]
+  for (let i = 0; i < 2; i++) {
+    const { data } = (await raster({ viewBox: `${x} ${y} ${span} ${span}`, body }, size, size)).getContext('2d').getImageData(0, 0, size, size), k = span / size
+    let [l, t, r, b] = [size, size, 0, 0]
+    for (let v = 0; v < size; v++) for (let u = 0; u < size; u++) if (data[(v * size + u) * 4 + 3]) { l = Math.min(l, u); t = Math.min(t, v); r = Math.max(r, u + 1); b = Math.max(b, v + 1) }
+    if (l >= r) throw new Error('This drawing has no visible area.')
+    const [w, h] = [(r - l) * k, (b - t) * k], pad = i ? Math.max(6, Math.max(w, h) * 0.16) : k * 2
+    x += l * k - pad
+    y += t * k - pad
+    if (i) return [x, y, w + pad * 2, h + pad * 2]
+    span = Math.max(w, h) + pad * 2
+  }
+}
+
+export async function prepare({ svg, measure: fragment, loose, crop, paper }, background) {
+  const box = crop ?? (loose ? await edges(svg) : fragment ? await measure(svg) : svg.match(/viewBox="([^"]+)"/)?.[1].split(/\s+/).map(Number))
   if (!box || box.length !== 4 || !box.every(Number.isFinite)) throw new Error('Return a complete Atlas SVG with a viewBox.')
   const [x, y, w, h] = box
-  const scale = fragment || crop ? 1024 / Math.max(w, h) : Math.min(1, 4096 / Math.max(w, h))
+  const scale = fragment || loose || crop ? 1024 / Math.max(w, h) : Math.min(1, 4096 / Math.max(w, h))
   const width = Math.round(w * scale), height = Math.round(h * scale)
   if (width < 1 || height < 1) throw new Error('This drawing has no visible area.')
   const fill = { original: paper, paper: '#f1e4c9', slate: '#353941', white: '#fff' }[background]
@@ -164,6 +182,13 @@ export function miniature(width, height) {
 function place(e) {
   const r = canvas.getBoundingClientRect()
   return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]
+}
+
+// The same for a pointer that comes from elsewhere, or nothing while it is not over the map's
+// own part of the page.
+export function over(e) {
+  const r = stage.getBoundingClientRect()
+  if (e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom) return place(e)
 }
 
 const points = new Map()

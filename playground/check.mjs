@@ -6,6 +6,8 @@ import { build } from './build.mjs'
 
 async function drawing(page) {
   await page.waitForSelector('#progress', { state: 'hidden' })
+  // A change to what is on the screen is drawn without a word, if it is quick.
+  await page.waitForFunction(() => !document.querySelector('#export').disabled || ['#error', '#feedback'].some(id => !document.querySelector(id).hidden))
   for (const id of ['#error', '#feedback']) {
     if (await page.isVisible(id)) throw new Error(await page.textContent(id))
   }
@@ -68,9 +70,10 @@ async function spot(page, x, y, cols = 22, rows = 15) {
   const r = await page.locator('#picture').boundingBox()
   return [r.x + x / cols * r.width, r.y + y / rows * r.height]
 }
+const tile = (page, name) => page.locator('.tile:visible').filter({ has: page.getByText(name, { exact: true }) })
 async function add(page, name) {
-  await page.click('#add')
-  await page.locator('#popup').getByRole('button', { name, exact: true }).first().click()
+  if (await page.isVisible('#add')) await page.click('#add')
+  await tile(page, name).click()
 }
 async function drag(page, ...places) {
   await page.mouse.move(...places[0])
@@ -101,6 +104,58 @@ async function edit(page) {
   }
   assert.equal(await image(page), plain)
   assert.ok(await page.isDisabled('#undo'))
+  await palette(page)
+}
+
+// The pane beside the map: drag something out of it, put a tool down again, find one by its
+// name, and fold the pane away. A smaller window has the Add button in its place.
+async function palette(page) {
+  const plain = await image(page)
+  assert.ok(await page.isVisible('#pane') && !await page.locator('#add').count())
+  await tile(page, 'Tent').scrollIntoViewIfNeeded()
+  const at = await tile(page, 'Tent').boundingBox()
+  await drag(page, [at.x + 20, at.y + 20], await spot(page, 8, 12.4))
+  assert.match(await page.textContent('#pick'), /Tent/)
+  assert.notEqual(await image(page), plain)
+  await page.click('#pick button[title=Settings]')
+  assert.match(await page.textContent('#popup'), /Canvas/)
+  await page.keyboard.press('Escape')
+  await page.keyboard.press('Delete')
+  assert.equal(await image(page), plain)
+
+  await tile(page, 'Crate').click()
+  assert.equal(await tile(page, 'Crate').getAttribute('aria-pressed'), 'true')
+  await tile(page, 'Crate').click()
+  assert.ok(await page.isHidden('#pick'))
+  await page.keyboard.press('a')
+  await page.keyboard.type('camp')
+  assert.ok(await tile(page, 'Campfire').count() && !await tile(page, 'Road').count())
+  await page.fill('#pane input', '')
+  await page.click('#fold')
+  assert.ok(await page.isHidden('#pane'))
+  await page.click('#add')
+  assert.ok(await page.isVisible('#pane'))
+
+  // The list on the left can be put away too, and searching brings it back.
+  const wide = () => page.locator('#stage').evaluate(stage => stage.clientWidth), before = await wide()
+  await page.click('#browse')
+  assert.ok(await page.isHidden('#sidebar') && await page.isVisible('#pane') && await wide() > before + 200)
+  await page.reload()
+  await drawing(page)
+  assert.ok(await page.isHidden('#sidebar'))
+  await page.keyboard.press('/')
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'search')
+  assert.equal(await wide(), before)
+  await page.keyboard.press('Escape')
+
+  await page.setViewportSize({ width: 1100, height: 720 })
+  await page.click('#add')
+  await tile(page, 'Crate').click()
+  assert.ok(await page.isHidden('#pane') && await page.isHidden('#popup'))
+  await page.keyboard.press('Escape')
+  await page.setViewportSize({ width: 1280, height: 720 })
+  await page.waitForSelector('#pane')
+  assert.equal(await image(page), plain)
 }
 
 async function make(page, kind, start) {
@@ -170,6 +225,83 @@ async function draft(page) {
   assert.equal(await image(page), region)
 }
 
+// The code beside a map is that of the map, and follows what is done to it. Run, it draws
+// the same picture.
+async function script(page, url) {
+  const code = () => page.inputValue('#source'), pixels = () => page.evaluate(() => document.querySelector('#picture').toDataURL())
+  await page.goto(url + '#plan-vault')
+  await drawing(page)
+  await page.click('#code')
+  await page.waitForFunction(() => document.querySelector('#source').value.startsWith('// Hidden vault.'))
+  assert.ok(await page.isDisabled('#run'))
+  await page.goto(url + '#scene-camp')
+  await page.waitForFunction(() => document.querySelector('#source').value.startsWith('// Woodland camp.'))
+  await drawing(page)
+  const before = await code()
+  await page.fill('#seed input', '12')
+  await page.press('#seed input', 'Enter')
+  await page.waitForFunction(() => document.querySelector('#source').value.includes('seed: 12,'))
+  await page.click('#undo')
+  await page.waitForFunction(was => document.querySelector('#source').value === was, before)
+  await drawing(page)
+  const map = await pixels()
+  await page.fill('#source', '// Mine\n' + before)
+  await page.click('#run')
+  await drawing(page)
+  assert.match(await page.textContent('#meta'), /^Your version/)
+  assert.ok(await pixels() === map, 'the code draws the same picture')
+  await page.click('#swap')
+  await drawing(page)
+  assert.equal(await code(), before)
+  await coloured(page)
+  await divided(page)
+  // The list of maps takes the place of the code.
+  await page.click('#browse')
+  await drawing(page)
+  assert.ok(await page.isVisible('#sidebar') && await page.isHidden('#editor'))
+  await page.click('#code')
+  await drawing(page)
+  assert.ok(await page.isVisible('#editor') && await page.isHidden('#sidebar'))
+}
+
+// The colours are those of a copy behind the text, which has to lie exactly under it.
+async function coloured(page) {
+  for (const width of [300, 431, 562, 700]) {
+    const [text, copy, high, tall] = await page.evaluate(async width => {
+      document.body.style.setProperty('--code', width + 'px')
+      await new Promise(done => requestAnimationFrame(() => setTimeout(done)))
+      const source = document.querySelector('#source'), mirror = document.querySelector('#mirror')
+      return [source.value, mirror.textContent, source.scrollHeight, mirror.scrollHeight]
+    }, width)
+    assert.equal(copy, text + '\n')
+    assert.equal(tall, high, 'lines break at the same places')
+  }
+  await page.evaluate(() => document.body.style.removeProperty('--code'))
+  assert.equal(await page.textContent('#mirror .library'), 'core')
+}
+
+// The line between the code and the map can be dragged as far as leaves room for both.
+async function divided(page) {
+  const width = id => page.locator(id).evaluate(one => one.offsetWidth)
+  const drag = async by => {
+    const { x, y } = await page.locator('#divider').boundingBox()
+    await page.mouse.move(x + 5, y + 200)
+    await page.mouse.down()
+    await page.mouse.move(x + 5 + by, y + 200, { steps: 4 })
+    await page.mouse.up()
+  }
+  const usual = await width('#editor')
+  await drag(90)
+  assert.equal(await width('#editor'), usual + 90)
+  assert.ok(await page.locator('#source').evaluate(one => one.selectionStart === one.selectionEnd), 'no text is selected on the way')
+  await drag(2000)
+  assert.ok(await width('main') >= 420)
+  await drag(-2000)
+  assert.ok(await width('#editor') >= 280)
+  await page.locator('#divider').dblclick()
+  assert.equal(await width('#editor'), usual)
+}
+
 async function check(page, url) {
   const errors = []
   page.on('pageerror', e => errors.push(e.message))
@@ -183,10 +315,7 @@ async function check(page, url) {
   await download(page, 'PNG', 2)
   await edit(page)
   await draft(page)
-  await page.click('#code')
-  await page.selectOption('#recipe', 'Dungeon')
-  await page.click('#run')
-  assert.deepEqual(await drawing(page), [700, 500])
+  await script(page, url)
   await page.fill('#source', 'return core.box(0, 0, 2, 2)')
   await page.click('#run')
   await page.waitForSelector('#result')
@@ -218,7 +347,7 @@ async function check(page, url) {
   await page.click('[data-kind="maps"]')
   await page.click('[data-id="scene-camp"]')
   assert.deepEqual(await drawing(page), [1540, 1050])
-  for (const width of [360, 375, 390]) {
+  for (const width of [320, 360, 375, 390]) {
     await page.setViewportSize({ width, height: 844 })
     assert.equal(await page.evaluate(() => document.body.scrollWidth), width)
   }

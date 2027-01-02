@@ -53,12 +53,15 @@ export function showPopup(trigger, content, cls = '') {
   if (toggle) return
   anchor = trigger
   anchor.setAttribute('aria-expanded', true)
-  popup.className = cls
+  // The settings of an object take the place of the pane, or else keep to the side, where
+  // they cover less of it.
+  const side = cls === 'inspect', docked = side && $('#pane').offsetWidth > 0
+  popup.className = docked ? 'docked' : cls
   popup.hidden = false
   content()
+  if (docked) return popup.removeAttribute('style')
   const rect = trigger.getBoundingClientRect()
-  // The settings of an object keep to the side, where they cover less of it.
-  const right = cls === 'inspect' && innerWidth > 920 ? innerWidth - 24 : rect.right
+  const right = side && innerWidth > 920 ? innerWidth - 24 : rect.right
   popup.style.left = Math.max(12, Math.min(innerWidth - popup.offsetWidth - 12, right - popup.offsetWidth)) + 'px'
   popup.style.top = Math.max(12, Math.min(rect.bottom + 8, innerHeight - popup.offsetHeight - 12)) + 'px'
 }

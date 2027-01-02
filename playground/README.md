@@ -19,7 +19,7 @@ height to 10–48 cells each. Start with an empty map or choose a preset.
 
 | Map | Presets | Editing tools |
 | --- | --- | --- |
-| Battle map | Woods or Clearing on supported terrain | Paint trees and rocks with a brush. Switch between Paint and Ink. |
+| Scene | Woods or Clearing on supported terrain | Paint trees and rocks with a brush. Switch between Paint and Ink. |
 | Dungeon | A few rooms | Drag to draw rooms and corridors. Click a shared wall to add a door. |
 | Town | Village or Walled town | Draw streets and districts. Select a district building to change its roof, type or name. |
 | Region | Island or Coast | Draw coastlines, mountains and rivers. Add towns and labels. |
@@ -29,8 +29,10 @@ height to 10–48 cells each. Start with an empty map or choose a preset.
 Every example accepts additions. Some also let you edit existing objects,
 such as tents in **Woodland camp** or buildings in **Harrowgate**.
 
-- Choose a tool under **Add**, then click the map to place an object.
-  Choose **Done** or press `Esc` to stop placing objects.
+- Choose a tool in the **Add to map** pane, then click the map to place an
+  object. Choose **Done** or press `Esc` to stop placing objects. With a mouse
+  you can also drag a tool from the pane onto the map. On screens narrower
+  than 1200 pixels, or with the pane hidden, the tools are under **Add**.
 - Draw a line or area in one stroke, or click each corner and double-click
   to finish. Drag a corner to move it or a dot between corners to add one.
 - Click an object to select it, then drag to move it. Use the handles to
@@ -63,9 +65,10 @@ with a drawing tool active.
 | Key | Action |
 | --- | --- |
 | `/` | Search maps or elements |
+| `M` | Show or hide the list of maps and elements, which takes the place of the code |
 | `+`, `-`, `0` | Zoom in, zoom out, fit |
 | `F`, `Esc` | Toggle focus mode, dismiss the active tool or exit focus mode |
-| `A`, `E`, `R` | Add, erase, regenerate |
+| `A`, `E`, `R` | Find a tool to add, erase, regenerate |
 | `D`, `Delete` | Duplicate or delete the selection |
 | `[`, `]` | Rotate by 15° |
 | Arrow keys | Move the selection. Hold `Shift` for larger steps. |
@@ -78,9 +81,23 @@ Search **Elements** by name, style or variant. For individual props, choose
 a background or transparency. **Reference** searches the function signatures
 and descriptions in the [illustrated reference](../docs/graphics.md).
 
-In **Code**, edit an example and click **Run** or press Ctrl/⌘ + Enter.
+**Code** shows the program that draws the map or element on the screen. It
+follows each change you make, and lights up the lines that are new. You can
+go on editing the map beside it. Drag the line between the two to give either
+more room, or move it with the arrow keys; double-click it to put it back.
+The menu button closes the code and opens the list of maps.
+
+To use the program in your own project, put
+`import { atlas, core, ink, paint, rng, town } from '@battlecorp/battlemat-atlas'`
+before it and wrap it in a function.
+
+Change the code and click **Run**, or press Ctrl/⌘ + Enter, to draw your
+version. It is separate from the map, which stays as it was. **Back to the
+map** returns to it, and **Your version** brings your code back.
+
 The editor provides `paint`, `ink`, `atlas`, `town`, `core` and `rng`.
-Return a complete SVG to preview and export it, or return data to inspect it.
+Return an SVG or a piece of one to preview and export it, or return data to
+inspect it.
 
 ```js
 const r = rng(42)
