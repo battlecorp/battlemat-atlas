@@ -15,8 +15,7 @@ import { $, button, choices, count, field, glyphButton, hidePopup, make, notify,
 import { prepare, display, miniature, over, panning, reset, save, saveText } from './view.mjs'
 
 const popup = $('#popup'), search = $('#search'), exportButton = $('#export')
-const worker = new Worker('./worker.js', { type: 'module' })
-let sheet
+let worker, sheet
 const catalog = fetch('./catalog.json').then(response => response.json())
 const mobile = matchMedia('(max-width:920px)')
 let item, options, kind = 'maps', elements, api, revision = 0, pending, busy = false, shown
@@ -213,8 +212,13 @@ async function draw() {
   const current = () => request.id === revision
   try {
     const result = request.code !== undefined ? await execute(request.code) : await new Promise((resolve, reject) => {
+      worker ??= new Worker('./worker.js', { type: 'module' })
       worker.onmessage = event => resolve(event.data)
-      worker.onerror = event => reject(new Error(event.message))
+      worker.onerror = event => {
+        worker.terminate()
+        worker = undefined
+        reject(new Error(event.message || 'Could not load the map renderer.'))
+      }
       worker.postMessage(request)
     })
     if (!current()) return
@@ -413,6 +417,7 @@ function choose(next, navigate = true) {
   browse(false)
   script.leave()
   item = next
+  $('#code').disabled = false
   if (!settings.has(item.id)) settings.set(item.id, defaults(item))
   options = settings.get(item.id)
   const tab = item.method ? 'elements' : 'maps'
@@ -556,6 +561,7 @@ function findTool() {
 
 const lights = { original:['Original','moon'], day:['Daylight','sun'], dusk:['Dusk','dusk'], night:['Night','moon'], indoors:['Indoors','sun'], dark:['Darkness','moon'] }
 function controls() {
+  if (!item) return
   const tools = $('#tools'), seed = $('#seed')
   tools.replaceChildren()
   seed.replaceChildren()
@@ -709,7 +715,7 @@ function showMethods() {
   if (!matches.length) methods.append(make('p', 'empty', 'No matching functions.'))
   for (const { style, signature, source, description } of matches) {
     const article = make('article'), row = make('div', 'row'), link = make('a', '', 'Source')
-    link.href = 'https://github.com/battlecorp/battlemat-atlas/blob/main/src/' + source
+    link.href = $('#repository').href + '/blob/main/src/' + source
     link.target = '_blank'
     link.rel = 'noopener'
     row.append(make('code', '', style.toLowerCase() + '.' + signature), link)
@@ -796,6 +802,7 @@ document.onkeydown = event => {
 document.onkeyup = event => { if (event.key === ' ') panning(false) }
 window.addEventListener('blur', () => panning(false))
 
+$('#code').disabled = true
 $('#reference').disabled = true
 $('.tabs button[data-kind=elements]').disabled = true
 fromURL()
@@ -810,4 +817,11 @@ catalog.then(data => {
     list()
     beside()
   }
-}).catch(() => notify('The element catalog could not be loaded.'))
+}).catch(() => {
+  // A direct element link waits for the catalog. Keep maps usable if it fails.
+  if (!item) {
+    elements = []
+    fromURL()
+  }
+  notify('The element catalog could not be loaded. Reload to try again.')
+})

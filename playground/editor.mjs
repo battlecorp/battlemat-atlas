@@ -16,8 +16,17 @@ function start() {
 }
 
 let assets
+async function asset(path) {
+  const response = await fetch(path)
+  if (!response.ok) throw new Error('Could not load the drawing library. Run again to retry.')
+  return response
+}
 export async function execute(code) {
-  assets ??= Promise.all([fetch('./library.js').then(r => r.text()), fetch('./fonts.json').then(r => r.json())])
+  assets ??= Promise.all([asset('./library.js').then(r => r.text()), asset('./fonts.json').then(r => r.json())])
+    .catch(error => {
+      assets = undefined
+      throw error
+    })
   const [library, fonts] = await assets
   const script = library + '\nself.sketch = async () => {\n' + code + '\n}'
   const frame = document.createElement('iframe')

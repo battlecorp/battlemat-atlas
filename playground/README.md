@@ -118,10 +118,22 @@ including the library and font licences. The site supports subdirectories
 and requires module workers, Blob URLs and Canvas. The code editor also
 needs permission to run sandboxed scripts.
 
-Run the browser tests from the repository root. On Linux, add `--with-deps`
-to the install command if needed.
+Run the browser tests from the repository root. They build the production
+site and serve it under `/battlemat-atlas/` in Chromium, Firefox and WebKit.
+On Linux, add `--with-deps` to the install command if needed.
 
 ```sh
 npx playwright install --only-shell chromium firefox webkit
 npm run test:playground
 ```
+
+## GitHub Pages
+
+Before merging, a repository admin needs to set **Settings → Pages →
+Build and deployment → Source** to **GitHub Actions**. If the
+`github-pages` environment restricts deployment branches, allow `main`.
+
+The [Test and render workflow](../.github/workflows/test.yml) publishes the
+tested `playground/dist/` to [Atlas Playground](https://battlecorp.github.io/battlemat-atlas/)
+after all checks pass on a push to `main`. Pull requests and other branches
+run the tests without publishing. No generated files need to be committed.

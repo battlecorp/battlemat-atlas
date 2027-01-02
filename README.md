@@ -10,8 +10,12 @@ Export WebP in the browser, or use Chromium from Node.js for PNG, JPEG and WebP.
 
 ## Playground
 
-Explore the maps and drawing library in a browser. Run these commands from
-the repository root with Node.js 22 or later, then open the printed address.
+[Open Atlas Playground](https://battlecorp.github.io/battlemat-atlas/) to
+edit a map, draw one from scratch or explore the drawing library. Your maps
+stay in your browser. Use **Save as a file** to keep an editable copy.
+
+To run locally, use Node.js 22 or later from the repository root, then open
+the printed address.
 
 ```sh
 npm ci

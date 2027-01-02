@@ -28,6 +28,7 @@ const paths = {
   eraser: 'M8 20 3 15 14 4l7 7-9 9zM20 20H8M9 9l7 7',
   door: 'M3 21h18M5 21V4h12v17M5 4l9-2v20l-9-1m6-9h.1',
   code: 'M7 7l-5 5 5 5M17 7l5 5-5 5M14 4l-4 16',
+  external: 'M6 18 18 6M6 6h12v12',
   run: 'M6 4v16l13-8z',
 }
 

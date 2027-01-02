@@ -1,8 +1,10 @@
 // Exercise the real app, including the downloaded bytes and the worker boundary.
 import assert from 'node:assert/strict'
-import { readFile } from 'node:fs/promises'
+import { cp, mkdtemp, readFile, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { context } from 'esbuild'
 import { chromium, firefox, webkit } from 'playwright'
-import { build } from './build.mjs'
 
 async function drawing(page) {
   await page.waitForSelector('#progress', { state: 'hidden' })
@@ -221,6 +223,8 @@ async function draft(page) {
   await page.getByRole('button', { name: 'Delete', exact: true }).click()
   await drawing(page)
   await page.setInputFiles('#file', { name: 'region.json', mimeType: 'application/json', buffer: await readFile(file) })
+  // Reading a file is asynchronous. The previous map can still be ready here.
+  await page.getByRole('heading', { name: 'My Region', exact: true }).waitFor()
   await drawing(page)
   assert.equal(await image(page), region)
 }
@@ -305,8 +309,15 @@ async function divided(page) {
 async function check(page, url) {
   const errors = []
   page.on('pageerror', e => errors.push(e.message))
+  page.on('response', response => {
+    if (response.status() >= 400) errors.push(response.status() + ' ' + response.url())
+  })
   await page.goto(url + '#plan-vault')
   assert.deepEqual(await drawing(page), [900, 600])
+  const repository = page.getByRole('link', { name: 'View on GitHub' })
+  assert.ok(await repository.isVisible())
+  assert.equal(await repository.getAttribute('href'), 'https://github.com/battlecorp/battlemat-atlas')
+  assert.equal(await repository.getAttribute('target'), '_blank')
   await page.getByRole('button', { name: 'Open doors' }).click()
   await drawing(page)
   assert.match(await page.textContent('#meta'), /46 walls/)
@@ -344,6 +355,7 @@ async function check(page, url) {
   await page.waitForSelector('#docs', { state: 'hidden' })
   await page.setViewportSize({ width: 390, height: 844 })
   await page.click('#browse')
+  assert.ok(await repository.isVisible())
   await page.click('[data-kind="maps"]')
   await page.click('[data-id="scene-camp"]')
   assert.deepEqual(await drawing(page), [1540, 1050])
@@ -359,18 +371,46 @@ async function check(page, url) {
   assert.deepEqual(errors, [])
 }
 
-const server = await build({ serve: true })
+// A missing asset should not leave the app waiting on a dead worker or a rejected fetch.
+async function recovery(page, url) {
+  const failOnce = path => page.route(url + path, route => route.fulfill({ status: 503, body: 'Unavailable' }), { times: 1 })
+  await failOnce('catalog.json')
+  await failOnce('worker.js')
+  await page.goto(url + '#terrain-0')
+  await page.click('#retry')
+  assert.deepEqual(await drawing(page), [1540, 1050])
+  assert.ok(await page.isVisible('[data-id="plan-vault"]'))
+  await page.click('#code')
+  await page.waitForSelector('#source:not([readonly])')
+  await page.fill('#source', 'return 42')
+  await failOnce('library.js')
+  await page.click('#run')
+  await page.waitForSelector('#feedback')
+  assert.match(await page.textContent('#feedback'), /Run again/)
+  await page.click('#run')
+  await page.waitForSelector('#result')
+  assert.equal(await page.textContent('#result'), '42')
+}
+
+// Serve only the production files, under the same path as the GitHub Pages project.
+const root = await mkdtemp(join(tmpdir(), 'atlas-pages-'))
+const server = await context({})
 try {
+  await cp('playground/dist', join(root, 'battlemat-atlas'), { recursive: true })
+  const { port } = await server.serve({ host: '127.0.0.1', port: 0, servedir: root })
+  const url = `http://127.0.0.1:${port}/battlemat-atlas/`
   for (const engine of [chromium, firefox, webkit]) {
     const browser = await engine.launch({ executablePath: process.env[engine.name().toUpperCase() + '_PATH'] })
     try {
       console.log('Checking', engine.name())
-      await check(await browser.newPage(), server.url)
+      await check(await browser.newPage(), url)
+      if (engine === chromium) await recovery(await browser.newPage(), url)
       console.log('Playground passed in', engine.name(), browser.version())
     } finally {
       await browser.close()
     }
   }
 } finally {
-  await server.close()
+  await server.dispose()
+  await rm(root, { recursive: true, force: true })
 }

@@ -43,6 +43,8 @@ kbd { line-height:17px; border:1px solid #393b40; border-radius:4px; padding:0 5
 .search:focus-within kbd, input:not(:placeholder-shown)+kbd { display:none }
 #entries,#methods { overflow:auto; overscroll-behavior:contain; scrollbar-width:thin; scrollbar-color:#474950 transparent; scrollbar-gutter:stable }
 #entries { padding:0 5px 26px 11px; flex:1 }
+#repository { display:flex; align-items:center; gap:5px; flex:none; padding:11px 20px; border-top:1px solid var(--edge); font-size:13px; color:var(--muted); text-decoration:none }
+#repository:hover,#repository:focus-visible { color:var(--gold); text-decoration:underline; text-underline-offset:3px; outline-offset:-4px }
 #own { display:flex; gap:8px; padding:3px 16px 6px }
 #own button { flex:1; height:34px; padding:0 8px; font-size:13px; background:var(--control); border:1px solid var(--edge) }
 #own button:hover { background:#303339 }
