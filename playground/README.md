@@ -29,8 +29,10 @@ height to 10–48 cells each. Start with an empty map or choose a preset.
 Every example accepts additions. Some also let you edit existing objects,
 such as tents in **Woodland camp** or buildings in **Harrowgate**.
 
-- Choose a tool under **Add**, then click the map to place an object.
-  Choose **Done** or press `Esc` to stop placing objects.
+- Choose a tool in the **Add to map** pane, then click the map to place an
+  object. Choose **Done** or press `Esc` to stop placing objects. With a mouse
+  you can also drag a tool from the pane onto the map. On screens narrower
+  than 1200 pixels, or with the pane hidden, the tools are under **Add**.
 - Draw a line or area in one stroke, or click each corner and double-click
   to finish. Drag a corner to move it or a dot between corners to add one.
 - Click an object to select it, then drag to move it. Use the handles to
@@ -65,7 +67,7 @@ with a drawing tool active.
 | `/` | Search maps or elements |
 | `+`, `-`, `0` | Zoom in, zoom out, fit |
 | `F`, `Esc` | Toggle focus mode, dismiss the active tool or exit focus mode |
-| `A`, `E`, `R` | Add, erase, regenerate |
+| `A`, `E`, `R` | Find a tool to add, erase, regenerate |
 | `D`, `Delete` | Duplicate or delete the selection |
 | `[`, `]` | Rotate by 15° |
 | Arrow keys | Move the selection. Hold `Shift` for larger steps. |

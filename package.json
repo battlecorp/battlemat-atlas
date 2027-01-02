@@ -1,6 +1,6 @@
 {
   "name": "@battlecorp/battlemat-atlas",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Draw fantasy world maps, towns, battle maps and dungeons as SVG",
   "license": "MIT",

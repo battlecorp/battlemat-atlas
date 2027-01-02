@@ -166,6 +166,13 @@ function place(e) {
   return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]
 }
 
+// The same for a pointer that comes from elsewhere, or nothing while it is not over the map's
+// own part of the page.
+export function over(e) {
+  const r = stage.getBoundingClientRect()
+  if (e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom) return place(e)
+}
+
 const points = new Map()
 function gesture() {
   const [a, b = a] = points.values()

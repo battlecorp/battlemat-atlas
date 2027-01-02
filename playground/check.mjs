@@ -68,9 +68,10 @@ async function spot(page, x, y, cols = 22, rows = 15) {
   const r = await page.locator('#picture').boundingBox()
   return [r.x + x / cols * r.width, r.y + y / rows * r.height]
 }
+const tile = (page, name) => page.locator('.tile:visible').filter({ has: page.getByText(name, { exact: true }) })
 async function add(page, name) {
-  await page.click('#add')
-  await page.locator('#popup').getByRole('button', { name, exact: true }).first().click()
+  if (await page.isVisible('#add')) await page.click('#add')
+  await tile(page, name).click()
 }
 async function drag(page, ...places) {
   await page.mouse.move(...places[0])
@@ -101,6 +102,46 @@ async function edit(page) {
   }
   assert.equal(await image(page), plain)
   assert.ok(await page.isDisabled('#undo'))
+  await palette(page)
+}
+
+// The pane beside the map: drag something out of it, put a tool down again, find one by its
+// name, and fold the pane away. A smaller window has the Add button in its place.
+async function palette(page) {
+  const plain = await image(page)
+  assert.ok(await page.isVisible('#pane') && !await page.locator('#add').count())
+  await tile(page, 'Tent').scrollIntoViewIfNeeded()
+  const at = await tile(page, 'Tent').boundingBox()
+  await drag(page, [at.x + 20, at.y + 20], await spot(page, 8, 12.4))
+  assert.match(await page.textContent('#pick'), /Tent/)
+  assert.notEqual(await image(page), plain)
+  await page.click('#pick button[title=Settings]')
+  assert.match(await page.textContent('#popup'), /Canvas/)
+  await page.keyboard.press('Escape')
+  await page.keyboard.press('Delete')
+  assert.equal(await image(page), plain)
+
+  await tile(page, 'Crate').click()
+  assert.equal(await tile(page, 'Crate').getAttribute('aria-pressed'), 'true')
+  await tile(page, 'Crate').click()
+  assert.ok(await page.isHidden('#pick'))
+  await page.keyboard.press('a')
+  await page.keyboard.type('camp')
+  assert.ok(await tile(page, 'Campfire').count() && !await tile(page, 'Road').count())
+  await page.fill('#pane input', '')
+  await page.click('#fold')
+  assert.ok(await page.isHidden('#pane'))
+  await page.click('#add')
+  assert.ok(await page.isVisible('#pane'))
+
+  await page.setViewportSize({ width: 1100, height: 720 })
+  await page.click('#add')
+  await tile(page, 'Crate').click()
+  assert.ok(await page.isHidden('#pane') && await page.isHidden('#popup'))
+  await page.keyboard.press('Escape')
+  await page.setViewportSize({ width: 1280, height: 720 })
+  await page.waitForSelector('#pane')
+  assert.equal(await image(page), plain)
 }
 
 async function make(page, kind, start) {
@@ -218,7 +259,7 @@ async function check(page, url) {
   await page.click('[data-kind="maps"]')
   await page.click('[data-id="scene-camp"]')
   assert.deepEqual(await drawing(page), [1540, 1050])
-  for (const width of [360, 375, 390]) {
+  for (const width of [320, 360, 375, 390]) {
     await page.setViewportSize({ width, height: 844 })
     assert.equal(await page.evaluate(() => document.body.scrollWidth), width)
   }

@@ -106,8 +106,8 @@ export function opened(text) {
   if (text.length > limit) throw new Error('This file is too large to be a map.')
   let raw
   try { raw = JSON.parse(text) } catch { throw new Error('This is not a map file.') }
-  if (raw?.app !== app) throw new Error('This is not a map from the Atlas Playground.')
-  if (raw.version > 1) throw new Error('This map was saved by a newer version of the playground.')
+  if (raw?.app !== app) throw new Error('This is not a map from Battlemat Atlas.')
+  if (raw.version > 1) throw new Error('This map was saved by a newer version of Battlemat Atlas.')
   const map = read(raw)
   if (!map) throw new Error('This map has no base that the playground knows.')
   return map
@@ -128,6 +128,9 @@ export function kept() {
 // Whether it could be saved.
 export const keep = (id, map, thumb) => attempt(storage => storage.setItem(prefix + id, JSON.stringify({ app, version: 1, ...map, thumb, at: Date.now() })))
 export const forget = id => attempt(storage => storage.removeItem(prefix + id))
+// Small choices about the page itself, such as whether the pane is folded away.
+export const recall = key => attempt(storage => storage.getItem('atlas-' + key) ?? false)
+export const remember = (key, value) => attempt(storage => storage.setItem('atlas-' + key, value))
 export const mine = id => id.startsWith('my-')
 export const newId = () => 'my-' + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36)
 export const itemOf = ({ id, name, base }) => own(bases.find(one => one.id === base), id, name)

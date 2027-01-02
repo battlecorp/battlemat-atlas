@@ -14,8 +14,9 @@ const blocks = { room: [5, 4], round: [5, 5], corridor: [4, 1], cave: [6, 5], ch
 const rubber = { label: 'Eraser', shape: 'rubber', fields: [] }
 
 // edits() gives the current edits and commit(next) replaces them. map() has what kind of
-// map it is, { medium, seed, grid }, and inspect(trigger) opens the settings of the object.
-export function objects({ edits, commit, map, inspect }) {
+// map it is, { medium, seed, grid }, inspect(trigger) opens the settings of the object, and
+// held(name) is told of the tool that is in hand.
+export function objects({ edits, commit, map, inspect, held }) {
   let scene, chosen, hovered, tool, name, ghost, drag, path = [], corner, fresh, rubbedOut = [], waiting = [], last
   const brush = { on: false, reach: 1.5, thick: 0.5 }
   const medium = () => map().medium
@@ -218,6 +219,7 @@ export function objects({ edits, commit, map, inspect }) {
   function update() {
     outline()
     status()
+    held(name)
   }
   // Only what is generated again can be held on to.
   const pinnable = () => seeded(medium(), chosen.thing) ? map().seed !== null : medium() === 'field' && scene.things.length > 0
@@ -334,7 +336,7 @@ export function objects({ edits, commit, map, inspect }) {
   }
 
   // ---- The pointer -----------------------------------------------------------
-  useTool({
+  const pointer = {
     grab(point, coarse) {
       if (!scene) return false
       if (tool) {
@@ -422,10 +424,7 @@ export function objects({ edits, commit, map, inspect }) {
         dab(point)
         return lift()
       }
-      if (tool.shape === 'cells') {
-        const [w, h] = blocks[name], [x, y] = cell(point)
-        return room([Math.min(scene.cols - 1 - w, Math.max(1, Math.floor(x - (w - 1) / 2))), Math.min(scene.rows - 1 - h, Math.max(1, Math.floor(y - (h - 1) / 2))), w, h])
-      }
+      if (tool.shape === 'cells') return room(block(point))
       if (tool.shape === 'link') {
         const thing = doorAt(point, { tool: name, ...tool.thing })
         if (!thing) return notify(floors().regions.length > 1 ? 'Click a wall with a room or a corridor on both sides.' : 'Doors go between two rooms, or a room and a corridor.')
@@ -453,21 +452,29 @@ export function objects({ edits, commit, map, inspect }) {
       open?.click()
       return true
     },
-    hover(point) {
-      if (!scene) return
-      const there = on(point)
-      if (!tool) hovered = there ? find(point) : undefined
-      else if (!there) ghost = undefined
-      else if (brushing() || rubbing()) ghost = { at: cell(point) }
-      else if (tool.shape === 'link') ghost = doorAt(point, { ...tool.thing })
-      else if (tool.shape === 'cells') ghost = { ...tool.thing, cells: spanOf(cell(point), cell(point), tool) }
-      else if (tool.shape) ghost = path.length ? { to: cornerAt(point, !!tool.thing.curved) } : undefined
-      else ghost = create(medium(), name, ...cell(point), ghost?.seed ?? random())
-      outline()
-    },
+    hover,
     resized: () => { if (scene) outline() },
     get busy() { return !!tool },
-  })
+  }
+  useTool(pointer)
+  // What would be put down here, as an outline. A room that is dragged in has its full size.
+  function hover(point, whole) {
+    if (!scene) return
+    const there = on(point)
+    if (!tool) hovered = there ? find(point) : undefined
+    else if (!there) ghost = undefined
+    else if ((brushing() && !whole) || rubbing()) ghost = { at: cell(point) }
+    else if (tool.shape === 'link') ghost = doorAt(point, { ...tool.thing })
+    else if (tool.shape === 'cells') ghost = { ...tool.thing, cells: whole ? block(point) : spanOf(cell(point), cell(point), tool) }
+    else if (tool.shape) ghost = path.length ? { to: cornerAt(point, !!tool.thing.curved) } : undefined
+    else ghost = create(medium(), name, ...cell(point), ghost?.seed ?? random())
+    outline()
+  }
+  // Where a room that is not drawn out is put, around a place.
+  function block(point) {
+    const [w, h] = blocks[name], [x, y] = cell(point)
+    return [Math.min(scene.cols - 1 - w, Math.max(1, Math.floor(x - (w - 1) / 2))), Math.min(scene.rows - 1 - h, Math.max(1, Math.floor(y - (h - 1) / 2))), w, h]
+  }
   function room(cells) {
     const thing = { tool: name, ...tool.thing, cells, seed: random() }, next = add(edits(), thing), again = name
     waiting.push(thing)
@@ -503,6 +510,26 @@ export function objects({ edits, commit, map, inspect }) {
       return true
     },
     get chosen() { return chosen },
+    get held() { return name },
+    // What is dragged in from the shelves, over the map. Gives whether there is an outline of it.
+    carry(point) {
+      hover(point, true)
+      return !!(ghost?.cells || ghost?.link || ghost?.kind)
+    },
+    // Let go of it: one is put down and picked up, to be adjusted. What has to be drawn out
+    // stays in hand for that.
+    drop(point) {
+      if (!tool || !scene || !on(point)) return clear()
+      const { shape, thing } = tool
+      if (shape === 'link') {
+        pointer.tap(point)
+        return clear()
+      }
+      if (shape && shape !== 'cells') return
+      const one = shape ? { tool: name, ...thing, cells: block(point), seed: random() } : create(medium(), name, ...cell(point), ghost?.seed ?? random())
+      ghost = undefined
+      placed(one)
+    },
     // Another setting for the object, which is shown at once by its outline and kept
     // unless it is only a try. Buildings on a lot are changed by way of their district.
     alter(make, trying) {

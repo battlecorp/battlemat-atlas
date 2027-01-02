@@ -6,11 +6,12 @@ import { carried, touched, untouched } from './edit.mjs'
 import { kits, mediumOf } from './kits.mjs'
 import { inspector } from './inspect.mjs'
 import { objects } from './objects.mjs'
+import { shelves } from './palette.mjs'
 import { newMap } from './create.mjs'
 import { biomes, grows, starts } from './starters.mjs'
-import { forget, itemOf, keep, kept, limit, mine, newId, opened, written } from './store.mjs'
+import { forget, itemOf, keep, kept, limit, mine, newId, opened, recall, remember, written } from './store.mjs'
 import { $, button, choices, count, field, glyphButton, hidePopup, make, notify, popped, select, showPopup, slider, toggle, words } from './ui.mjs'
-import { prepare, display, miniature, panning, reset, save, saveText } from './view.mjs'
+import { prepare, display, miniature, over, panning, reset, save, saveText } from './view.mjs'
 
 const popup = $('#popup'), search = $('#search'), exportButton = $('#export')
 const worker = new Worker('./worker.js', { type: 'module' })
@@ -183,7 +184,12 @@ const undo = () => step('past', 'future'), redo = () => step('future', 'past')
 const regenerate = () => revise({ seed: Math.floor(Math.random() * 99999) + 1 })
 const about = () => ({ medium: mediumOf(item), seed: options.seed, grid: options.grid })
 const inspect = inspector(() => picker, about)
-const picker = objects({ edits: () => options.edits, commit: edits => revise({ edits }), map: about, inspect })
+// The tool in hand is shown on the shelves, and the eraser on its own button.
+function held(name) {
+  pane.mark(name)
+  $('#rub')?.setAttribute('aria-pressed', name === 'rubber')
+}
+const picker = objects({ edits: () => options.edits, commit: edits => revise({ edits }), map: about, inspect, held })
 
 // Keep only the newest request while a slow scene is rendering. A small change to what
 // is on the screen says so only if it takes a while.
@@ -272,6 +278,7 @@ function codeMode(active) {
   $('#browse').setAttribute('aria-controls', active ? 'editor' : 'sidebar')
   browse(active && mobile.matches)
   if (active) {
+    beside()
     $('#tools').replaceChildren()
     $('#seed').replaceChildren()
     $('#source').focus()
@@ -366,7 +373,7 @@ search.onkeydown = event => { if (event.key === 'Enter') $('.entry')?.click() }
 
 function heading() {
   $('h1').textContent = item.name
-  document.title = item.name + ' · Atlas Playground'
+  document.title = item.name + ' · Battlemat Atlas'
 }
 function choose(next, navigate = true) {
   if (saving) saveNow()
@@ -465,37 +472,53 @@ function shelf() {
   const skip = item.whole || ['town', 'chart'].includes(medium) ? [] : ['Ground', 'Rooms', 'Doors']
   return { style, groups: Object.entries(groups).filter(([group]) => !skip.includes(group)).map(([group, tools]) => [group, Object.entries(tools).filter(([, tool]) => !(tool.bare && options.style === 'ink'))]) }
 }
+const pictured = style => ({ sample }) => {
+  const [method, detail] = sample.split(' ').at(-1) === sample ? sample.split(':') : sample.slice(sample.indexOf(' ') + 1).split(':'), named = /^(paint|ink|atlas|town) /.exec(sample)?.[1] ?? style
+  const same = elements?.filter(el => el.method === method && (el.detail ?? '') === (detail ?? '')) ?? [], entry = same.find(el => el.style === named) ?? same.find(el => el.style === 'paint')
+  return entry ? thumbnail(entry) : make('div', 'thumb')
+}
 function addMenu() {
-  const { style, groups } = shelf(), box = make('label', 'search'), input = make('input'), shelves = make('div', 'shelves')
-  Object.assign(input, { type: 'search', placeholder: 'Find something to add', autocomplete: 'off' })
-  input.setAttribute('aria-label', 'Find something to add')
-  box.append(icon('search'), input)
-  const pictured = sample => {
-    const [method, detail] = sample.split(' ').at(-1) === sample ? sample.split(':') : sample.slice(sample.indexOf(' ') + 1).split(':'), named = /^(paint|ink|atlas|town) /.exec(sample)?.[1] ?? style
-    const same = elements?.filter(el => el.method === method && (el.detail ?? '') === (detail ?? '')) ?? []
-    return same.find(el => el.style === named) ?? same.find(el => el.style === 'paint')
-  }
-  function fill() {
-    const query = input.value.toLowerCase().trim()
-    shelves.replaceChildren()
-    for (const [group, tools] of groups) {
-      const found = tools.filter(([, tool]) => (tool.label + ' ' + group).toLowerCase().includes(query))
-      if (!found.length) continue
-      const grid = make('div', 'palette')
-      for (const [name, { label, sample }] of found) {
-        const entry = pictured(sample), choice = button(label, () => { hidePopup(); picker.start(name) })
-        choice.prepend(entry ? thumbnail(entry) : make('div', 'thumb'))
-        grid.append(choice)
-      }
-      shelves.append(make('h3', '', group), grid)
-    }
-    if (!shelves.children.length) shelves.append(make('p', 'empty', 'Nothing like that.'))
-  }
-  input.oninput = fill
-  input.onkeydown = event => { if (event.key === 'Enter') shelves.querySelector('button')?.click() }
-  fill()
-  popup.append(box, shelves)
+  const { style, groups } = shelf(), { input, fill } = shelves(popup, { picture: pictured(style), take: name => { hidePopup(); picker.start(name) } })
+  fill(groups)
   if (!mobile.matches) input.focus()
+}
+
+// On a large screen the shelves stand beside the map, until they are folded away. Choosing
+// what is in hand already puts it down again.
+const large = matchMedia('(min-width:1200px)')
+let folded = recall('pane') === 'folded', filled
+const pane = shelves($('#shelves'), {
+  picture: tool => pictured(kits[mediumOf(item)].style)(tool),
+  take: name => picker.held === name ? picker.clear() : picker.start(name),
+  carry: { start: name => picker.start(name), over: event => picker.carry(over(event)), drop: event => picker.drop(over(event)), stop: () => picker.clear() },
+})
+function beside() {
+  const open = large.matches && !folded && !coding && !item.method
+  document.body.classList.toggle('paned', open)
+  if (!open) return
+  const medium = mediumOf(item), { groups } = shelf(), now = JSON.stringify([medium, !!elements, groups.map(([group, tools]) => [group, tools.length])])
+  if (now === filled) return
+  if (filled && JSON.parse(filled)[0] !== medium) pane.clear()
+  filled = now
+  pane.fill(groups)
+}
+function fold(away) {
+  folded = away
+  remember('pane', away ? 'folded' : 'open')
+  hidePopup()
+  controls()
+}
+$('#fold').onclick = () => {
+  fold(true)
+  $('#add').focus()
+}
+large.onchange = () => { if (!coding) controls() }
+function findTool() {
+  if (large.matches && folded) fold(false)
+  if (!document.body.classList.contains('paned')) return $('#add').click()
+  hidePopup()
+  pane.input.focus()
+  pane.input.select()
 }
 
 const lights = { original:['Original','moon'], day:['Daylight','sun'], dusk:['Dusk','dusk'], night:['Night','moon'], indoors:['Indoors','sun'], dark:['Darkness','moon'] }
@@ -504,6 +527,7 @@ function controls() {
   tools.replaceChildren()
   seed.replaceChildren()
   refresh = undefined
+  beside()
   function update(key, value) {
     options[key] = value
     hidePopup()
@@ -532,15 +556,19 @@ function controls() {
     tools.append(button('API details', () => reference(item.method === 'chute' ? 'chute' : item.method + '('), 'book', 'cluster'))
     return
   }
-  const add = button('', () => showPopup(add, addMenu, 'adding'), 'plus', 'cluster')
-  add.id = 'add'
-  add.append(make('span', '', 'Add'))
-  add.setAttribute('aria-label', 'Add to the map')
-  add.title = 'Add to the map (A)'
-  add.setAttribute('aria-expanded', false)
-  const rub = glyphButton('Eraser (E)', () => picker.start('rubber'), 'eraser')
+  if (!document.body.classList.contains('paned')) {
+    const add = button('', () => large.matches ? findTool() : showPopup(add, addMenu, 'adding'), 'plus', 'cluster')
+    add.id = 'add'
+    add.append(make('span', '', 'Add'))
+    add.setAttribute('aria-label', 'Add to the map')
+    add.title = 'Add to the map (A)'
+    add.setAttribute('aria-expanded', false)
+    tools.append(add)
+  }
+  const rub = glyphButton('Eraser (E)', () => picker.held === 'rubber' ? picker.clear() : picker.start('rubber'), 'eraser')
   rub.id = 'rub'
-  tools.append(add, rub)
+  rub.setAttribute('aria-pressed', picker.held === 'rubber')
+  tools.append(rub)
   if (item.dual) tools.append(choices({ paint: 'Paint', ink: 'Ink' }, options.style, value => update('style', value), { paint: 'paint', ink: 'ink' }))
   if (item.kind !== 'chart') {
     const [label, glyph] = lights[options.light]
@@ -724,7 +752,7 @@ document.onkeydown = event => {
   if (event.key === 'e') { hidePopup(); picker.start('rubber') }
   if (event.key === 'a' && !document.body.classList.contains('focus')) {
     event.preventDefault()
-    $('#add').click()
+    findTool()
   }
 }
 document.onkeyup = event => { if (event.key === ' ') panning(false) }
@@ -740,5 +768,8 @@ catalog.then(data => {
   $('#reference').disabled = false
   $('.tabs button[data-kind=elements]').disabled = false
   if (!item) fromURL()
-  else list()
+  else {
+    list()
+    beside()
+  }
 }).catch(() => notify('The element catalog could not be loaded.'))
